@@ -1,20 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
-import { C, GRADIENT, PublicHeader, BottomNav, filiereIcon } from '../components/v2/ui';
+import { PublicHeader, BottomNav, filiereIcon } from '../components/v2/ui';
+import '../../css/landing.css';
 
-// Nouvel accueil (maquette "Votre assistant academique intelligent" du 26/11/2026).
-
-const QUICK = [
-    { icon: 'fa-book-open', label: 'Mes Cours', to: '/formations' },
-    { icon: 'fa-clipboard-check', label: 'Quiz & Épreuves', to: '/evaluations' },
-    { icon: 'fa-robot', label: 'Assistant IA', to: '/assistant' },
-    { icon: 'fa-chart-line', label: 'Mes Résultats', to: '/progression' },
+const FEATURES = [
+    { icon: 'fa-book-open', title: 'Un parcours clair', text: 'Retrouvez les cours et semestres de votre niveau au même endroit.', to: '/formations', action: 'Explorer les formations' },
+    { icon: 'fa-clipboard-check', title: 'Des révisions ciblées', text: 'Entraînez-vous avec les quiz, les sujets et les fiches de révision.', to: '/evaluations', action: 'Découvrir les évaluations' },
+    { icon: 'fa-chart-line', title: 'Votre progression', text: 'Suivez ce que vous avez terminé et choisissez votre prochaine étape.', to: '/progression', action: 'Voir ma progression' },
 ];
 
-// Noms courts des filieres pour les cartes "Nos Specialites".
-const SHORT = name => name
+const shortName = name => name
     .replace(/ et Genie Thermique/i, '')
     .replace(/ et Productique/i, '')
     .replace(/Commerce, Vente et Gestion/i, 'Commerce et Gestion')
@@ -26,165 +23,86 @@ const SHORT = name => name
 export default function Landing() {
     const { user } = useAuth();
     const [categories, setCategories] = useState([]);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        api.get('/api/public/categories').then(r => setCategories(r.data.data || [])).catch(() => {});
+        api.get('/api/public/categories')
+            .then(r => setCategories(r.data.data || []))
+            .catch(() => setCategories([]))
+            .finally(() => setLoading(false));
     }, []);
 
-    // Filieres (avec leur nombre de specialites), les plus fournies d'abord.
-    const filieres = useMemo(() => {
-        const map = new Map();
-        categories.forEach(c => {
-            const key = c.filiere_name || 'Autres';
-            map.set(key, (map.get(key) || 0) + 1);
-        });
-        return [...map.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
-    }, [categories]);
+    const filieres = categories.slice(0, 6);
 
-    return (
-        <div className="hm">
-            <style>{`
-                .hm { min-height: 100vh; color: ${C.text}; font-family: 'Inter', 'Segoe UI', sans-serif; overflow-x: hidden;
-                    background:
-                        radial-gradient(55% 40% at 100% 8%, #CFEFE1 0%, transparent 70%),
-                        radial-gradient(40% 30% at 0% 45%, ${C.mint50} 0%, transparent 70%), #F7FBF9; }
-                .hm-in { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
-
-                /* Hero */
-                .hm-hero { display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 10px; padding: 34px 0 10px; }
-                .hm-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #fff;
-                    border: 1px solid ${C.mintBorder}; font-size: 13px; font-weight: 600; color: ${C.green900}; }
-                .hm-pill i { color: ${C.green700}; }
-                .hm-h1 { font-size: clamp(30px, 5vw, 56px); line-height: 1.12; font-weight: 800; letter-spacing: -1px; margin: 16px 0 0; color: #0F1C19; }
-                .hm-h1 .g { color: ${C.green700}; position: relative; white-space: nowrap; }
-                .hm-h1 .g svg { position: absolute; left: 0; bottom: -10px; width: 100%; height: 12px; }
-                .hm-lead { font-size: 16px; line-height: 1.55; color: ${C.body}; margin: 22px 0 26px; max-width: 470px; }
-                .hm-btn { display: inline-flex; align-items: center; gap: 12px; height: 54px; padding: 0 28px; border-radius: 16px;
-                    background: linear-gradient(90deg, ${C.green900} 0%, ${C.green700} 100%); color: #fff; font-weight: 700; font-size: 16px;
-                    text-decoration: none; box-shadow: 0 10px 22px rgba(12,107,79,.25); transition: transform .15s; }
-                .hm-btn:hover { transform: translateY(-1px); }
-                .hm-robot { width: 100%; max-width: 420px; justify-self: end; aspect-ratio: 194/220;
-                    background: url('/images/home-robot.jpg') center / contain no-repeat;
-                    -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000 70%, transparent 100%);
-                            mask-image: radial-gradient(70% 70% at 50% 50%, #000 70%, transparent 100%); }
-
-                /* Acces rapide */
-                .hm-quick { display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; border-radius: 24px; padding: 16px 6px;
-                    box-shadow: 0 12px 34px rgba(20,60,50,.09); margin-top: 18px; }
-                .hm-quick a { display: flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none; color: ${C.text};
-                    font-size: 14px; font-weight: 600; text-align: center; border-right: 1px solid ${C.line}; padding: 4px 6px; }
-                .hm-quick a:last-child { border-right: 0; }
-                .hm-quick span.b { width: 58px; height: 58px; border-radius: 50%; background: ${C.mint}; display: flex; align-items: center;
-                    justify-content: center; color: ${C.green700}; font-size: 24px; transition: transform .15s; }
-                .hm-quick a:hover span.b { transform: scale(1.06); }
-
-                /* Specialites */
-                .hm-head { display: flex; align-items: center; justify-content: space-between; margin: 34px 0 14px; }
-                .hm-head h2 { margin: 0; font-size: 22px; font-weight: 800; padding-left: 14px; border-left: 4px solid ${C.green700}; }
-                .hm-head a { font-size: 14px; font-weight: 700; color: ${C.green700}; text-decoration: none; }
-                .hm-spe { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 12px; scroll-snap-type: x mandatory; scrollbar-width: none; }
-                .hm-spe::-webkit-scrollbar { display: none; }
-                .hm-spe a { flex: 0 0 150px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 12px;
-                    padding: 18px 10px; border-radius: 20px; background: #fff; box-shadow: 0 6px 18px rgba(20,60,50,.07); text-decoration: none;
-                    color: ${C.text}; font-size: 14px; font-weight: 600; text-align: center; line-height: 1.3; transition: transform .15s; }
-                .hm-spe a:hover { transform: translateY(-2px); }
-                .hm-spe a span.b { width: 58px; height: 58px; border-radius: 50%; background: ${C.mint}; display: flex; align-items: center;
-                    justify-content: center; color: ${C.green700}; font-size: 24px; }
-                .hm-spe a small { display: block; font-size: 12px; font-weight: 500; color: ${C.muted}; margin-top: 2px; }
-
-                /* Bandeau Assistant IA */
-                .hm-ai { display: grid; grid-template-columns: 220px 1fr; align-items: center; gap: 18px; margin: 22px 0 8px; padding: 18px 22px;
-                    border-radius: 26px; background: linear-gradient(135deg, ${C.mint} 0%, #fff 70%); border: 1px solid ${C.mintBorder}; }
-                .hm-ai-img { height: 170px; background: url('/images/home-ai-phone.jpg') center / contain no-repeat; border-radius: 16px; }
-                .hm-ai h3 { font-size: 24px; font-weight: 800; margin: 12px 0 8px; line-height: 1.2; color: #0F1C19; }
-                .hm-ai p { font-size: 15px; color: ${C.body}; margin: 0 0 16px; }
-                .hm-ai .hm-btn { height: 46px; padding: 0 22px; font-size: 15px; }
-
-                .hm-foot { display: flex; align-items: center; gap: 14px; justify-content: center; margin: 22px 0 18px; color: ${C.green900};
-                    font-style: italic; font-size: 14px; }
-                .hm-foot::before, .hm-foot::after { content: ''; width: 60px; height: 1.5px; background: ${C.green300}; }
-
-                @media (max-width: 760px) {
-                    .hm-hero { grid-template-columns: 1fr 42%; padding-top: 8px; }
-                    .hm-h1 { font-size: 30px; }
-                    .hm-lead { font-size: 13.5px; margin: 16px 0 18px; }
-                    .hm-btn { height: 48px; padding: 0 20px; font-size: 15px; }
-                    .hm-robot { margin-right: -20px; max-width: none; }
-                    .hm-quick a { font-size: 12.5px; }
-                    .hm-quick span.b { width: 48px; height: 48px; font-size: 20px; }
-                    .hm-spe a { flex-basis: 120px; font-size: 13px; }
-                    .hm-ai { grid-template-columns: 42% 1fr; padding: 14px; gap: 10px; }
-                    .hm-ai-img { height: 150px; }
-                    .hm-ai h3 { font-size: 19px; }
-                    .hm-ai p { font-size: 13px; }
-                    .hm-ai .hm-btn { height: 40px; padding: 0 16px; font-size: 13.5px; }
-                }
-                @media (max-width: 400px) {
-                    .hm-hero { grid-template-columns: 1fr 40%; }
-                    .hm-h1 { font-size: 27px; }
-                }
-            `}</style>
-
-            <PublicHeader />
-
-            <div className="hm-in">
-                {/* Hero */}
-                <section className="hm-hero">
+    return <div className="landing">
+        <PublicHeader />
+        <main>
+            <div className="landing-hero-wrap">
+                <section className="landing-container landing-hero" aria-labelledby="landing-title">
                     <div>
-                        <span className="hm-pill"><i className="fas fa-graduation-cap" />Plateforme Académique</span>
-                        <h1 className="hm-h1">
-                            Votre assistant académique{' '}
-                            <span className="g">intelligent
-                                <svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 9C60 3 140 2 198 6" stroke={C.green700} strokeWidth="3.5" fill="none" strokeLinecap="round" /></svg>
-                            </span>
-                        </h1>
-                        <p className="hm-lead">Accédez à vos cours, générez des épreuves et révisez avec l'IA, où que vous soyez.</p>
-                        <Link to={user ? '/dashboard' : '/register'} className="hm-btn">Commencer maintenant <i className="fas fa-arrow-right" /></Link>
+                        <span className="landing-eyebrow">Votre espace d’apprentissage</span>
+                        <h1 id="landing-title">Apprenez avec clarté. <span>Avancez avec confiance.</span></h1>
+                        <p className="landing-lead">Cours, révisions et suivi de progression : INSAM-IA réunit l’essentiel de votre parcours académique dans un espace simple à utiliser, sur ordinateur comme sur téléphone.</p>
+                        <div className="landing-actions">
+                            <Link className="landing-primary" to={user ? '/dashboard' : '/register'}>{user ? 'Accéder à mon espace' : 'Créer mon compte'} <i className="fas fa-arrow-right" /></Link>
+                            <Link className="landing-secondary" to="/formations">Explorer les formations</Link>
+                        </div>
+                        <div className="landing-proof">
+                            <span><i className="fas fa-circle-check" />Cours par semestre</span>
+                            <span><i className="fas fa-circle-check" />Révisions guidées</span>
+                            <span><i className="fas fa-circle-check" />Suivi personnel</span>
+                        </div>
                     </div>
-                    <div className="hm-robot" role="img" aria-label="Mascotte INSAM-IA" />
-                </section>
-
-                {/* Acces rapide */}
-                <nav className="hm-quick">
-                    {QUICK.map(q => (
-                        <Link key={q.to} to={q.to}><span className="b"><i className={`fas ${q.icon}`} /></span>{q.label}</Link>
-                    ))}
-                </nav>
-
-                {/* Nos specialites */}
-                <div className="hm-head">
-                    <h2>Nos Spécialités</h2>
-                    <Link to="/formations">Voir toutes <i className="fas fa-arrow-right" /></Link>
-                </div>
-                <div className="hm-spe">
-                    {filieres.map(f => (
-                        <Link key={f.name} to={`/formations?f=${encodeURIComponent(f.name)}`}>
-                            <span className="b"><i className={`fas ${filiereIcon(f.name)}`} /></span>
-                            <span>{SHORT(f.name)}<small>{f.count} spécialité{f.count > 1 ? 's' : ''}</small></span>
-                        </Link>
-                    ))}
-                </div>
-
-                {/* Assistant IA */}
-                <section className="hm-ai">
-                    <div className="hm-ai-img" role="img" aria-label="Assistant IA sur téléphone" />
-                    <div>
-                        <span className="hm-pill"><i className="fas fa-wand-magic-sparkles" />Assistant IA</span>
-                        <h3>Posez vos questions, obtenez des réponses</h3>
-                        <p>Un assistant intelligent pour vous aider à comprendre vos cours.</p>
-                        <Link to="/assistant" className="hm-btn">Accéder à l'IA <i className="fas fa-arrow-right" /></Link>
+                    <div className="landing-visual">
+                        <img className="landing-robot" src={window.location.pathname.includes('design-preview.html') ? '/public/images/insam-ai-companion.png' : '/images/insam-ai-companion.png'} alt="Assistant pédagogique INSAM-IA" />
+                        <span className="landing-float one"><i className="fas fa-book-open" />Vos cours, bien organisés</span>
+                        <span className="landing-float two"><i className="fas fa-chart-line" />Progressez à votre rythme</span>
                     </div>
                 </section>
-
-                <div className="hm-foot">INSAM-IA • Apprendre autrement</div>
-                <div style={{ textAlign: 'center', marginTop: -8, marginBottom: 14, fontSize: 12.5 }}>
-                    <Link to="/confidentialite" style={{ color: C.green700 }}>Confidentialité</Link>
-                    <span style={{ color: '#9AA5A2' }}>{'  •  '}</span>
-                    <Link to="/conditions" style={{ color: C.green700 }}>Conditions d'utilisation</Link>
-                </div>
             </div>
 
-            <BottomNav />
-        </div>
-    );
+            <section className="landing-container landing-section" aria-labelledby="landing-features-title">
+                <div className="landing-section-head"><div>
+                    <span className="landing-kicker">Une plateforme pour avancer</span>
+                    <h2 id="landing-features-title">Tout votre apprentissage, au bon endroit.</h2>
+                    <p>Chaque outil sert une étape concrète de votre travail, de la découverte des cours jusqu’à vos résultats.</p>
+                </div></div>
+                <div className="landing-feature-grid">{FEATURES.map(feature =>
+                    <Link className="landing-feature" key={feature.title} to={feature.to}>
+                        <span className="landing-feature-icon"><i className={`fas ${feature.icon}`} /></span>
+                        <h3>{feature.title}</h3><p>{feature.text}</p>
+                        <strong>{feature.action} <i className="fas fa-arrow-right" /></strong>
+                    </Link>
+                )}</div>
+            </section>
+
+            <section className="landing-courses" aria-labelledby="landing-courses-title"><div className="landing-container landing-section">
+                <div className="landing-section-head">
+                    <div><span className="landing-kicker">Les domaines d’études</span><h2 id="landing-courses-title">Trouvez votre filière.</h2><p>Explorez les spécialités disponibles et retrouvez les ressources de votre formation.</p></div>
+                    <Link className="landing-text-link" to="/formations">Voir toutes les formations <i className="fas fa-arrow-right" /></Link>
+                </div>
+                <div className="landing-course-grid">{filieres.length ? filieres.map(filiere =>
+                    <Link className="landing-course" key={filiere.id} to={`/formations/${filiere.id}`}>
+                        <span className="landing-course-icon"><i className={`fas ${filiereIcon(filiere.name)}`} /></span>
+                        <span><b>{shortName(filiere.name)}</b><small>{filiere.courses_count ? `${filiere.courses_count} cours` : 'Découvrir la formation'}</small></span>
+                        <i className="fas fa-arrow-right" />
+                    </Link>
+                ) : <div className="landing-empty">{loading ? 'Chargement des formations…' : 'Les formations seront bientôt disponibles.'}</div>}</div>
+            </div></section>
+
+            <section className="landing-container landing-ai" aria-labelledby="landing-ai-title">
+                <div><span className="landing-kicker">Un appui quand vous en avez besoin</span>
+                    <h2 id="landing-ai-title">Une question sur un cours ? Demandez à l’assistant IA.</h2>
+                    <p>Retrouvez une aide à la compréhension et préparez vos révisions directement depuis votre espace.</p>
+                    <Link className="landing-primary" to="/assistant">Découvrir l’assistant <i className="fas fa-arrow-right" /></Link>
+                </div>
+                <div className="landing-ai-graphic" aria-hidden="true"><i className="fas fa-wand-magic-sparkles" /></div>
+            </section>
+        </main>
+        <footer className="landing-footer"><div className="landing-container landing-footer-inner">
+            <strong>INSAM-IA</strong><span>Apprendre • Réviser • Réussir</span>
+            <div className="landing-footer-links"><Link to="/confidentialite">Confidentialité</Link><Link to="/conditions">Conditions d’utilisation</Link></div>
+        </div></footer>
+        <BottomNav />
+    </div>;
 }

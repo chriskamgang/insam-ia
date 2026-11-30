@@ -71,8 +71,9 @@ export function MesCours() {
     const groups = new Map(bySemester(all));
     const acc = levelAccess(user, data?.max_level || 2);
     // Semestres du niveau (acces cumulatif) + ceux qui ont des UE (au cas ou le programme differe).
-    const sems = [...new Set([...acc.sems, ...groups.keys()])].sort((x, y) => x - y);
-    const cur = Number(params.get('s')) || null;
+    const sems = acc.sems;
+    const requestedSemester = Number(params.get('s'));
+    const cur = sems.includes(requestedSemester) ? requestedSemester : null;
     // Mes Cours : une annee a la fois (« Semestre 1-2 », « Semestre 3-4 »), comme la maquette.
     const yearOf = (x) => Math.ceil(x / 2);
     const years = [...new Set(sems.map(yearOf))];
@@ -87,7 +88,10 @@ export function MesCours() {
                 {!data && <Loading />}
                 {data && !all.length && <NeedSignup />}
                 {data && all.length > 0 && (
-                    <div style={{ display: 'grid', gap: 10 }}>
+                    <div className="student-overview-layout">
+                    <section>
+                    <div style={{ marginBottom: 14, color: K.muted, fontSize: 14 }}>Choisissez un semestre pour retrouver vos cours et votre progression.</div>
+                    <div className="student-grid">
                         {sems.map(x => {
                             const list = groups.get(x) || [];
                             const pct = list.length ? Math.round(list.reduce((t, c) => t + c.progress, 0) / list.length) : 0;
@@ -114,19 +118,17 @@ export function MesCours() {
                             );
                         })}
                     </div>
-                )}
-                {data && all.length > 0 && (
-                    <Box onClick={() => navigate('/progression')} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 16, marginTop: 14, cursor: 'pointer', background: '#EEF3FB', borderColor: '#DCE5F3' }}>
-                        <i className="fas fa-trophy" style={{ fontSize: 34, color: K.gold }} />
-                        <span style={{ flex: 1 }}>
-                            <b style={{ display: 'block', fontSize: 15 }}>Votre niveau actuel</b>
-                            <span style={{ display: 'block', fontSize: 13, color: K.navy, fontWeight: 600 }}>{acc.title}{/^(BTS|HND)/i.test(user?.niveau || '') ? ` (${String(user.niveau).slice(0, 3).toUpperCase()})` : ''}</span>
-                            <small style={{ color: K.muted }}>Vous avez accès aux semestres {semText(acc.sems)}.{acc.next ? ` ${acc.next}` : ''}</small>
-                        </span>
-                    </Box>
-                )}
-                {data && all.length > 0 && (
-                    <div style={{ marginTop: 14 }}><GreenButton onClick={() => navigate('/progression')}>Voir les détails <i className="fas fa-arrow-right" /></GreenButton></div>
+                    </section>
+                    <aside className="student-overview-aside">
+                        <Box style={{ padding: 22, background: 'linear-gradient(155deg, #FFFFFF, #EDF6F1)', borderColor: K.greenLine }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 48, height: 48, borderRadius: 14, background: K.greenSoft, color: K.green, fontSize: 21, marginBottom: 16 }}><i className="fas fa-trophy" /></span>
+                            <span style={{ display: 'block', color: K.muted, fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>Votre niveau actuel</span>
+                            <b style={{ display: 'block', color: K.navy, fontSize: 23, margin: '6px 0 12px' }}>{acc.title}{/^(BTS|HND)/i.test(user?.niveau || '') ? ` (${String(user.niveau).slice(0, 3).toUpperCase()})` : ''}</b>
+                            <span style={{ display: 'block', color: K.muted, fontSize: 13, lineHeight: 1.55 }}>Vous avez accès aux semestres {semText(acc.sems)}.{acc.next ? ` ${acc.next}` : ''}</span>
+                            <GreenButton style={{ marginTop: 22 }} onClick={() => navigate('/progression')}>Voir ma progression <i className="fas fa-arrow-right" /></GreenButton>
+                        </Box>
+                    </aside>
+                    </div>
                 )}
             </AppShell>
         );
@@ -153,7 +155,7 @@ export function MesCours() {
             {!inYear.length && <div style={{ textAlign: 'center', color: K.muted, padding: 20 }}>Les cours de cette année arrivent bientôt.</div>}
             {(() => { const list = courses; return (
             <div>
-            <div style={{ display: 'grid', gap: 10 }}>
+            <div className="student-grid">
                 {list.map((c, i) => {
                     const [icon, color] = tileFor(c, i);
                     return (
@@ -282,7 +284,7 @@ export function Fiches() {
     return (
         <AppShell>
             <AppTitle title="Fiches de Révision" sub="Révisez à tout moment" />
-            <div style={{ display: 'grid', gap: 14 }}>
+            <div className="student-grid">
                 <Tile bg={K.greenSoft} icon="fa-file-lines" color={K.green} title="Fiches de Révision Normales" text="Notes essentielles et résumés clairs." to="/fiches/mes-fiches" />
                 <Tile bg="#F1ECFE" icon="fa-star" color={K.gold} title="Fiches de Révision BTS" text="Préparez-vous avec des fiches adaptées." to="/fiches/mes-fiches?type=bts" />
             </div>
@@ -310,7 +312,7 @@ export function Bibliotheque() {
         <AppShell>
             <AppTitle title="Bibliothèque Intelligente" sub="Accédez à toutes vos ressources" />
             <Pills items={[['tous', 'Tous'], ['epreuves', 'Épreuves'], ['cours', 'Cours'], ['fiches', 'Fiches']]} value={tab} onChange={setTab} />
-            <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+            <div className="student-grid" style={{ marginTop: 20 }}>
                 {!items && <Loading />}
                 {items && !items.length && <div style={{ textAlign: 'center', color: K.muted, padding: 24 }}>Aucune ressource pour l'instant.</div>}
                 {items?.map(it => (

@@ -298,6 +298,7 @@ PROMPT;
     public function documents(Request $request)
     {
         $query = KnowledgeDocument::with('category:id,name')
+            ->whereNull('ue_id')
             ->where('type', '!=', 'exam');
 
         if ($request->filled('category_id')) {

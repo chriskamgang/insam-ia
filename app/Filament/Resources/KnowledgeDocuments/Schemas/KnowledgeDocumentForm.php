@@ -26,6 +26,11 @@ class KnowledgeDocumentForm
                 Select::make('category_id')
                     ->relationship('category', 'name')
                     ->default(null),
+                Select::make('ue_id')
+                    ->relationship('ue', 'nom')
+                    ->label('Unité d’enseignement')
+                    ->searchable()
+                    ->preload(),
             ]);
     }
 }

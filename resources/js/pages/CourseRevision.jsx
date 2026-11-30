@@ -290,7 +290,7 @@ export default function CourseRevision() {
     // Fetch document content on mount
     useEffect(() => {
         setDocLoading(true);
-        api.get(`/api/public/documents/${docId}`)
+        api.get(`/api/academic/documents/${docId}`)
             .then(res => {
                 const doc = res.data.document || res.data.data || res.data;
                 setCourseDoc(doc);

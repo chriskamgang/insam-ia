@@ -12,7 +12,7 @@ import Markdown from '../components/v2/Markdown';
 // Couleurs des outils (résumé / UE + quiz) alignées sur la charte verte.
 const TEAL = C.green700;
 const NAVY = C.text;
-const ROBOT = '/images/home-robot.jpg';
+const ROBOT = '/images/insam-ai-companion.png';
 const LONG = 600; // au-delà, la réponse est repliée avec "Voir plus"
 
 const EMPTY_SUGGESTIONS = ['Résume ce cours', 'Explique ce concept', 'Génère un quiz sur ce sujet'];
@@ -33,7 +33,7 @@ const chatCSS = `
 .ch-hero { text-align: center; padding: 10px 6px 0; }
 .ch-blob { position: relative; width: 240px; height: 210px; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; }
 .ch-blob::before { content: ''; position: absolute; inset: 0; border-radius: 46% 54% 52% 48% / 55% 48% 52% 45%; background: radial-gradient(circle at 40% 40%, #D3F0E3 0%, ${C.mint} 60%, #F1FAF6 100%); }
-.ch-blob img { position: relative; width: 168px; height: 188px; object-fit: contain; mix-blend-mode: multiply; }
+.ch-blob img { position: relative; width: 168px; height: 188px; object-fit: contain; }
 .ch-blob .sp { position: absolute; color: ${C.green500}; font-size: 14px; }
 .ch-hero h2 { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 800; color: ${C.text}; }
 .ch-hero p { margin: 10px auto 22px; max-width: 320px; font-size: 14px; line-height: 1.55; color: ${C.muted}; }

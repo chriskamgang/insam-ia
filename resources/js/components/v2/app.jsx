@@ -45,10 +45,10 @@ const ORD = ['', '1ère année', '2e année', '3e année'];
 export const levelAccess = (user, max = 2) => {
     const s = String(user?.niveau || '');
     const n = Number((s.match(/\d/) || [0])[0]) || 1;
-    if (/^L/i.test(s)) return { n: 1, title: 'Licence', sems: [5, 6], year: '1 an', next: null };
-    if (/^M/i.test(s)) return { n, title: `Master ${n}`, sems: n === 2 ? [7, 8, 9] : [7, 8], year: ORD[n], next: n === 1 ? 'Le semestre 9 est disponible en Master 2.' : null };
+    if (/^L/i.test(s)) return { n: 3, title: 'Licence', sems: [1, 2, 3, 4, 5, 6], year: '3 ans', next: null };
+    if (/^M/i.test(s)) return { n, title: `Master ${n}`, sems: Array.from({ length: 6 + 2 * n }, (_, i) => i + 1), year: ORD[n], next: n === 1 ? 'Le Master 2 sera disponible après la validation du Master 1.' : null };
     const sems = Array.from({ length: 2 * n }, (_, i) => i + 1);
-    return { n, title: `Niveau ${n}`, sems, year: ORD[n], next: n < max ? `Les semestres ${2 * n + 1} et ${2 * n + 2} sont disponibles après le Niveau ${n + 1}.` : null };
+    return { n, title: `Niveau ${n}`, sems, year: ORD[n], next: n < max ? `Le Niveau ${n + 1} sera disponible après la validation du Niveau ${n}.` : null };
 };
 
 /** Carre "IA" du logo (maquettes). */
@@ -148,6 +148,7 @@ export function SideMenu({ open, onClose }) {
                 .sm-ico { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: ${K.green}; font-size: 17px; flex-shrink: 0; }
                 .sm-foot { margin-top: auto; padding: 18px 12px 16px; text-align: center; font-size: 11px; color: ${K.muted};
                     background: radial-gradient(120% 70% at 50% 120%, #CDEFD9 0%, transparent 70%); }
+                @media (min-width: 1021px) { .sm-back, .sm { display: none; } }
             `}</style>
             <div className={`sm-back ${open ? 'open' : ''}`} onClick={onClose} />
             <aside className={`sm ${open ? 'open' : ''}`} aria-hidden={!open}>
@@ -208,14 +209,14 @@ export function AppTabs() {
     return (
         <>
             <style>{`
-                .at { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; background: #fff; border-top: 1px solid ${K.line};
+                .at { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: none; background: #fff; border-top: 1px solid ${K.line};
                     padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgba(20,40,60,.06); }
                 .at a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0 2px; text-decoration: none; color: #6B7681; font-size: 11px; font-weight: 600; position: relative; }
                 .at a i { font-size: 19px; }
                 .at a.on { color: ${K.green}; }
                 .at a.on::before { content: ''; position: absolute; top: -7px; width: 46px; height: 3px; border-radius: 3px; background: ${K.green}; }
-                .at-space { height: 84px; }
-                @media (min-width: 900px) { .at { left: 50%; transform: translateX(-50%); width: 640px; border-radius: 20px 20px 0 0; border: 1px solid ${K.line}; } }
+                .at-space { display: none; height: 84px; }
+                @media (max-width: 1020px) { .at { display: flex; } .at-space { display: block; } }
             `}</style>
             <nav className="at">
                 {TABS.map(t => (
@@ -232,18 +233,53 @@ export function AppTabs() {
 /** En-tete des maquettes : logo, cloche, menu. */
 export function AppHeader() {
     const [open, setOpen] = useState(false);
+    const [search, setSearch] = useState('');
     const { pathname } = useLocation();
+    const navigate = useNavigate();
     useEffect(() => setOpen(false), [pathname]);
     return (
         <>
+            <style>{`
+                .app-desktop-nav { display: flex; align-items: center; gap: 18px; margin-left: auto; }
+                .app-desktop-nav a, .app-desktop-nav summary { color: ${K.text}; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+                .app-desktop-nav a:hover, .app-desktop-nav summary:hover { color: ${K.green}; }
+                .app-desktop-nav details { position: relative; }
+                .app-desktop-nav summary { list-style: none; }
+                .app-desktop-nav summary::-webkit-details-marker { display: none; }
+                .app-desktop-tools { position: absolute; top: 32px; right: 0; width: 250px; max-height: 70vh; overflow-y: auto; padding: 8px; background: #fff; border: 1px solid ${K.line}; border-radius: 12px; box-shadow: 0 12px 30px rgba(20,40,60,.14); z-index: 70; }
+                .app-desktop-tools a { display: block; padding: 10px; border-radius: 8px; }
+                .app-desktop-tools a:hover { background: ${K.greenSoft}; }
+                .app-header-search { display: flex; align-items: center; gap: 8px; width: 190px; height: 38px; padding: 0 12px; border: 1px solid ${K.line}; border-radius: 10px; background: #F7F9FA; color: ${K.muted}; }
+                .app-header-search:focus-within { border-color: ${K.green}; background: #fff; box-shadow: 0 0 0 3px ${K.greenSoft}; }
+                .app-header-search input { width: 100%; min-width: 0; border: 0; outline: 0; padding: 0; border-radius: 0; background: transparent; font-size: 13px; color: ${K.text}; }
+                .app-mobile-search { display: none; color: ${K.text}; font-size: 19px; padding: 6px; }
+                .app-menu-button { display: none; }
+                @media (max-width: 1020px) { .app-desktop-nav, .app-header-search { display: none; } .app-mobile-search { display: block; margin-left: auto; } .app-menu-button { display: block; } }
+            `}</style>
             <header style={{ position: 'sticky', top: 0, zIndex: 50, background: 'rgba(255,255,255,.96)', backdropFilter: 'blur(8px)', borderBottom: `1px solid ${K.line}` }}>
-                <div style={{ maxWidth: 1100, margin: '0 auto', padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{ maxWidth: 1240, margin: '0 auto', padding: '10px 20px', display: 'flex', alignItems: 'center', gap: 12 }}>
                     <Brand />
-                    <Link to="/dashboard" aria-label="Notifications" style={{ marginLeft: 'auto', position: 'relative', color: K.text, fontSize: 21, padding: 6 }}>
-                        <i className="far fa-bell" />
-                        <span style={{ position: 'absolute', top: 5, right: 5, width: 8, height: 8, borderRadius: '50%', background: K.red, border: '2px solid #fff' }} />
-                    </Link>
-                    <button onClick={() => setOpen(true)} aria-label="Menu" style={{ background: 'none', border: 0, fontSize: 22, color: K.text, cursor: 'pointer', padding: 6 }}>
+                    <nav className="app-desktop-nav" aria-label="Navigation principale">
+                        <Link to="/dashboard">Accueil</Link>
+                        <Link to="/mes-cours">Mes cours</Link>
+                        <Link to="/progression">Progression</Link>
+                        <Link to="/quiz">Quiz</Link>
+                        <details>
+                            <summary>Outils <i className="fas fa-chevron-down" style={{ fontSize: 10 }} /></summary>
+                            <div className="app-desktop-tools">
+                                {[...MENU_MID, { to: '/session-bts', label: 'Examens BTS' }, { to: '/session-bts/sujets?tab=anciens', label: 'Anciens sujets' }, ...MENU_REV, { to: '/communaute', label: 'Forum' }].map(it =>
+                                    <Link key={it.to} to={it.to}>{it.label}</Link>
+                                )}
+                            </div>
+                        </details>
+                        <Link to="/profil">Mon espace</Link>
+                    </nav>
+                    <form className="app-header-search" role="search" onSubmit={e => { e.preventDefault(); navigate(`/recherche?q=${encodeURIComponent(search.trim())}`); }}>
+                        <i className="fas fa-magnifying-glass" aria-hidden="true" />
+                        <input aria-label="Rechercher une formation" placeholder="Rechercher..." value={search} onChange={e => setSearch(e.target.value)} />
+                    </form>
+                    <Link className="app-mobile-search" to="/recherche" aria-label="Rechercher"><i className="fas fa-magnifying-glass" /></Link>
+                    <button className="app-menu-button" onClick={() => setOpen(true)} aria-label="Menu" style={{ background: 'none', border: 0, fontSize: 22, color: K.text, cursor: 'pointer', padding: 6 }}>
                         <i className="fas fa-bars" />
                     </button>
                 </div>
@@ -257,7 +293,7 @@ export function AppHeader() {
 export function AppTitle({ title, sub, right = null, back = true, onBack }) {
     const navigate = useNavigate();
     return (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 0 12px' }}>
+        <div className="student-page-title" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '24px 0 22px' }}>
             {back && (
                 <button onClick={onBack || (() => (window.history.length > 1 ? navigate(-1) : navigate('/dashboard')))} aria-label="Retour"
                     style={{ width: 36, height: 36, borderRadius: '50%', border: 0, background: '#EEF2F5', color: K.text, cursor: 'pointer', flexShrink: 0, fontSize: 15 }}>
@@ -265,27 +301,40 @@ export function AppTitle({ title, sub, right = null, back = true, onBack }) {
                 </button>
             )}
             <div style={{ flex: 1, minWidth: 0 }}>
-                <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: K.text, letterSpacing: -.2 }}>{title}</h1>
-                {sub && <p style={{ margin: '3px 0 0', fontSize: 12.5, color: K.muted }}>{sub}</p>}
+                <h1 style={{ margin: 0, fontSize: 'clamp(24px, 3vw, 34px)', fontWeight: 800, color: K.text, letterSpacing: '-.04em', lineHeight: 1.15 }}>{title}</h1>
+                {sub && <p style={{ margin: '7px 0 0', fontSize: 14, color: K.muted, lineHeight: 1.5 }}>{sub}</p>}
             </div>
             {right}
         </div>
     );
 }
 
-/** Page etudiant : en-tete, contenu centre (largeur d'un telephone sur grand ecran), onglets du bas. */
-export function AppShell({ children, tabs = true, max = 640 }) {
+/** Page etudiant : espace de travail large sur ordinateur, navigation compacte sur mobile. */
+export function AppShell({ children, tabs = true, max = 1040 }) {
     return (
-        <div style={{ minHeight: '100vh', background: K.bg, color: K.text, fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
+        <div className="student-shell" style={{ minHeight: '100vh', background: K.bg, color: K.text, fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
+            <style>{`
+                .student-shell { background: radial-gradient(900px 420px at 0% 0%, #E9F6F0 0%, transparent 70%), #F6F8FA !important; }
+                .student-shell main.student-main { width: 100%; padding: 4px 28px 64px; }
+                .student-shell .student-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+                .student-shell .student-grid > * { min-width: 0; }
+                .student-shell .student-overview-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; align-items: start; gap: 20px; }
+                .student-shell .student-overview-layout > * { min-width: 0; }
+                .student-shell .student-overview-aside { position: sticky; top: 92px; }
+                .student-shell .student-card { box-shadow: 0 8px 28px rgba(20,40,60,.045); transition: border-color .18s, box-shadow .18s, transform .18s; }
+                .student-shell .student-card[style*="cursor: pointer"]:hover { border-color: ${K.greenLine} !important; box-shadow: 0 14px 32px rgba(20,40,60,.10); transform: translateY(-2px); }
+                .student-shell .student-card:focus-within { border-color: ${K.green}; }
+                @media (max-width: 860px) { .student-shell main.student-main { padding: 0 16px 24px; } .student-page-title { padding: 16px 0 14px !important; } .student-shell .student-grid { grid-template-columns: 1fr; gap: 10px; } .student-shell .student-overview-layout { grid-template-columns: 1fr; gap: 14px; } .student-shell .student-overview-aside { position: static; } }
+            `}</style>
             <AppHeader />
-            <main style={{ maxWidth: max, margin: '0 auto', padding: '0 16px 24px' }}>{children}</main>
+            <main className="student-main" style={{ maxWidth: max, margin: '0 auto' }}>{children}</main>
             {tabs && <AppTabs />}
         </div>
     );
 }
 
 export function Box({ children, style, ...rest }) {
-    return <div {...rest} style={{ background: '#fff', borderRadius: 18, border: `1px solid ${K.line}`, boxShadow: '0 4px 14px rgba(20,40,60,.05)', ...style }}>{children}</div>;
+    return <div {...rest} className={`student-card ${rest.className || ''}`} style={{ background: '#fff', borderRadius: 18, border: `1px solid ${K.line}`, boxShadow: '0 4px 14px rgba(20,40,60,.05)', ...style }}>{children}</div>;
 }
 
 export function GreenButton({ children, style, ...rest }) {

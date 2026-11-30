@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
 import { useState, useRef, useEffect } from 'react';
 
-const TEAL = '#49BBBD';
+const TEAL = '#0E7A4F';
 const NAVY = '#1B2A4A';
 
 const TOOLS = [
@@ -101,6 +101,7 @@ export default function Navbar() {
                 <div className="nav-center">
                     <NavItem to="/" end>{t('nav.home')}</NavItem>
                     <NavItem to="/formations">{t('nav.courses')}</NavItem>
+                    <NavItem to="/recherche">Rechercher</NavItem>
                     {user && <NavItem to="/dashboard">Dashboard</NavItem>}
 
                     {/* Tools dropdown */}
@@ -238,6 +239,7 @@ export default function Navbar() {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 20 }}>
                         <MobileNavItem to="/" end>{t('nav.home')}</MobileNavItem>
                         <MobileNavItem to="/formations">{t('nav.courses')}</MobileNavItem>
+                        <MobileNavItem to="/recherche">Rechercher</MobileNavItem>
                         {user && <MobileNavItem to="/dashboard">Dashboard</MobileNavItem>}
                     </div>
 

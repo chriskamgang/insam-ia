@@ -60,7 +60,7 @@ export function QuizHub() {
             <b id="par-chapitre" style={{ display: 'block', fontSize: 15, margin: '18px 0 8px' }}>Exercices par chapitre</b>
             {!courses && <div style={{ textAlign: 'center', color: K.muted, padding: 20 }}><i className="fas fa-spinner fa-spin" /></div>}
             {courses && !withDocs.length && <div style={{ color: K.muted, fontSize: 13, padding: 10 }}>Aucun cours disponible pour votre semestre.</div>}
-            <div style={{ display: 'grid', gap: 10 }}>
+            <div className="student-grid">
                 {withDocs.map((c, i) => (
                     <Box key={c.id} onClick={() => navigate(`/cours/${c.document_id}/revision`)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12, cursor: 'pointer' }}>
                         <span style={{ width: 40, height: 40, borderRadius: 10, background: i % 2 ? '#FBBF24' : '#3B82F6', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, flexShrink: 0 }}>
@@ -125,9 +125,9 @@ export function QuickQuiz() {
         nextQ();
     };
 
-    if (error) return <AppShell><AppTitle title="Quiz rapide" /><Box style={{ padding: 22, textAlign: 'center', color: K.muted }}>{error}</Box></AppShell>;
+    if (error) return <AppShell max={760}><AppTitle title="Quiz rapide" /><Box style={{ padding: 22, textAlign: 'center', color: K.muted }}>{error}</Box></AppShell>;
     if (!quiz) return (
-        <AppShell><AppTitle title="Quiz rapide" />
+        <AppShell max={760}><AppTitle title="Quiz rapide" />
             <Box style={{ padding: 30, textAlign: 'center', color: K.muted }}><i className="fas fa-spinner fa-spin" style={{ fontSize: 26, color: K.green }} /><p>Préparation de vos 10 questions…</p></Box>
         </AppShell>
     );
@@ -135,7 +135,7 @@ export function QuickQuiz() {
     if (finished) {
         const pct = qs.length ? Math.round(100 * score / qs.length) : 0;
         return (
-            <AppShell>
+            <AppShell max={760}>
                 <AppTitle title="Résultat du quiz" sub={quiz.document?.title} />
                 <Box style={{ padding: 22, textAlign: 'center' }}>
                     <Ring pct={pct} size={150} stroke={14} color={pct >= 50 ? K.green : K.orange}>
@@ -152,7 +152,7 @@ export function QuickQuiz() {
     }
 
     return (
-        <AppShell tabs={false}>
+        <AppShell tabs={false} max={760}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 0 10px' }}>
                 <button onClick={() => navigate(-1)} aria-label="Retour" style={{ width: 36, height: 36, borderRadius: '50%', border: 0, background: '#EEF2F5', cursor: 'pointer' }}><i className="fas fa-arrow-left" /></button>
                 <span style={{ padding: '6px 12px', borderRadius: 10, background: K.greenSoft, color: K.greenDark, fontWeight: 800, fontSize: 14 }}>

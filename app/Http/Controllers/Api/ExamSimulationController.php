@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Exam;
 use App\Models\ExamSimulation;
 use App\Services\AiService;
+use App\Services\AcademicAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -42,6 +43,7 @@ class ExamSimulationController extends Controller
         ]);
 
         $exam = Exam::with('category')->findOrFail($request->exam_id);
+        abort_unless(AcademicAccess::canAccessExam($request->user(), $exam), 403);
 
         $duration = $request->input('duration_minutes', 60);
 

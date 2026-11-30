@@ -2,8 +2,8 @@ import { useEffect, useState, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../api';
 
-const TEAL = '#5BBCB4';
-const NAVY = '#1B2A4A';
+const TEAL = '#0E7A4F';
+const NAVY = '#14284B';
 const W = { maxWidth: 1200, margin: '0 auto', padding: '0 24px' };
 
 const TYPE_LABELS = {

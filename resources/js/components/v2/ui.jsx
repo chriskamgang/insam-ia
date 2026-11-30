@@ -65,6 +65,7 @@ const PUBLIC_LINKS = [
     { to: '/formations', label: 'Formations', icon: 'fa-graduation-cap' },
     { to: '/bibliotheque', label: 'Bibliothèque', icon: 'fa-book-open' },
     { to: '/assistant', label: 'Assistant IA', icon: 'fa-robot' },
+    { to: '/recherche', label: 'Rechercher', icon: 'fa-magnifying-glass' },
 ];
 
 // Outils de l'ancien menu, gardes pour les utilisateurs connectes.
@@ -102,19 +103,21 @@ export function PublicHeader() {
                 .v2-links a:hover, .v2-links a.on { background: ${C.mint}; color: ${C.green700}; }
                 .v2-cta { padding: 10px 18px; border-radius: 12px; background: ${GRADIENT}; color: #fff !important; font-weight: 700; font-size: 14px; text-decoration: none; white-space: nowrap; }
                 .v2-burger { display: none; background: none; border: 0; font-size: 24px; color: ${C.text}; cursor: pointer; padding: 6px; }
-                .v2-bell { display: none; font-size: 22px; color: ${C.text}; padding: 6px; }
                 .v2-header-in > .v2-cta { margin-left: auto; }
                 .v2-drawer { display: none; }
-                .v2-header.logged .v2-burger { display: block; }
-                .v2-header.logged .v2-drawer.open { display: block; position: absolute; right: max(20px, calc((100vw - 1160px) / 2 + 20px)); top: 100%;
-                    width: 300px; max-height: 75vh; overflow-y: auto; background: #fff; border-radius: 18px; padding: 10px; box-shadow: 0 18px 40px rgba(20,60,50,.16); }
+                .v2-tools { position: relative; }
+                .v2-tools summary { padding: 8px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; color: ${C.body}; cursor: pointer; list-style: none; }
+                .v2-tools summary::-webkit-details-marker { display: none; }
+                .v2-tools-menu { position: absolute; top: 38px; right: 0; width: 260px; max-height: 70vh; overflow-y: auto; padding: 8px; background: #fff; border: 1px solid ${C.line}; border-radius: 12px; box-shadow: 0 12px 30px rgba(20,60,50,.14); }
+                .v2-tools-menu a { display: block; }
                 .v2-header.logged .v2-drawer a { display: flex; align-items: center; gap: 12px; padding: 10px; color: ${C.text}; text-decoration: none; font-weight: 600; border-radius: 10px; font-size: 14px; }
                 .v2-header.logged .v2-drawer a:hover { background: ${C.mint}; }
                 .v2-header.logged .v2-drawer a i { width: 20px; color: ${C.green700}; }
                 @media (max-width: 860px) {
+                    .v2-header.logged .v2-burger { display: block; }
+                    .v2-tools { display: none; }
                     .v2-links, .v2-header-in > .v2-cta { display: none; }
-                    .v2-burger, .v2-bell { display: block; }
-                    .v2-bell { margin-left: auto; }
+                    .v2-burger { display: block; margin-left: auto; }
                     .v2-header { background: transparent; border-bottom: 0; position: relative; }
                     .v2-drawer.open { display: block; border-top: 1px solid ${C.line}; padding: 8px 16px 16px; background: #fff; }
                     .v2-drawer a { display: flex; align-items: center; gap: 12px; padding: 12px 8px; color: ${C.text}; text-decoration: none; font-weight: 600; border-radius: 10px; }
@@ -128,11 +131,16 @@ export function PublicHeader() {
                     {PUBLIC_LINKS.map(l => (
                         <Link key={l.to} to={l.to} className={pathname === l.to ? 'on' : ''}>{l.label}</Link>
                     ))}
+                    {user && <details className="v2-tools">
+                        <summary>Outils <i className="fas fa-chevron-down" style={{ fontSize: 10 }} /></summary>
+                        <div className="v2-tools-menu">
+                            {TOOLS.map(l => <Link key={l.to} to={l.to}>{l.label}</Link>)}
+                        </div>
+                    </details>}
                 </nav>
                 {user
                     ? <Link to="/dashboard" className="v2-cta">Mon espace</Link>
                     : <Link to="/login" className="v2-cta">Se connecter</Link>}
-                {user && <Link to="/dashboard" className="v2-bell" aria-label="Notifications"><i className="far fa-bell" /></Link>}
                 <button className="v2-burger" onClick={() => setOpen(o => !o)} aria-label="Menu">
                     <i className={`fas ${open ? 'fa-xmark' : 'fa-bars'}`} />
                 </button>
