@@ -1,485 +1,563 @@
 import { useAuth } from '../context/AuthContext';
-import { useLang } from '../context/LangContext';
-import { Link } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
 import api from '../api';
+import { C, GRADIENT, PageShell, filiereIcon } from '../components/v2/ui';
+import { useMyStats, formatDuration } from '../components/v2/activity';
+import { ParcoursCard } from './Parcours';
 
-const W = { maxWidth: 1200, margin: '0 auto', padding: '0 24px' };
+// Accueil connecte (maquette "Votre assistant academique intelligent" du 26/11/2026).
 
-const TEAL = '#5BBCB4';
-const NAVY = '#1B2A4A';
+const norm = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-const dashCSS = `
-.dash-stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:0; }
-.dash-stat-item { display:flex; align-items:center; gap:16px; padding:24px 28px; }
-.dash-main-grid { display:grid; grid-template-columns:1fr 340px; gap:24px; align-items:start; }
-.dash-hero-flex { display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap; }
-.dash-hero-title { font-size:34px; }
-.dash-stat-val { font-size:26px; }
+// Noms courts des filieres pour les cartes "Nos Specialites" (meme regle que Landing).
+const SHORT = name => (name || '')
+    .replace(/ et Genie Thermique/i, '')
+    .replace(/ et Productique/i, '')
+    .replace(/Commerce, Vente et Gestion/i, 'Commerce et Gestion')
+    .replace(/Genie/gi, 'Génie')
+    .replace(/Electrique/gi, 'Électrique')
+    .replace(/Agriculture et Elevage/i, 'Agriculture et Élevage')
+    .replace(/Sante/i, 'Santé');
 
-@media(max-width:1024px){
-  .dash-main-grid { grid-template-columns:1fr 280px; }
-  .dash-stats-grid { grid-template-columns:repeat(2,1fr); }
-  .dash-stat-item { border-right:none!important; border-bottom:1px solid #f3f4f6; }
+const css = `
+.db { padding-top: 6px; }
+.db-hero { position: relative; display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 10px; padding: 18px 0 8px; }
+.db-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: ${C.mint};
+    border: 1px solid ${C.mintBorder}; font-size: 14px; font-weight: 600; color: ${C.green900}; }
+.db-h1 { font-size: clamp(30px, 5vw, 54px); line-height: 1.1; font-weight: 800; letter-spacing: -1px; margin: 14px 0 0; color: #0F1C19; }
+.db-h1 .g { color: ${C.green700}; position: relative; white-space: nowrap; }
+.db-h1 .g svg { position: absolute; left: 0; bottom: -8px; width: 100%; height: 12px; }
+.db-sub { font-size: 15px; line-height: 1.55; color: ${C.body}; margin: 20px 0 22px; max-width: 470px; }
+.db-meta { display: flex; gap: 8px; flex-wrap: wrap; margin: -8px 0 18px; }
+.db-meta span { font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px; background: #fff; color: ${C.green700}; border: 1px solid ${C.mintBorder}; }
+.db-btn { display: inline-flex; align-items: center; gap: 12px; height: 52px; padding: 0 26px; border-radius: 16px;
+    background: ${GRADIENT}; color: #fff; font-weight: 700; font-size: 16px; text-decoration: none;
+    box-shadow: 0 10px 22px rgba(12,107,79,.25); transition: transform .15s; }
+.db-btn:hover { transform: translateY(-1px); }
+.db-robot { width: 100%; max-width: 420px; justify-self: end; aspect-ratio: 194/220;
+    background: url('/images/home-robot.jpg') center / contain no-repeat;
+    -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000 70%, transparent 100%);
+            mask-image: radial-gradient(70% 70% at 50% 50%, #000 70%, transparent 100%); }
+
+/* Stats */
+.db-stats { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-radius: 22px; padding: 16px 8px;
+    box-shadow: 0 10px 30px rgba(20,60,50,.08); border: 1px solid ${C.line}; margin-top: 10px; }
+.db-stat { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 2px 10px; border-right: 1px solid ${C.line}; min-width: 0; }
+.db-stat:last-child { border-right: 0; }
+.db-stat i { font-size: 24px; color: ${C.green700}; }
+.db-stat b { display: block; font-size: 22px; font-weight: 800; color: ${C.text}; line-height: 1.1; }
+.db-stat small { display: block; font-size: 12px; color: ${C.muted}; margin-top: 2px; }
+
+/* Titres */
+.db-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 30px 0 14px; }
+.db-head h2 { margin: 0; font-size: 22px; font-weight: 800; padding-left: 12px; border-left: 4px solid ${C.green700}; line-height: 1.2; color: ${C.text}; }
+.db-head h2 small { display: block; font-size: 13px; font-weight: 500; color: ${C.muted}; margin-top: 3px; }
+.db-head a, .db-head button { font-size: 14px; font-weight: 700; color: ${C.green700}; text-decoration: none; background: none; border: 0; cursor: pointer; font-family: inherit; white-space: nowrap; }
+
+/* Acces rapide */
+.db-quick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.db-qcard { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 22px; background: #fff; text-decoration: none;
+    color: ${C.text}; border: 1px solid ${C.line}; box-shadow: 0 8px 22px rgba(20,60,50,.07); transition: transform .15s, box-shadow .15s; min-width: 0; }
+.db-qcard:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(20,60,50,.11); }
+.db-qcard .b { width: 54px; height: 54px; border-radius: 50%; background: ${C.mint}; flex-shrink: 0; display: flex; align-items: center;
+    justify-content: center; color: ${C.green700}; font-size: 23px; }
+.db-qcard .t { flex: 1; min-width: 0; }
+.db-qcard .t strong { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; }
+.db-qcard .t small { display: block; font-size: 12px; color: ${C.muted}; margin-top: 4px; }
+.db-chev { width: 32px; height: 32px; border-radius: 50%; background: ${C.mint50}; color: ${C.green700}; display: flex; align-items: center;
+    justify-content: center; font-size: 12px; flex-shrink: 0; }
+
+/* Specialites */
+.db-spe-box { background: #fff; border-radius: 24px; padding: 18px 16px 14px; border: 1px solid ${C.line}; box-shadow: 0 10px 30px rgba(20,60,50,.07); margin-top: 26px; }
+.db-spe-box .db-head { margin: 0 0 14px; }
+.db-round { width: 38px; height: 38px; border-radius: 50%; background: ${C.green700} !important; color: #fff !important; display: flex !important;
+    align-items: center; justify-content: center; font-size: 14px !important; flex-shrink: 0; }
+.db-spe { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.db-spe::-webkit-scrollbar { display: none; }
+.db-spe a { flex: 0 0 128px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 16px 8px; border-radius: 18px; background: ${C.mint50}; border: 1px solid ${C.line}; text-decoration: none;
+    color: ${C.text}; font-size: 13px; font-weight: 600; text-align: center; line-height: 1.3; transition: transform .15s; }
+.db-spe a:hover { transform: translateY(-2px); }
+.db-spe a.mine { border-color: ${C.green500}; background: ${C.mint}; }
+.db-spe a .b { width: 48px; height: 48px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center;
+    color: ${C.green700}; font-size: 20px; }
+.db-spe a small { display: block; font-size: 11px; font-weight: 500; color: ${C.muted}; margin-top: 2px; }
+
+/* Grille secondaire */
+.db-grid { display: grid; grid-template-columns: 1fr 340px; gap: 22px; align-items: start; }
+.db-card { background: #fff; border-radius: 22px; border: 1px solid ${C.line}; box-shadow: 0 8px 24px rgba(20,60,50,.07); }
+.db-courses { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.db-course { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: #fff; border: 1px solid ${C.line};
+    text-decoration: none; color: ${C.text}; box-shadow: 0 6px 16px rgba(20,60,50,.05); transition: border-color .15s, transform .15s; min-width: 0; }
+.db-course:hover { border-color: ${C.green500}; transform: translateY(-1px); }
+.db-ico { width: 42px; height: 42px; border-radius: 13px; background: ${C.mint}; display: flex; align-items: center; justify-content: center;
+    color: ${C.green700}; font-size: 17px; flex-shrink: 0; }
+.db-links a { display: flex; align-items: center; gap: 12px; padding: 11px 0; text-decoration: none; color: ${C.text}; font-size: 14px; font-weight: 600;
+    border-bottom: 1px solid ${C.line}; }
+.db-links a:last-child { border-bottom: 0; }
+
+/* Performances */
+.db-perf-tabs { display: flex; gap: 8px; padding: 14px 16px 0; flex-wrap: wrap; }
+.db-perf-tab { height: 38px; padding: 0 16px; border-radius: 999px; border: 0; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 600;
+    background: #EEF3F1; color: ${C.body}; display: inline-flex; align-items: center; gap: 7px; }
+.db-perf-tab-active { background: ${C.green700}; color: #fff; }
+
+/* Bandeau */
+.db-banner { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr 200px; align-items: center; gap: 12px;
+    margin: 30px 0 10px; padding: 26px 26px; border-radius: 26px; color: #fff;
+    background: radial-gradient(60% 90% at 100% 100%, rgba(255,255,255,.14) 0%, transparent 70%), linear-gradient(120deg, ${C.green900} 0%, ${C.green700} 55%, #18A374 100%); }
+.db-banner h3 { margin: 0 0 8px; font-size: 24px; font-weight: 800; line-height: 1.2; }
+.db-banner p { margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: rgba(255,255,255,.88); max-width: 420px; }
+.db-banner a { display: inline-flex; align-items: center; gap: 10px; height: 42px; padding: 0 20px; border-radius: 999px; background: #fff;
+    color: ${C.green900}; font-weight: 700; font-size: 14px; text-decoration: none; }
+.db-banner .art { position: relative; height: 120px; display: flex; align-items: center; justify-content: center; }
+.db-banner .art i.fa-book { position: absolute; font-size: 82px; color: rgba(255,255,255,.95); bottom: 4px; }
+.db-banner .art i.fa-graduation-cap { position: absolute; font-size: 58px; color: ${C.green900}; top: 0; transform: rotate(-8deg);
+    text-shadow: 0 2px 0 rgba(255,255,255,.4); }
+
+.db-empty { padding: 30px 20px; text-align: center; color: ${C.muted}; }
+.db-empty i.big { font-size: 30px; color: ${C.mintBorder}; display: block; margin-bottom: 10px; }
+.db-spin { width: 30px; height: 30px; border: 3px solid ${C.line}; border-top-color: ${C.green700}; border-radius: 50%; margin: 0 auto 10px; animation: db-spin .8s linear infinite; }
+@keyframes db-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 960px) {
+    .db-grid { grid-template-columns: 1fr; }
 }
-@media(max-width:768px){
-  .dash-main-grid { grid-template-columns:1fr; }
-  .dash-stats-grid { grid-template-columns:repeat(2,1fr); }
-  .dash-stat-item { padding:16px 20px; }
-  .dash-stat-val { font-size:22px; }
-  .dash-hero-title { font-size:26px; }
-  .dash-hero-flex { flex-direction:column; align-items:flex-start; }
+@media (max-width: 760px) {
+    .db-hero { grid-template-columns: 1fr 40%; padding-top: 4px; }
+    .db-h1 { font-size: 30px; }
+    .db-pill { font-size: 13px; padding: 6px 12px; }
+    .db-sub { font-size: 13.5px; margin: 16px 0 18px; }
+    .db-btn { height: 48px; padding: 0 20px; font-size: 15px; }
+    .db-robot { margin-right: -18px; max-width: none; align-self: start; }
+    .db-stats { padding: 14px 4px; }
+    .db-stat { flex-direction: row; gap: 8px; padding: 2px 6px; }
+    .db-stat i { font-size: 19px; }
+    .db-stat b { font-size: 17px; }
+    .db-stat small { font-size: 11px; }
+    .db-head h2 { font-size: 19px; }
+    .db-quick { gap: 10px; }
+    .db-qcard { padding: 12px; gap: 10px; border-radius: 18px; }
+    .db-qcard .b { width: 42px; height: 42px; font-size: 18px; }
+    .db-qcard .t strong { font-size: 14px; }
+    .db-qcard .t small { font-size: 11px; }
+    .db-chev { width: 26px; height: 26px; font-size: 10px; }
+    .db-spe a { flex-basis: 104px; font-size: 12px; padding: 12px 6px; }
+    .db-courses { grid-template-columns: 1fr; }
+    .db-banner { grid-template-columns: 1fr 34%; padding: 20px 18px; }
+    .db-banner h3 { font-size: 19px; }
+    .db-banner p { font-size: 13px; }
+    .db-banner .art i.fa-book { font-size: 64px; }
+    .db-banner .art i.fa-graduation-cap { font-size: 44px; }
 }
-@media(max-width:480px){
-  .dash-stats-grid { grid-template-columns:1fr; }
-  .dash-stat-item { border-right:none!important; border-bottom:1px solid #f3f4f6; }
-  .dash-hero-title { font-size:22px; }
+@media (max-width: 400px) {
+    .db-hero { grid-template-columns: 1fr 38%; }
+    .db-h1 { font-size: 27px; }
+    .db-stat { flex-direction: column; text-align: center; gap: 4px; }
+    .db-qcard .db-chev { display: none; }
 }
 `;
 
 export default function Dashboard() {
     const { user } = useAuth();
-    const { t } = useLang();
-    const [recentVideos, setRecentVideos] = useState([]);
+    const myStats = useMyStats();
     const [categories, setCategories] = useState([]);
-    const [loadingVideos, setLoadingVideos] = useState(true);
-    const [loadingFormations, setLoadingFormations] = useState(true);
-    const [watchHistory, setWatchHistory] = useState([]);
-    const [ueProgress, setUeProgress] = useState([]);
-    const [loadingProgress, setLoadingProgress] = useState(true);
     const [statsData, setStatsData] = useState(null);
+    const [myCourses, setMyCourses] = useState([]);
+    const [loadingCourses, setLoadingCourses] = useState(true);
+    const [perfTab, setPerfTab] = useState('bts');
+    const [btsPerfData, setBtsPerfData] = useState(null);
+    const [semesterPerfData, setSemesterPerfData] = useState(null);
+    const [perfLoading, setPerfLoading] = useState(true);
+    const [showAllTools, setShowAllTools] = useState(false);
+
+    const firstName = user?.prenom || user?.name?.split(' ')[0] || 'Étudiant';
+    const hour = new Date().getHours();
+    const greeting = hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
 
     useEffect(() => {
-        api.get('/api/public/recent-videos')
-            .then(r => setRecentVideos(r.data.data || []))
-            .catch(() => {})
-            .finally(() => setLoadingVideos(false));
         api.get('/api/public/categories')
             .then(r => setCategories(r.data.data || []))
             .catch(() => {});
-        // Load watch history from localStorage
-        const history = JSON.parse(localStorage.getItem('insam_watch_history') || '[]');
-        setWatchHistory(history.slice(0, 5));
-        setLoadingFormations(false);
-        // Load UE progression data
-        api.get('/api/course-progress/ue')
-            .then(r => setUeProgress(r.data?.subjects || []))
-            .catch(() => {})
-            .finally(() => setLoadingProgress(false));
-        // Load real stats
         api.get('/api/progress/overview')
             .then(r => setStatsData(r.data?.data || r.data || null))
             .catch(() => {});
+        Promise.all([
+            api.get('/api/course-progress/bts').catch(() => ({ data: null })),
+            api.get('/api/course-progress/ue').catch(() => ({ data: null })),
+        ]).then(([btsRes, ueRes]) => {
+            setBtsPerfData(btsRes.data);
+            setSemesterPerfData(ueRes.data);
+        }).finally(() => setPerfLoading(false));
     }, []);
 
-    const firstName = user?.name?.split(' ')[0] || 'Etudiant';
+    // Load courses for user's specialty
+    useEffect(() => {
+        if (!categories.length || !user?.filiere) { setLoadingCourses(false); return; }
+        const myCat = categories.find(c => norm(c.name).includes(norm(user.filiere)) || norm(user.filiere).includes(norm(c.name)));
+        if (myCat) {
+            const niveauToAnnee = { BTS1: 1, BTS2: 2, BTS3: 3, L1: 1, L2: 2, L3: 3, M1: 4, M2: 5 };
+            const annee = niveauToAnnee[user.niveau] || '';
+            api.get(`/api/public/categories/${myCat.id}/cours`, { params: annee ? { annee } : {} })
+                .then(r => setMyCourses(r.data.ues || []))
+                .catch(() => {})
+                .finally(() => setLoadingCourses(false));
+        } else {
+            setLoadingCourses(false);
+        }
+    }, [categories, user?.filiere]);
+
+    const myCat = user?.filiere ? categories.find(c => norm(c.name).includes(norm(user.filiere)) || norm(user.filiere).includes(norm(c.name))) : null;
+
+    // Filieres (avec leur nombre de specialites), les plus fournies d'abord.
+    const filieres = useMemo(() => {
+        const map = new Map();
+        categories.forEach(c => {
+            const key = c.filiere_name || 'Autres';
+            map.set(key, (map.get(key) || 0) + 1);
+        });
+        return [...map.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+    }, [categories]);
+
+    const docsCount = myCourses.reduce((s, ue) => s + (ue.knowledge_documents?.length || 0), 0);
+    // /api/progress/overview renvoie quiz_count / quiz_avg_score (cf. Progress.jsx) ; on garde aussi les anciens noms.
+    const quizCount = statsData?.total_quizzes ?? statsData?.quiz_count ?? 0;
+    const avgScore = statsData?.avg_score ?? statsData?.quiz_avg_score ?? null;
 
     const stats = [
-        { icon: 'fas fa-clipboard-check', label: 'Quiz completes', value: statsData?.total_quizzes || '0', sub: 'evaluations', color: TEAL, bg: '#e8f8f5' },
-        { icon: 'fas fa-book-reader',     label: 'Cours suivis', value: statsData?.total_courses || '0', sub: 'cours lus', color: '#F5A623', bg: '#fff8ec' },
-        { icon: 'fas fa-file-alt',        label: 'Sujets consultes', value: statsData?.total_exams || '0', sub: 'sujets d\'examen', color: '#E74C3C', bg: '#fef2f2' },
-        { icon: 'fas fa-trophy',          label: 'Score moyen', value: statsData?.avg_score ? `${Math.round(statsData.avg_score)}%` : '0%', sub: 'aux evaluations', color: NAVY, bg: '#f0f4ff' },
+        { icon: 'fa-book-open', value: docsCount, label: 'Cours disponibles' },
+        myStats?.points
+            ? { icon: 'fa-star', value: myStats.points.total, label: `Points • ${myStats.points.level.name}` }
+            : { icon: 'fa-clipboard-check', value: quizCount, label: 'Quiz complétés' },
+        myStats?.time
+            ? { icon: 'fa-clock', value: formatDuration(myStats.time.total_seconds), label: 'Temps passé' }
+            : { icon: 'fa-trophy', value: avgScore ? `${Math.round(avgScore)}%` : '—', label: 'Score moyen' },
     ];
 
-    const quickLinks = [
-        { icon: 'fas fa-robot',           label: 'Assistant IA',       sub: 'Posez vos questions 24h/7', to: '/assistant',   color: TEAL,      bg: '#e8f8f5' },
-        { icon: 'fas fa-clipboard-check', label: 'Evaluations',        sub: 'Quiz interactifs',          to: '/evaluations', color: '#F5A623', bg: '#fff8ec' },
-        { icon: 'fas fa-book',             label: 'Bibliotheque',        sub: 'Sujets, epreuves, corrections',   to: '/bibliotheque', color: '#8B5CF6', bg: '#f5f3ff' },
-        { icon: 'fas fa-comments',          label: 'Communaute',          sub: 'Chat entre etudiants',      to: '/communaute',  color: '#10B981', bg: '#ecfdf5' },
-        { icon: 'fas fa-graduation-cap',  label: 'Formations',         sub: 'Toutes les specialites',       to: '/formations',  color: NAVY,      bg: '#f0f4ff' },
+    const quickActions = [
+        { icon: 'fa-book-open', label: 'Bibliothèque Intelligente', sub: 'Cours • Sujets • Révisions', to: '/bibliotheque' },
+        { icon: 'fa-circle-play', label: 'Cours en ligne', sub: myCat ? 'Ma spécialité • UEs' : 'Vidéos • TP • Quiz', to: myCat ? `/formations/${myCat.id}` : '/formations' },
+        { icon: 'fa-robot', label: 'Assistant IA', sub: 'Posez vos questions', to: '/assistant' },
+        { icon: 'fa-clipboard-check', label: 'Quiz & Épreuves', sub: 'Testez vos connaissances', to: '/evaluations' },
     ];
+
+    // Outils de l'ancien tableau de bord (acces rapide + liens utiles), affiches via "Tout voir".
+    const moreActions = [
+        { icon: 'fa-brain', label: 'Révision IA', sub: 'Révision intelligente', to: '/revision' },
+        { icon: 'fa-comments', label: 'Communauté', sub: 'Forum des étudiants', to: '/communaute' },
+        { icon: 'fa-graduation-cap', label: 'Formations', sub: 'Toutes les filières', to: '/formations' },
+        { icon: 'fa-calendar-days', label: 'Planification', sub: 'Organisez vos révisions', to: '/planification' },
+        { icon: 'fa-clock', label: "Simulation d'examen", sub: 'En conditions réelles', to: '/simulation' },
+        { icon: 'fa-bullseye', label: "Prédictions d'examens", sub: 'Sujets probables', to: '/predictions' },
+        // "Test d'orientation" retire : la page Orientation n'est branchee sur aucune route.
+    ];
+
+    const visibleActions = showAllTools ? [...quickActions, ...moreActions] : quickActions;
+
+    // Pas encore de parcours : inscription academique d'abord (maquettes du 27/11/2026).
+    if (user && !user.category_id) return <Navigate to="/inscription-academique" replace />;
 
     return (
-        <div style={{ background: '#F8FAFB', minHeight: '100vh', paddingBottom: 60 }}>
-            <style>{dashCSS}</style>
+        <PageShell>
+            <style>{css}</style>
+            <div className="db">
 
-            {/* ── HERO WELCOME BANNER ── */}
-            <section style={{ background: 'linear-gradient(135deg, #1B2A4A 0%, #243758 60%, #2d4470 100%)', padding: '48px 0 52px' }}>
-                <div className="dash-hero-flex" style={{ ...W }}>
+                {/* Hero */}
+                <section className="db-hero">
                     <div>
-                        <span style={{ color: TEAL, fontWeight: 700, fontSize: 13, letterSpacing: 1 }}>TABLEAU DE BORD</span>
-                        <h1 className="dash-hero-title" style={{ fontWeight: 800, color: 'white', margin: '10px 0 8px', lineHeight: 1.2 }}>
-                            Bon retour, <span style={{ color: TEAL }}>{firstName}</span> !
+                        <span className="db-pill">{greeting}, {firstName} ! <span aria-hidden="true">👋</span></span>
+                        <h1 className="db-h1">
+                            Votre assistant académique{' '}
+                            <span className="g">intelligent
+                                <svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 9C60 3 140 2 198 6" stroke={C.green700} strokeWidth="3.5" fill="none" strokeLinecap="round" /></svg>
+                            </span>
                         </h1>
-                        <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 15, maxWidth: 480 }}>
-                            Pret pour votre prochaine lecon ? Continuez votre apprentissage la ou vous vous etes arrete.
-                        </p>
-                    </div>
-
-                    <Link to="/assistant" style={{
-                        display: 'flex', alignItems: 'center', gap: 10,
-                        background: TEAL, color: 'white',
-                        padding: '14px 26px', borderRadius: 50,
-                        fontWeight: 700, textDecoration: 'none', fontSize: 14,
-                        boxShadow: '0 4px 16px rgba(91,188,180,0.35)',
-                        transition: 'all .2s',
-                    }}
-                        onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
-                        onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
-                    >
-                        <i className="fas fa-robot"></i>
-                        Ouvrir l'Assistant IA
-                    </Link>
-                </div>
-            </section>
-
-            {/* ── STATS STRIP ── */}
-            <section style={{ background: 'white', borderBottom: '1px solid #f0f0f0' }}>
-                <div className="dash-stats-grid" style={{ ...W }}>
-                    {stats.map((s, i) => (
-                        <div key={i} className="dash-stat-item" style={{
-                            borderRight: i < stats.length - 1 ? '1px solid #f3f4f6' : 'none',
-                        }}>
-                            <div style={{
-                                width: 50, height: 50, borderRadius: 14,
-                                background: s.bg,
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                fontSize: 20, color: s.color, flexShrink: 0,
-                            }}>
-                                <i className={s.icon}></i>
+                        <p className="db-sub">Accédez à vos cours, générez des épreuves et révisez efficacement avec l'IA.</p>
+                        {(user?.filiere || user?.niveau) && (
+                            <div className="db-meta">
+                                {user.filiere && <span>{user.filiere}</span>}
+                                {user.niveau && <span>{user.niveau}</span>}
                             </div>
-                            <div>
-                                <div className="dash-stat-val" style={{ fontWeight: 800, color: NAVY, lineHeight: 1 }}>{s.value}</div>
-                                <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>{s.sub}</div>
+                        )}
+                        <Link to="/revision" className="db-btn">Commencer maintenant <i className="fas fa-arrow-right" /></Link>
+                    </div>
+                    <div className="db-robot" role="img" aria-label="Mascotte INSAM-IA" />
+                </section>
+
+                {/* Mon parcours (maquette 30/11/2026) : bouton vers Mes Semestres -> Mes Cours -> Lecon… */}
+                <ParcoursCard />
+
+                {/* Stats */}
+                <div className="db-stats">
+                    {stats.map((s, i) => (
+                        <div key={i} className="db-stat">
+                            <i className={`fas ${s.icon}`} />
+                            <div style={{ minWidth: 0 }}>
+                                <b>{s.value}</b>
+                                <small>{s.label}</small>
                             </div>
                         </div>
                     ))}
                 </div>
-            </section>
 
-            <div style={{ ...W, marginTop: 36 }}>
-
-                {/* ── QUICK LINKS ── */}
-                <div style={{ marginBottom: 40 }}>
-                    <h2 style={{ fontSize: 18, fontWeight: 800, color: NAVY, marginBottom: 18 }}>
-                        <i className="fas fa-bolt" style={{ color: TEAL, marginRight: 8, fontSize: 16 }}></i>
-                        Acces rapide
-                    </h2>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
-                        {quickLinks.map((lk, i) => (
-                            <Link key={i} to={lk.to} style={{
-                                background: 'white', borderRadius: 16,
-                                padding: '22px 20px',
-                                textDecoration: 'none',
-                                border: '1px solid #f0f0f0',
-                                boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
-                                display: 'flex', alignItems: 'center', gap: 14,
-                                transition: 'all .2s',
-                            }}
-                                onMouseEnter={e => {
-                                    e.currentTarget.style.boxShadow = '0 8px 24px rgba(91,188,180,0.12)';
-                                    e.currentTarget.style.borderColor = TEAL;
-                                    e.currentTarget.style.transform = 'translateY(-2px)';
-                                }}
-                                onMouseLeave={e => {
-                                    e.currentTarget.style.boxShadow = '0 1px 4px rgba(0,0,0,0.04)';
-                                    e.currentTarget.style.borderColor = '#f0f0f0';
-                                    e.currentTarget.style.transform = 'translateY(0)';
-                                }}
-                            >
-                                <div style={{
-                                    width: 46, height: 46, borderRadius: 12,
-                                    background: lk.bg,
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    fontSize: 20, color: lk.color, flexShrink: 0,
-                                }}>
-                                    <i className={lk.icon}></i>
-                                </div>
-                                <div>
-                                    <div style={{ fontSize: 14, fontWeight: 700, color: NAVY }}>{lk.label}</div>
-                                    <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>{lk.sub}</div>
-                                </div>
-                            </Link>
-                        ))}
-                    </div>
+                {/* Acces rapide */}
+                <div className="db-head">
+                    <h2>Accès rapide</h2>
+                    <button type="button" onClick={() => setShowAllTools(v => !v)}>
+                        {showAllTools ? 'Réduire' : 'Tout voir'} <i className={`fas ${showAllTools ? 'fa-chevron-up' : 'fa-arrow-right'}`} />
+                    </button>
+                </div>
+                <div className="db-quick">
+                    {visibleActions.map(a => (
+                        <Link key={a.label} to={a.to} className="db-qcard">
+                            <span className="b"><i className={`fas ${a.icon}`} /></span>
+                            <span className="t"><strong>{a.label}</strong><small>{a.sub}</small></span>
+                            <span className="db-chev"><i className="fas fa-chevron-right" /></span>
+                        </Link>
+                    ))}
                 </div>
 
-                {/* ── MAIN CONTENT: Recent Videos + Progress ── */}
-                <div className="dash-main-grid">
+                {/* Nos specialites : seulement pour qui n'a pas encore choisi sa specialite (30/11/2026) */}
+                {!user?.category_id && <section className="db-spe-box">
+                    <div className="db-head">
+                        <h2>Nos Spécialités<small>Choisissez votre domaine</small></h2>
+                        <Link to="/formations" className="db-round" aria-label="Voir toutes les spécialités"><i className="fas fa-arrow-right" /></Link>
+                    </div>
+                    <div className="db-spe">
+                        {filieres.map(f => {
+                            const mine = myCat && (myCat.filiere_name || 'Autres') === f.name;
+                            return (
+                                <Link key={f.name} to={`/formations?f=${encodeURIComponent(f.name)}`} className={mine ? 'mine' : ''}>
+                                    <span className="b"><i className={`fas ${filiereIcon(f.name)}`} /></span>
+                                    <span>{SHORT(f.name)}<small>{mine ? 'Ma filière' : `${f.count} spécialité${f.count > 1 ? 's' : ''}`}</small></span>
+                                </Link>
+                            );
+                        })}
+                        <Link to="/formations">
+                            <span className="b"><i className="fas fa-ellipsis" /></span>
+                            <span>Plus</span>
+                        </Link>
+                    </div>
+                </section>}
 
-                    {/* Recent Videos */}
-                    <div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-                            <h2 style={{ fontSize: 18, fontWeight: 800, color: NAVY }}>
-                                <i className="fas fa-play-circle" style={{ color: TEAL, marginRight: 8, fontSize: 16 }}></i>
-                                Derniers cours
-                            </h2>
-                            <Link to="/formations" style={{ color: TEAL, fontWeight: 600, fontSize: 13, textDecoration: 'none' }}>
-                                Voir tout &rarr;
-                            </Link>
+                {/* Mes cours + colonne droite */}
+                <div className="db-grid">
+                    <div style={{ minWidth: 0 }}>
+                        <div className="db-head">
+                            <h2>Mes cours{myCourses.length > 0 && <small>{myCourses.length} unité{myCourses.length > 1 ? 's' : ''} d'enseignement</small>}</h2>
+                            <Link to="/mes-cours">Ma progression <i className="fas fa-arrow-right" /></Link>
                         </div>
 
-                        {loadingFormations ? (
-                            <div style={{ background: 'white', borderRadius: 16, padding: 48, textAlign: 'center', color: '#9ca3af', border: '1px solid #f0f0f0' }}>
-                                <i className="fas fa-spinner fa-spin" style={{ fontSize: 24, marginBottom: 12 }}></i>
-                                <p>Chargement...</p>
+                        {loadingCourses ? (
+                            <div className="db-card db-empty">
+                                <div className="db-spin" />
+                                <p style={{ fontSize: 13, margin: 0 }}>Chargement...</p>
                             </div>
-                        ) : watchHistory.length > 0 ? (
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
-                                {watchHistory.filter(h => h.progress < 100).slice(0, 4).map((h, i) => (
-                                    <div key={i} style={{
-                                        background: 'white', borderRadius: 14, overflow: 'hidden',
-                                        border: '1px solid #f0f0f0', display: 'flex', alignItems: 'stretch',
-                                        transition: 'all .2s',
-                                    }}
-                                        onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 6px 20px rgba(91,188,180,0.1)'; e.currentTarget.style.borderColor = TEAL; }}
-                                        onMouseLeave={e => { e.currentTarget.style.boxShadow = 'none'; e.currentTarget.style.borderColor = '#f0f0f0'; }}
-                                    >
-                                        <div style={{
-                                            width: 120, minHeight: 90, flexShrink: 0,
-                                            background: h.img ? `url(${h.img}) center/cover` : `linear-gradient(135deg, ${TEAL}90, ${NAVY}90)`,
-                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                        }}>
-                                            {!h.img && <i className="fas fa-play-circle" style={{ fontSize: 24, color: 'white' }}></i>}
-                                        </div>
-                                        <div style={{ flex: 1, padding: '12px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                                            <span style={{ fontSize: 10, background: '#e8f8f5', color: TEAL, padding: '2px 8px', borderRadius: 4, fontWeight: 600, display: 'inline-block', marginBottom: 4, width: 'fit-content' }}>
-                                                {formationsCat?.name || 'Cours'}
-                                            </span>
-                                            <h3 style={{ fontSize: 13, fontWeight: 700, color: NAVY, lineHeight: 1.4, margin: '0 0 6px' }}>
-                                                {h.formationTitle}
-                                            </h3>
-                                            <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 6 }}>
-                                                <i className="fas fa-bookmark" style={{ marginRight: 4 }}></i>
-                                                Dernier: {h.lastChapitre}
-                                            </div>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                                <div style={{ flex: 1, height: 4, background: '#f0f0f0', borderRadius: 2, overflow: 'hidden' }}>
-                                                    <div style={{ width: `${h.progress}%`, height: '100%', background: TEAL, borderRadius: 2 }}></div>
+                        ) : myCourses.length > 0 ? (
+                            <div className="db-courses">
+                                {myCourses.slice(0, 6).map(ue => {
+                                    const docs = ue.knowledge_documents?.length || 0;
+                                    return (
+                                        <Link key={ue.id} to={`/cours/${ue.id}`} className="db-course">
+                                            <span className="db-ico"><i className="fas fa-layer-group" /></span>
+                                            <div style={{ flex: 1, minWidth: 0 }}>
+                                                <div style={{ fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ue.nom}</div>
+                                                <div style={{ fontSize: 12, color: C.muted, marginTop: 3 }}>
+                                                    {ue.code && `${ue.code} · `}S{ue.semestre} · {docs} cours
                                                 </div>
-                                                <span style={{ fontSize: 10, fontWeight: 700, color: TEAL }}>{h.progress}%</span>
                                             </div>
-                                        </div>
-                                    </div>
-                                ))}
-                                {watchHistory.filter(h => h.progress < 100).length === 0 && (
-                                    <div style={{ background: 'white', borderRadius: 16, padding: 36, textAlign: 'center', color: '#9ca3af', border: '1px solid #f0f0f0' }}>
-                                        <i className="fas fa-check-circle" style={{ fontSize: 28, marginBottom: 10, color: TEAL, display: 'block' }}></i>
-                                        <p style={{ fontSize: 14, fontWeight: 600, color: NAVY }}>Tous vos cours sont termines !</p>
-                                    </div>
+                                            <span className="db-chev"><i className="fas fa-chevron-right" /></span>
+                                        </Link>
+                                    );
+                                })}
+                                {myCourses.length > 6 && (
+                                    <Link to={myCat ? `/formations/${myCat.id}` : '/formations'} className="db-course"
+                                        style={{ justifyContent: 'center', background: C.mint50, borderStyle: 'dashed', borderColor: C.mintBorder, color: C.green700, fontWeight: 700, fontSize: 13 }}>
+                                        <i className="fas fa-circle-plus" /> Voir les {myCourses.length - 6} autres UEs
+                                    </Link>
                                 )}
                             </div>
                         ) : (
-                            <div style={{ background: 'white', borderRadius: 16, padding: 48, textAlign: 'center', color: '#9ca3af', border: '1px solid #f0f0f0' }}>
-                                <i className="fas fa-book-open" style={{ fontSize: 32, marginBottom: 12, color: '#e5e7eb' }}></i>
-                                <p style={{ fontSize: 14 }}>Vous n'avez pas encore commence de cours.</p>
-                                <p style={{ fontSize: 12, color: '#b0b0b0' }}>Explorez les formations pour commencer vos cours.</p>
+                            <div className="db-card db-empty">
+                                <i className="fas fa-book-open big" />
+                                <p style={{ fontSize: 14, margin: '0 0 16px' }}>
+                                    {user?.filiere ? `Aucun cours pour ${user.filiere} pour le moment.` : 'Explorez les formations disponibles.'}
+                                </p>
+                                <Link to="/formations" className="db-btn" style={{ height: 44, fontSize: 14, padding: '0 20px' }}>
+                                    <i className="fas fa-magnifying-glass" /> Explorer les formations
+                                </Link>
                             </div>
                         )}
                     </div>
 
-                    {/* Right column */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-
-                        {/* User profile card */}
-                        <div style={{ background: 'white', borderRadius: 16, padding: 24, border: '1px solid #f0f0f0', textAlign: 'center' }}>
-                            <div style={{
-                                width: 64, height: 64, borderRadius: '50%',
-                                background: 'linear-gradient(135deg, #5BBCB4, #1B2A4A)',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                color: 'white', fontSize: 24, fontWeight: 800,
-                                margin: '0 auto 14px',
-                            }}>
-                                {firstName.charAt(0).toUpperCase()}
-                            </div>
-                            <div style={{ fontSize: 16, fontWeight: 700, color: NAVY }}>{user?.name || 'Etudiant'}</div>
-                            <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>{user?.email || ''}</div>
-                            {(user?.filiere || user?.niveau) && (
-                                <div style={{ marginTop: 8, display: 'flex', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
-                                    {user.filiere && (
-                                        <span style={{ fontSize: 10, background: '#e8f8f5', color: TEAL, padding: '3px 10px', borderRadius: 20, fontWeight: 600 }}>
-                                            {user.filiere}
+                    {/* Colonne droite : ma specialite + liens utiles */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+                        {myCat && (
+                            <>
+                                <div className="db-head"><h2>Ma spécialité</h2></div>
+                                <div className="db-card" style={{ padding: 18, marginTop: -16 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+                                        <span className="db-ico" style={{ borderRadius: '50%', width: 48, height: 48 }}>
+                                            <i className={myCat.icon || `fas ${filiereIcon(myCat.filiere_name || myCat.name)}`} />
                                         </span>
-                                    )}
-                                    {user.niveau && (
-                                        <span style={{ fontSize: 10, background: '#f0f4ff', color: NAVY, padding: '3px 10px', borderRadius: 20, fontWeight: 600 }}>
-                                            {user.niveau}
-                                        </span>
-                                    )}
-                                </div>
-                            )}
-                            <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #f3f4f6', display: 'flex', justifyContent: 'center', gap: 20 }}>
-                                <div style={{ textAlign: 'center' }}>
-                                    <div style={{ fontSize: 18, fontWeight: 800, color: NAVY }}>3</div>
-                                    <div style={{ fontSize: 11, color: '#9ca3af' }}>Quiz</div>
-                                </div>
-                                <div style={{ width: 1, background: '#f3f4f6' }}></div>
-                                <div style={{ textAlign: 'center' }}>
-                                    <div style={{ fontSize: 18, fontWeight: 800, color: NAVY }}>12</div>
-                                    <div style={{ fontSize: 11, color: '#9ca3af' }}>Videos</div>
-                                </div>
-                                <div style={{ width: 1, background: '#f3f4f6' }}></div>
-                                <div style={{ textAlign: 'center' }}>
-                                    <div style={{ fontSize: 18, fontWeight: 800, color: TEAL }}>76%</div>
-                                    <div style={{ fontSize: 11, color: '#9ca3af' }}>Score</div>
-                                </div>
-                            </div>
-                            <Link to="/profil" style={{
-                                display: 'block', marginTop: 16,
-                                padding: '10px', borderRadius: 10,
-                                background: '#f8fafb', color: NAVY,
-                                fontSize: 13, fontWeight: 600,
-                                textDecoration: 'none', border: '1px solid #f0f0f0',
-                                transition: 'all .2s',
-                            }}
-                                onMouseEnter={e => { e.currentTarget.style.borderColor = TEAL; e.currentTarget.style.color = TEAL; }}
-                                onMouseLeave={e => { e.currentTarget.style.borderColor = '#f0f0f0'; e.currentTarget.style.color = NAVY; }}
-                            >
-                                <i className="fas fa-user-cog" style={{ marginRight: 6 }}></i>Mon profil
-                            </Link>
-                        </div>
-
-                        {/* Activite recente placeholder */}
-                        <div style={{ background: 'white', borderRadius: 16, padding: 22, border: '1px solid #f0f0f0' }}>
-                            <h3 style={{ fontSize: 14, fontWeight: 800, color: NAVY, marginBottom: 16 }}>
-                                <i className="fas fa-history" style={{ color: TEAL, marginRight: 8 }}></i>
-                                Activite recente
-                            </h3>
-                            {[
-                                { icon: 'fas fa-book-reader', text: 'Cours Algorithmes lu', time: 'Il y a 2h', color: TEAL },
-                                { icon: 'fas fa-clipboard-check', text: 'Quiz Algorithmes complete', time: 'Hier', color: '#F5A623' },
-                                { icon: 'fas fa-file-alt', text: 'Sujet examen consulte', time: 'Il y a 3j', color: '#E74C3C' },
-                                { icon: 'fas fa-robot', text: 'Session Assistant IA', time: 'Il y a 5j', color: NAVY },
-                            ].map((a, i) => (
-                                <div key={i} style={{
-                                    display: 'flex', alignItems: 'center', gap: 12,
-                                    padding: '10px 0',
-                                    borderBottom: i < 3 ? '1px solid #f9fafb' : 'none',
-                                }}>
-                                    <div style={{
-                                        width: 34, height: 34, borderRadius: 10,
-                                        background: `${a.color}12`,
-                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                        fontSize: 14, color: a.color, flexShrink: 0,
-                                    }}>
-                                        <i className={a.icon}></i>
-                                    </div>
-                                    <div style={{ flex: 1, minWidth: 0 }}>
-                                        <div style={{ fontSize: 12, fontWeight: 600, color: NAVY, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.text}</div>
-                                        <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 1 }}>{a.time}</div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-
-                        {/* Formations disponibles */}
-                        {categories.length > 0 && (
-                            <div style={{ background: 'white', borderRadius: 16, padding: 22, border: '1px solid #f0f0f0' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                                    <h3 style={{ fontSize: 14, fontWeight: 800, color: NAVY }}>
-                                        <i className="fas fa-graduation-cap" style={{ color: TEAL, marginRight: 8 }}></i>
-                                        Mes specialites
-                                    </h3>
-                                    <Link to="/formations" style={{ fontSize: 11, color: TEAL, fontWeight: 600, textDecoration: 'none' }}>Voir tout</Link>
-                                </div>
-                                {categories.slice(0, 4).map((cat, i) => (
-                                    <Link key={cat.id} to={`/formations/${cat.id}`} style={{
-                                        display: 'flex', alignItems: 'center', gap: 10,
-                                        padding: '9px 0',
-                                        borderBottom: i < Math.min(categories.length, 4) - 1 ? '1px solid #f9fafb' : 'none',
-                                        textDecoration: 'none',
-                                        transition: 'all .15s',
-                                    }}
-                                        onMouseEnter={e => e.currentTarget.style.paddingLeft = '4px'}
-                                        onMouseLeave={e => e.currentTarget.style.paddingLeft = '0'}
-                                    >
-                                        <div style={{
-                                            width: 32, height: 32, borderRadius: 8,
-                                            background: '#e8f8f5',
-                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                            fontSize: 13, color: TEAL, flexShrink: 0,
-                                        }}>
-                                            <i className={cat.icon || 'fas fa-laptop-code'}></i>
+                                        <div style={{ minWidth: 0 }}>
+                                            <div style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>Ma spécialité</div>
+                                            <div style={{ fontSize: 15, fontWeight: 700 }}>{myCat.name}</div>
                                         </div>
-                                        <div style={{ flex: 1, minWidth: 0 }}>
-                                            <div style={{ fontSize: 12, fontWeight: 700, color: NAVY, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cat.name}</div>
-                                            {cat.videos_count > 0 && <div style={{ fontSize: 11, color: '#9ca3af' }}>{cat.videos_count} video{cat.videos_count > 1 ? 's' : ''}</div>}
-                                        </div>
-                                        <i className="fas fa-chevron-right" style={{ fontSize: 10, color: '#d1d5db' }}></i>
+                                    </div>
+                                    <div style={{ display: 'flex', gap: 10, marginBottom: 14 }}>
+                                        {[{ v: myCourses.length, l: 'UEs' }, { v: docsCount, l: 'Cours' }].map(x => (
+                                            <div key={x.l} style={{ flex: 1, background: C.mint50, border: `1px solid ${C.line}`, borderRadius: 14, padding: '10px 12px', textAlign: 'center' }}>
+                                                <div style={{ fontSize: 20, fontWeight: 800, color: C.green700 }}>{x.v}</div>
+                                                <div style={{ fontSize: 12, color: C.muted }}>{x.l}</div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <Link to={`/formations/${myCat.id}`} className="db-btn" style={{ height: 44, fontSize: 14, width: '100%', justifyContent: 'center', boxSizing: 'border-box' }}>
+                                        <i className="fas fa-book-open" /> Accéder aux cours
                                     </Link>
-                                ))}
+                                </div>
+                            </>
+                        )}
+
+                        <div className="db-card" style={{ padding: '14px 18px', marginTop: myCat ? 0 : 30 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: 12, borderBottom: `1px solid ${C.line}` }}>
+                                <span className="db-ico" style={{ borderRadius: '50%' }}><i className="fas fa-user" /></span>
+                                <div style={{ minWidth: 0, flex: 1 }}>
+                                    <div style={{ fontSize: 14, fontWeight: 700 }}>{user?.name || 'Étudiant'}</div>
+                                    <div style={{ fontSize: 12, color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.email}</div>
+                                </div>
                             </div>
+                            <div className="db-links">
+                                <Link to="/profil"><span className="db-ico" style={{ width: 34, height: 34, fontSize: 14 }}><i className="fas fa-user-gear" /></span>Mon profil<i className="fas fa-chevron-right" style={{ marginLeft: 'auto', fontSize: 11, color: C.muted }} /></Link>
+                                <Link to="/progression"><span className="db-ico" style={{ width: 34, height: 34, fontSize: 14 }}><i className="fas fa-chart-simple" /></span>Mes résultats<i className="fas fa-chevron-right" style={{ marginLeft: 'auto', fontSize: 11, color: C.muted }} /></Link>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Performances */}
+                <div className="db-head">
+                    <h2>Mes performances</h2>
+                    <Link to="/progression">Détails <i className="fas fa-arrow-right" /></Link>
+                </div>
+                <div className="db-card" style={{ overflow: 'hidden' }}>
+                    <div className="db-perf-tabs">
+                        <button type="button" className={`db-perf-tab${perfTab === 'bts' ? ' db-perf-tab-active' : ''}`} onClick={() => setPerfTab('bts')}>
+                            <i className="fas fa-graduation-cap" />Performance BTS
+                        </button>
+                        <button type="button" className={`db-perf-tab${perfTab === 'semester' ? ' db-perf-tab-active' : ''}`} onClick={() => setPerfTab('semester')}>
+                            <i className="fas fa-calendar-days" />Par semestre
+                        </button>
+                    </div>
+                    <div style={{ padding: '16px 18px 20px' }}>
+                        {perfLoading ? (
+                            <div className="db-empty" style={{ padding: 24 }}>
+                                <div className="db-spin" />
+                                <span style={{ fontSize: 13 }}>Chargement...</span>
+                            </div>
+                        ) : perfTab === 'bts' ? (
+                            <BtsPerformance data={btsPerfData} />
+                        ) : (
+                            <SemesterPerformance data={semesterPerfData} />
                         )}
                     </div>
                 </div>
 
-                {/* ── PROGRESSION PAR UE ── */}
-                <div style={{ marginTop: 36 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-                        <h2 style={{ fontSize: 18, fontWeight: 800, color: NAVY }}>
-                            <i className="fas fa-chart-line" style={{ color: TEAL, marginRight: 8, fontSize: 16 }}></i>
-                            Progression par UE
-                        </h2>
-                        <Link to="/progression" style={{ color: TEAL, fontWeight: 600, fontSize: 13, textDecoration: 'none' }}>
-                            Voir tout &rarr;
-                        </Link>
+                {/* Bandeau */}
+                <section className="db-banner">
+                    <div>
+                        <h3>Apprenez. Révisez. Réussissez.</h3>
+                        <p>Avec INSAM-IA, l'éducation devient plus simple et plus intelligente.</p>
+                        <Link to="/formations">Découvrir plus <i className="fas fa-arrow-right" /></Link>
                     </div>
-
-                    {loadingProgress ? (
-                        <div style={{ background: 'white', borderRadius: 16, padding: 48, textAlign: 'center', color: '#9ca3af', border: '1px solid #f0f0f0' }}>
-                            <i className="fas fa-spinner fa-spin" style={{ fontSize: 24, marginBottom: 12 }}></i>
-                            <p>Chargement de la progression...</p>
-                        </div>
-                    ) : ueProgress.length > 0 ? (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 16 }}>
-                            {ueProgress.slice(0, 6).map((ue, i) => {
-                                const readPct = Math.round(ue.course_progress || 0);
-                                const quizPct = Math.round(ue.quiz_progress || ue.avg_score || 0);
-                                return (
-                                    <div key={i} style={{
-                                        background: 'white', borderRadius: 14, padding: '18px 20px',
-                                        border: '1px solid #f0f0f0', boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
-                                    }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-                                            <h3 style={{ fontSize: 13, fontWeight: 700, color: NAVY, margin: 0, lineHeight: 1.3, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                                {ue.subject || ue.name || 'UE'}
-                                            </h3>
-                                            <span style={{
-                                                fontSize: 11, fontWeight: 700, color: readPct >= 80 ? '#10b981' : readPct >= 50 ? '#f59e0b' : '#ef4444',
-                                                background: readPct >= 80 ? '#d1fae5' : readPct >= 50 ? '#fef3c7' : '#fee2e2',
-                                                padding: '2px 8px', borderRadius: 6, flexShrink: 0, marginLeft: 8,
-                                            }}>
-                                                {readPct}%
-                                            </span>
-                                        </div>
-                                        {/* Lecture progress */}
-                                        <div style={{ marginBottom: 10 }}>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                                                <span style={{ fontSize: 11, color: '#6b7280', fontWeight: 600 }}>
-                                                    <i className="fas fa-book-reader" style={{ marginRight: 4, color: TEAL }}></i>Lecture
-                                                </span>
-                                                <span style={{ fontSize: 11, fontWeight: 700, color: TEAL }}>{readPct}%</span>
-                                            </div>
-                                            <div style={{ height: 6, background: '#f3f4f6', borderRadius: 3, overflow: 'hidden' }}>
-                                                <div style={{ width: `${readPct}%`, height: '100%', background: `linear-gradient(90deg, ${TEAL}, #3da89e)`, borderRadius: 3, transition: 'width 0.5s' }}></div>
-                                            </div>
-                                        </div>
-                                        {/* Quiz progress */}
-                                        <div>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                                                <span style={{ fontSize: 11, color: '#6b7280', fontWeight: 600 }}>
-                                                    <i className="fas fa-clipboard-check" style={{ marginRight: 4, color: '#f59e0b' }}></i>Quiz
-                                                </span>
-                                                <span style={{ fontSize: 11, fontWeight: 700, color: '#f59e0b' }}>{quizPct}%</span>
-                                            </div>
-                                            <div style={{ height: 6, background: '#f3f4f6', borderRadius: 3, overflow: 'hidden' }}>
-                                                <div style={{ width: `${quizPct}%`, height: '100%', background: 'linear-gradient(90deg, #f59e0b, #d97706)', borderRadius: 3, transition: 'width 0.5s' }}></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    ) : (
-                        <div style={{ background: 'white', borderRadius: 16, padding: 48, textAlign: 'center', color: '#9ca3af', border: '1px solid #f0f0f0' }}>
-                            <i className="fas fa-chart-bar" style={{ fontSize: 32, marginBottom: 12, color: '#e5e7eb' }}></i>
-                            <p style={{ fontSize: 14 }}>Aucune donnee de progression.</p>
-                            <p style={{ fontSize: 12, color: '#b0b0b0' }}>Completez des quiz et des cours pour voir votre progression.</p>
-                        </div>
-                    )}
-                </div>
-
+                    <div className="art" aria-hidden="true">
+                        <i className="fas fa-book" />
+                        <i className="fas fa-graduation-cap" />
+                    </div>
+                </section>
             </div>
+        </PageShell>
+    );
+}
+
+const scoreColor = score => (score >= 70 ? C.green500 : score >= 50 ? '#E5A11A' : '#E25C4B');
+
+function ScoreBar({ score, max = 100, color = C.green500 }) {
+    const pct = Math.min(100, Math.round((score / max) * 100));
+    return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+            <div style={{ flex: 1, height: 8, borderRadius: 999, background: C.mint, overflow: 'hidden' }}>
+                <div style={{ width: `${pct}%`, height: '100%', borderRadius: 999, background: color, transition: 'width .6s ease' }} />
+            </div>
+            <span style={{ fontSize: 12, fontWeight: 700, color, minWidth: 34, textAlign: 'right' }}>{score}%</span>
+        </div>
+    );
+}
+
+function PerfEmpty({ icon, text, to, link }) {
+    return (
+        <div className="db-empty" style={{ padding: '22px 0' }}>
+            <i className={`fas ${icon} big`} />
+            <p style={{ fontSize: 14, margin: '0 0 8px' }}>{text}</p>
+            <Link to={to} style={{ fontSize: 13, color: C.green700, fontWeight: 700, textDecoration: 'none' }}>{link} <i className="fas fa-arrow-right" /></Link>
+        </div>
+    );
+}
+
+function BtsPerformance({ data }) {
+    const items = data?.exams || data?.data || data?.progression || [];
+    if (!items.length) {
+        return <PerfEmpty icon="fa-graduation-cap" text="Aucune épreuve BTS évaluée pour le moment." to="/bibliotheque" link="Accéder à la bibliothèque" />;
+    }
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {items.slice(0, 8).map((item, i) => {
+                const score = item.score ?? item.avg_score ?? item.note ?? 0;
+                return (
+                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                        <div style={{ flex: '0 1 200px', minWidth: 120, fontSize: 13, fontWeight: 600, color: C.body, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {item.title || item.matiere || item.ue_name || `Épreuve ${i + 1}`}
+                        </div>
+                        <ScoreBar score={Math.round(score)} color={scoreColor(score)} />
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+function SemesterPerformance({ data }) {
+    const semesters = data?.semesters || data?.data || [];
+    if (!semesters.length) {
+        return <PerfEmpty icon="fa-calendar-days" text="Aucune progression par semestre disponible." to="/revision" link="Voir mon plan de révision" />;
+    }
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            {semesters.map((sem, si) => (
+                <div key={si}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                        <span style={{ background: C.mint, color: C.green700, padding: '3px 12px', borderRadius: 999, fontSize: 12, fontWeight: 700 }}>
+                            {sem.label || `Semestre ${sem.semestre}`}
+                        </span>
+                        {sem.avg_score != null && (
+                            <span style={{ fontSize: 12, color: C.muted }}>moy. {Math.round(sem.avg_score)}%</span>
+                        )}
+                    </div>
+                    {(sem.ues || sem.items || []).slice(0, 5).map((ue, ui) => {
+                        const score = ue.score ?? ue.avg_score ?? 0;
+                        return (
+                            <div key={ui} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8, flexWrap: 'wrap' }}>
+                                <div style={{ flex: '0 1 180px', minWidth: 110, fontSize: 12, color: C.body, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    {ue.nom || ue.name || ue.title}
+                                </div>
+                                <ScoreBar score={Math.round(score)} color={scoreColor(score)} />
+                            </div>
+                        );
+                    })}
+                </div>
+            ))}
         </div>
     );
 }

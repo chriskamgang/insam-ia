@@ -1,31 +1,40 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useLang } from '../context/LangContext';
 import api from '../api';
 import toast from 'react-hot-toast';
+import { C, GRADIENT, LogoMark } from '../components/v2/ui';
+
+// Inscription dans la charte de la page Connexion (pas de maquette dediee).
+const LEVELS = [
+    ['BTS1', 'BTS 1'], ['BTS2', 'BTS 2'], ['BTS3', 'BTS 3 (santé)'], ['HND1', 'HND 1'], ['HND2', 'HND 2'], ['HND3', 'HND 3 (health)'],
+    ['LICENCE', 'Licence'], ['M1', 'Master 1'], ['M2', 'Master 2'],
+];
+
+function Field({ icon, children }) {
+    return (
+        <div className="rg-field">
+            <i className={`fas ${icon}`} />
+            {children}
+        </div>
+    );
+}
 
 export default function Register() {
     const { register } = useAuth();
-    const { t } = useLang();
     const navigate = useNavigate();
     const [form, setForm] = useState({
-        nom: '',
-        prenom: '',
-        email: '',
-        telephone: '',
-        filiere: '',
-        niveau: '',
-        password: '',
-        password_confirmation: '',
+        nom: '', prenom: '', email: '', telephone: '', filiere: '', niveau: '', password: '', password_confirmation: '',
     });
     const [categories, setCategories] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
 
     useEffect(() => {
         api.get('/api/public/categories').then(r => setCategories(r.data.data || [])).catch(() => {});
     }, []);
-    const [loading, setLoading] = useState(false);
-    const [showPassword, setShowPassword] = useState(false);
+
+    const set = key => e => setForm({ ...form, [key]: e.target.value });
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -46,12 +55,12 @@ export default function Register() {
                 password: form.password,
                 password_confirmation: form.password_confirmation,
             });
-            toast.success('Compte cree avec succes !');
-            navigate('/dashboard');
+            toast.success('Compte créé avec succès !');
+            navigate('/inscription-academique');
         } catch (err) {
             const errors = err.response?.data?.errors;
             if (errors) {
-                Object.values(errors).flat().forEach(e => toast.error(e));
+                Object.values(errors).flat().forEach(m => toast.error(m));
             } else {
                 toast.error(err.response?.data?.message || 'Erreur');
             }
@@ -60,402 +69,112 @@ export default function Register() {
         }
     };
 
-    const inputStyle = {
-        width: '100%',
-        padding: '12px 20px',
-        borderRadius: 50,
-        border: '1.5px solid #d1d5db',
-        fontSize: 14,
-        color: '#374151',
-        outline: 'none',
-        boxSizing: 'border-box',
-        background: '#fff',
-        transition: 'border-color 0.2s',
-    };
-
-    const labelStyle = {
-        display: 'block',
-        fontSize: 14,
-        fontWeight: 700,
-        color: '#1B2A4A',
-        marginBottom: 8,
-    };
+    // Specialites regroupees par filiere dans la liste deroulante.
+    const groups = categories.reduce((acc, c) => {
+        const k = c.filiere_name || 'Autres';
+        (acc[k] = acc[k] || []).push(c);
+        return acc;
+    }, {});
 
     return (
-        <div style={{
-            minHeight: '100vh',
-            display: 'flex',
-            fontFamily: "'Inter', 'Segoe UI', sans-serif",
-            background: '#f8f9fa',
-        }}>
-            {/* ── LEFT: classroom photo simulation ── */}
-            <div style={{
-                width: '45%',
-                flexShrink: 0,
-                position: 'relative',
-                borderRadius: '0 20px 20px 0',
-                overflow: 'hidden',
-                background: `
-                    linear-gradient(
-                        160deg,
-                        rgba(27, 42, 74, 0.82) 0%,
-                        rgba(91, 188, 180, 0.55) 45%,
-                        rgba(180, 120, 60, 0.45) 70%,
-                        rgba(120, 80, 30, 0.75) 100%
-                    ),
-                    linear-gradient(
-                        110deg,
-                        #c97b3a 0%,
-                        #e8a95c 20%,
-                        #d4874a 40%,
-                        #7a5230 55%,
-                        #3d6b78 75%,
-                        #1B2A4A 100%
-                    )
-                `,
-            }}>
-                {/* Decorative circles */}
-                <div style={{
-                    position: 'absolute',
-                    top: '-80px',
-                    left: '-80px',
-                    width: 320,
-                    height: 320,
-                    borderRadius: '50%',
-                    background: 'rgba(255,255,255,0.04)',
-                }}/>
-                <div style={{
-                    position: 'absolute',
-                    top: '30%',
-                    right: '-60px',
-                    width: 240,
-                    height: 240,
-                    borderRadius: '50%',
-                    background: 'rgba(91,188,180,0.12)',
-                }}/>
-                <div style={{
-                    position: 'absolute',
-                    bottom: '20%',
-                    left: '-40px',
-                    width: 180,
-                    height: 180,
-                    borderRadius: '50%',
-                    background: 'rgba(201,123,58,0.15)',
-                }}/>
+        <div className="rg-page">
+            <style>{`
+                .rg-page { min-height: 100vh; display: flex; justify-content: center; background: #fff; font-family: 'Inter', 'Segoe UI', sans-serif; color: ${C.text}; position: relative; overflow: hidden; }
+                .rg-page::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+                    background: radial-gradient(60% 35% at 100% 0%, ${C.mint} 0%, transparent 70%), radial-gradient(50% 30% at 0% 100%, ${C.mint} 0%, transparent 70%); }
+                .rg-wrap { position: relative; width: 100%; max-width: 480px; padding: 28px 22px 24px; }
+                .rg-brand { display: flex; align-items: center; gap: 14px; text-decoration: none; }
+                .rg-name { font-size: 30px; font-weight: 800; color: ${C.green900}; line-height: 1; }
+                .rg-tag { font-size: 13px; color: ${C.body}; margin-top: 5px; }
+                .rg-title { font-size: 28px; font-weight: 800; letter-spacing: -.4px; margin: 26px 0 6px; color: #14211E; }
+                .rg-title em { font-style: italic; color: ${C.green500}; }
+                .rg-sub { font-size: 14px; color: ${C.muted}; margin: 0 0 18px; }
+                .rg-card { background: #fff; border-radius: 26px; padding: 22px 20px; box-shadow: 0 12px 40px rgba(20,60,50,.10), 0 1px 3px rgba(20,60,50,.06); }
+                .rg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+                .rg-field { position: relative; margin-bottom: 14px; }
+                .rg-field > i { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: #2D3A37; font-size: 15px; pointer-events: none; }
+                .rg-in { width: 100%; box-sizing: border-box; height: 52px; border-radius: 14px; border: 1.5px solid #E2E8E6; background: #F3F6F5;
+                    padding: 0 46px 0 48px; font-size: 15px; color: ${C.text}; outline: none; transition: border-color .2s, background .2s; appearance: none; }
+                .rg-in::placeholder { color: #6B7774; }
+                .rg-in:focus { border-color: ${C.green500}; background: #fff; }
+                select.rg-in { cursor: pointer; }
+                .rg-eye { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); background: none; border: 0; cursor: pointer; color: #2D3A37; font-size: 16px; }
+                .rg-btn { width: 100%; height: 56px; border: 0; border-radius: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px;
+                    font-size: 18px; font-weight: 700; color: #fff; background: ${GRADIENT}; box-shadow: 0 10px 22px rgba(12,107,79,.28); margin-top: 6px; }
+                .rg-btn:disabled { opacity: .7; cursor: wait; }
+                .rg-login { display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 13px 18px; border-radius: 18px; background: ${C.mint};
+                    border: 1.5px solid ${C.mintBorder}; text-decoration: none; color: ${C.text}; font-size: 14px; }
+                .rg-login i { color: ${C.green700}; }
+                .rg-login span { flex: 1; }
+                .rg-login strong { color: ${C.green900}; }
+                .rg-foot { display: flex; align-items: center; gap: 12px; margin-top: 22px; font-size: 13px; color: #44514E; }
+                .rg-foot::before, .rg-foot::after { content: ''; flex: 1; height: 1px; background: #CFD9D5; }
+                @media (max-width: 400px) { .rg-row { grid-template-columns: 1fr; gap: 0; } }
+            `}</style>
 
-                {/* Center illustration */}
-                <div style={{
-                    position: 'absolute',
-                    top: '50%',
-                    left: '50%',
-                    transform: 'translate(-50%, -60%)',
-                    textAlign: 'center',
-                    color: 'rgba(255,255,255,0.18)',
-                }}>
-                    <svg width="220" height="220" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <rect x="20" y="60" width="180" height="120" rx="8" fill="rgba(255,255,255,0.07)" stroke="rgba(255,255,255,0.12)" strokeWidth="2"/>
-                        <rect x="40" y="80" width="140" height="80" rx="4" fill="rgba(255,255,255,0.05)"/>
-                        <line x1="40" y1="100" x2="180" y2="100" stroke="rgba(255,255,255,0.1)" strokeWidth="1.5"/>
-                        <line x1="40" y1="115" x2="180" y2="115" stroke="rgba(255,255,255,0.1)" strokeWidth="1.5"/>
-                        <line x1="40" y1="130" x2="140" y2="130" stroke="rgba(255,255,255,0.1)" strokeWidth="1.5"/>
-                        <circle cx="110" cy="36" r="22" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.15)" strokeWidth="2"/>
-                        <path d="M98 36 L110 24 L122 36 L110 30 Z" fill="rgba(255,255,255,0.3)"/>
-                        <path d="M98 36 L110 48 L122 36" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="1.5"/>
-                    </svg>
-                </div>
+            <div className="rg-wrap">
+                <Link to="/" className="rg-brand">
+                    <LogoMark size={64} />
+                    <span style={{ width: 1.5, height: 52, background: '#9CC9B6' }} />
+                    <span>
+                        <span className="rg-name" style={{ display: 'block' }}>INSAM-IA</span>
+                        <span className="rg-tag" style={{ display: 'block' }}>Apprendre • Réviser • Réussir</span>
+                    </span>
+                </Link>
 
-                {/* Bottom overlay: branding */}
-                <div style={{
-                    position: 'absolute',
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    padding: '40px 36px 44px',
-                    background: 'linear-gradient(to top, rgba(27,42,74,0.92) 0%, rgba(27,42,74,0.4) 60%, transparent 100%)',
-                }}>
-                    <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 10,
-                        marginBottom: 10,
-                    }}>
-                        <div style={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: '50%',
-                            background: '#5BBCB4',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            flexShrink: 0,
-                        }}>
-                            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                                <path d="M10 2L18 7L10 12L2 7L10 2Z" fill="white"/>
-                                <path d="M2 7V13M18 7V13" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
-                                <path d="M5 9.5V13C5 13 7 15 10 15C13 15 15 13 15 13V9.5" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
-                            </svg>
-                        </div>
-                        <span style={{
-                            color: 'white',
-                            fontSize: 22,
-                            fontWeight: 800,
-                            letterSpacing: '0.5px',
-                        }}>INSAM-IA</span>
-                    </div>
-                    <p style={{
-                        color: 'rgba(255,255,255,0.82)',
-                        fontSize: 14,
-                        fontWeight: 400,
-                        margin: 0,
-                        lineHeight: 1.5,
-                    }}>
-                        Votre assistant academique intelligent
-                    </p>
-                </div>
-            </div>
+                <h1 className="rg-title">Rejoignez-nous <em>gratuitement</em> !</h1>
+                <p className="rg-sub">Créez votre compte et accédez à des ressources adaptées à votre parcours.</p>
 
-            {/* ── RIGHT: form ── */}
-            <div style={{
-                flex: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '48px 40px',
-                background: '#fff',
-                overflowY: 'auto',
-            }}>
-                <div style={{ width: '100%', maxWidth: 420 }}>
-
-                    {/* Title */}
-                    <h1 style={{
-                        fontSize: 26,
-                        fontWeight: 800,
-                        color: '#1B2A4A',
-                        textAlign: 'center',
-                        marginBottom: 28,
-                        marginTop: 0,
-                    }}>
-                        Welcome to INSAM-IA !
-                    </h1>
-
-                    {/* Pill toggle */}
-                    <div style={{
-                        display: 'flex',
-                        marginBottom: 24,
-                        border: '1.5px solid #5BBCB4',
-                        borderRadius: 50,
-                        padding: 4,
-                        background: 'transparent',
-                    }}>
-                        <Link
-                            to="/login"
-                            style={{
-                                flex: 1,
-                                textAlign: 'center',
-                                padding: '10px 0',
-                                borderRadius: 50,
-                                background: 'transparent',
-                                color: '#5BBCB4',
-                                fontWeight: 700,
-                                textDecoration: 'none',
-                                fontSize: 14,
-                                transition: 'all 0.2s',
-                            }}
-                        >
-                            {t('nav.login')}
-                        </Link>
-                        <Link
-                            to="/register"
-                            style={{
-                                flex: 1,
-                                textAlign: 'center',
-                                padding: '10px 0',
-                                borderRadius: 50,
-                                background: '#5BBCB4',
-                                color: 'white',
-                                fontWeight: 700,
-                                textDecoration: 'none',
-                                fontSize: 14,
-                                transition: 'all 0.2s',
-                            }}
-                        >
-                            {t('nav.register')}
-                        </Link>
-                    </div>
-
-                    {/* Subtitle */}
-                    <p style={{
-                        fontSize: 13,
-                        color: '#6b7280',
-                        textAlign: 'center',
-                        marginBottom: 24,
-                        lineHeight: 1.6,
-                    }}>
-                        Creez votre compte gratuitement et accedez a des ressources pedagogiques adaptees a votre parcours academique.
-                    </p>
-
-                    {/* Form */}
+                <div className="rg-card">
                     <form onSubmit={handleSubmit}>
-
-                        {/* Email Address */}
-                        <div style={{ marginBottom: 18 }}>
-                            <label style={labelStyle}>Adresse email</label>
-                            <input
-                                type="email"
-                                placeholder="votre@email.com"
-                                value={form.email}
-                                onChange={e => setForm({ ...form, email: e.target.value })}
-                                required
-                                style={inputStyle}
-                            />
+                        <div className="rg-row">
+                            <Field icon="fa-user"><input className="rg-in" placeholder="Nom" value={form.nom} onChange={set('nom')} required autoComplete="family-name" /></Field>
+                            <Field icon="fa-user"><input className="rg-in" placeholder="Prénom" value={form.prenom} onChange={set('prenom')} required autoComplete="given-name" /></Field>
                         </div>
-
-                        {/* User name: nom + prenom side by side */}
-                        <div style={{ marginBottom: 18 }}>
-                            <label style={labelStyle}>Nom d'utilisateur</label>
-                            <div style={{ display: 'flex', gap: 12 }}>
-                                <input
-                                    placeholder="Nom"
-                                    value={form.nom}
-                                    onChange={e => setForm({ ...form, nom: e.target.value })}
-                                    required
-                                    style={{ ...inputStyle, flex: 1 }}
-                                />
-                                <input
-                                    placeholder="Prenom"
-                                    value={form.prenom}
-                                    onChange={e => setForm({ ...form, prenom: e.target.value })}
-                                    required
-                                    style={{ ...inputStyle, flex: 1 }}
-                                />
-                            </div>
-                        </div>
-
-                        {/* Telephone */}
-                        <div style={{ marginBottom: 18 }}>
-                            <label style={labelStyle}>Telephone</label>
-                            <input
-                                type="tel"
-                                placeholder="+237 6XX XXX XXX"
-                                value={form.telephone}
-                                onChange={e => setForm({ ...form, telephone: e.target.value })}
-                                style={inputStyle}
-                            />
-                        </div>
-
-                        {/* Filiere + Niveau */}
-                        <div style={{ marginBottom: 18 }}>
-                            <label style={labelStyle}>Filiere</label>
-                            <select
-                                value={form.filiere}
-                                onChange={e => {
-                                    const catName = e.target.value;
-                                    setForm({ ...form, filiere: catName });
-                                }}
-                                style={{ ...inputStyle, appearance: 'none', backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'10\' height=\'6\' viewBox=\'0 0 10 6\' fill=\'none\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M1 1L5 5L9 1\' stroke=\'%239ca3af\' stroke-width=\'1.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 16px center' }}
-                            >
-                                <option value="">Selectionnez votre filiere</option>
-                                {categories.map(cat => (
-                                    <option key={cat.id} value={cat.name}>{cat.name}</option>
+                        <Field icon="fa-envelope"><input className="rg-in" type="email" placeholder="Votre adresse email" value={form.email} onChange={set('email')} required autoComplete="email" /></Field>
+                        <Field icon="fa-phone"><input className="rg-in" type="tel" placeholder="Téléphone (+237 6XX XXX XXX)" value={form.telephone} onChange={set('telephone')} autoComplete="tel" /></Field>
+                        <Field icon="fa-graduation-cap">
+                            <select className="rg-in" value={form.filiere} onChange={set('filiere')}>
+                                <option value="">Votre filière / spécialité</option>
+                                {Object.entries(groups).map(([fil, list]) => (
+                                    <optgroup key={fil} label={fil}>
+                                        {list.map(cat => <option key={cat.id} value={cat.name}>{cat.name}</option>)}
+                                    </optgroup>
                                 ))}
                             </select>
-                        </div>
-
-                        <div style={{ marginBottom: 18 }}>
-                            <label style={labelStyle}>Niveau</label>
-                            <select
-                                value={form.niveau}
-                                onChange={e => setForm({ ...form, niveau: e.target.value })}
-                                style={{ ...inputStyle, appearance: 'none', backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'10\' height=\'6\' viewBox=\'0 0 10 6\' fill=\'none\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M1 1L5 5L9 1\' stroke=\'%239ca3af\' stroke-width=\'1.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 16px center' }}
-                            >
-                                <option value="">Selectionnez votre niveau</option>
-                                <option value="L1">Licence 1 (L1)</option>
-                                <option value="L2">Licence 2 (L2)</option>
-                                <option value="L3">Licence 3 (L3)</option>
-                                <option value="M1">Master 1 (M1)</option>
-                                <option value="M2">Master 2 (M2)</option>
-                                <option value="BTS1">BTS 1</option>
-                                <option value="BTS2">BTS 2</option>
+                        </Field>
+                        <Field icon="fa-layer-group">
+                            <select className="rg-in" value={form.niveau} onChange={set('niveau')}>
+                                <option value="">Votre niveau</option>
+                                {LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                             </select>
-                        </div>
-
-                        {/* Password */}
-                        <div style={{ marginBottom: 26 }}>
-                            <label style={labelStyle}>Mot de passe</label>
-                            <div style={{ position: 'relative' }}>
-                                <input
-                                    type={showPassword ? 'text' : 'password'}
-                                    placeholder="Min. 6 caracteres"
-                                    value={form.password}
-                                    onChange={e => setForm({ ...form, password: e.target.value })}
-                                    required
-                                    style={{ ...inputStyle, paddingRight: 48 }}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword(v => !v)}
-                                    style={{
-                                        position: 'absolute',
-                                        right: 16,
-                                        top: '50%',
-                                        transform: 'translateY(-50%)',
-                                        background: 'none',
-                                        border: 'none',
-                                        cursor: 'pointer',
-                                        padding: 0,
-                                        color: '#9ca3af',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                    }}
-                                    tabIndex={-1}
-                                >
-                                    {showPassword ? (
-                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-                                            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-                                            <line x1="1" y1="1" x2="23" y2="23"/>
-                                        </svg>
-                                    ) : (
-                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                                            <circle cx="12" cy="12" r="3"/>
-                                        </svg>
-                                    )}
-                                </button>
-                            </div>
-                            {/* Hidden confirmation field — same value enforced via validation */}
-                            <input
-                                type={showPassword ? 'text' : 'password'}
-                                value={form.password_confirmation}
-                                onChange={e => setForm({ ...form, password_confirmation: e.target.value })}
-                                required
-                                placeholder="Confirmez le mot de passe"
-                                style={{ ...inputStyle, marginTop: 12 }}
-                            />
-                        </div>
-
-                        {/* Submit */}
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            style={{
-                                width: '100%',
-                                padding: '14px 0',
-                                borderRadius: 50,
-                                background: loading ? '#a8d8d4' : '#5BBCB4',
-                                color: 'white',
-                                fontSize: 15,
-                                fontWeight: 700,
-                                border: 'none',
-                                cursor: loading ? 'not-allowed' : 'pointer',
-                                transition: 'background 0.2s',
-                                letterSpacing: '0.3px',
-                            }}
-                        >
-                            {loading ? 'Inscription...' : t('nav.register')}
+                        </Field>
+                        <Field icon="fa-lock">
+                            <input className="rg-in" type={showPassword ? 'text' : 'password'} placeholder="Mot de passe (min. 6 caractères)" value={form.password} onChange={set('password')} required autoComplete="new-password" />
+                            <button type="button" className="rg-eye" onClick={() => setShowPassword(v => !v)} tabIndex={-1} aria-label="Afficher le mot de passe">
+                                <i className={`far ${showPassword ? 'fa-eye' : 'fa-eye-slash'}`} />
+                            </button>
+                        </Field>
+                        <Field icon="fa-lock">
+                            <input className="rg-in" type={showPassword ? 'text' : 'password'} placeholder="Confirmez le mot de passe" value={form.password_confirmation} onChange={set('password_confirmation')} required autoComplete="new-password" />
+                        </Field>
+                        <button type="submit" className="rg-btn" disabled={loading}>
+                            <i className="fas fa-user-plus" /> {loading ? 'Création…' : 'Créer mon compte'}
                         </button>
-
                     </form>
+                </div>
+
+                <Link to="/login" className="rg-login">
+                    <i className="fas fa-right-to-bracket" />
+                    <span>Déjà un compte ? <strong>Se connecter</strong></span>
+                    <i className="fas fa-chevron-right" style={{ color: C.green900 }} />
+                </Link>
+
+                <div className="rg-foot">© {new Date().getFullYear()} INSAM-IA. Tous droits réservés.</div>
+                <div style={{ textAlign: 'center', marginTop: 8, fontSize: 12.5 }}>
+                    <Link to="/confidentialite" style={{ color: '#0C6B4F' }}>Confidentialité</Link>
+                    <span style={{ color: '#9AA5A2' }}>{'  •  '}</span>
+                    <Link to="/conditions" style={{ color: '#0C6B4F' }}>Conditions d'utilisation</Link>
                 </div>
             </div>
         </div>

@@ -1,757 +1,1629 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
 import api from '../api';
+import { useAuth } from '../context/AuthContext';
+import { useLang } from '../context/LangContext';
 
 const TEAL = '#5BBCB4';
 const NAVY = '#1B2A4A';
-const W = { maxWidth: 900, margin: '0 auto', padding: '0 24px' };
+const TEAL_LIGHT = '#e8f6f5';
+const NAVY_LIGHT = '#f0f2f6';
+const WHITE = '#ffffff';
+const GRAY = '#6b7280';
+const GRAY_LIGHT = '#f3f4f6';
+const RED = '#ef4444';
+const GREEN = '#22c55e';
+const ORANGE = '#f59e0b';
 
-const STEPS = ['ecole', 'filiere_quiz', 'filiere_result', 'specialite_quiz', 'specialite_result'];
+const PHASE_LABELS = [
+    { num: 1, fr: 'Bilan de Profil', en: 'Profile Assessment' },
+    { num: 2, fr: 'Exploration', en: 'Exploration' },
+    { num: 3, fr: 'Specialite', en: 'Specialty' },
+    { num: 4, fr: 'Finalisation', en: 'Finalization' },
+];
 
-export default function Orientation() {
-    const [step, setStep] = useState('ecole');
-    const [ecoles, setEcoles] = useState([]);
-    const [selectedEcole, setSelectedEcole] = useState(null);
-    const [questions, setQuestions] = useState([]);
-    const [filieres, setFilieres] = useState([]);
-    const [answers, setAnswers] = useState({});
-    const [scores, setScores] = useState({});
-    const [topFiliere, setTopFiliere] = useState(null);
-    const [specQuestions, setSpecQuestions] = useState([]);
-    const [specialites, setSpecialites] = useState([]);
-    const [specAnswers, setSpecAnswers] = useState({});
-    const [specScores, setSpecScores] = useState({});
-    const [topSpecialite, setTopSpecialite] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [currentQ, setCurrentQ] = useState(0);
+const MATIERES = [
+    'Mathematiques', 'Physique', 'Chimie', 'SVT', 'Informatique', 'Francais',
+    'Anglais', 'Histoire-Geo', 'Philosophie', 'Economie', 'Comptabilite',
+    'Droit', 'Biologie', 'Electronique', 'Mecanique', 'Dessin technique',
+];
+
+const PASSIONS = [
+    'Technologie', 'Sante', 'Commerce', 'Art/Design', 'Agriculture', 'Sport',
+    'Musique', 'Communication', 'Environnement', 'Entrepreneuriat', 'Recherche',
+    'Enseignement', 'Ingenierie', 'Droit/Justice', 'Finance',
+];
+
+const VALEURS = [
+    'Salaire eleve', 'Stabilite', 'Creativite', 'Aider les autres', 'Leadership',
+    'Autonomie', 'Travail d\'equipe', 'Innovation', 'Reconnaissance', 'Equilibre vie pro/perso',
+];
+
+const ENVIRONNEMENTS = [
+    'Bureau', 'Terrain/Exterieur', 'Laboratoire', 'Atelier/Usine',
+    'Hopital/Clinique', 'Ecole/Formation', 'A domicile', 'Deplacement/Voyage',
+];
+
+const CHECKLIST_DOCS = [
+    { id: 'bac', label: 'Releve de notes du BAC / GCE' },
+    { id: 'diplome', label: 'Copie du diplome (BAC, GCE, etc.)' },
+    { id: 'cni', label: 'Copie de la CNI ou acte de naissance' },
+    { id: 'photos', label: 'Photos d\'identite (4x4)' },
+    { id: 'cv', label: 'CV mis a jour' },
+    { id: 'lettre', label: 'Lettre de motivation' },
+    { id: 'recommandation', label: 'Lettres de recommandation' },
+    { id: 'certificat', label: 'Certificat medical' },
+    { id: 'frais', label: 'Preuve de paiement des frais d\'inscription' },
+    { id: 'formulaire', label: 'Formulaire d\'inscription rempli' },
+];
+
+const isMobile = () => typeof window !== 'undefined' && window.innerWidth < 768;
+
+/* ======================== STYLES ======================== */
+const styles = {
+    page: { minHeight: '100vh', background: GRAY_LIGHT, paddingBottom: 60 },
+    hero: {
+        background: `linear-gradient(135deg, ${NAVY} 0%, ${TEAL} 100%)`,
+        padding: '48px 24px 36px', textAlign: 'center', color: WHITE,
+    },
+    heroTitle: { fontSize: 28, fontWeight: 800, margin: 0, letterSpacing: -0.5 },
+    heroSub: { fontSize: 15, opacity: 0.85, marginTop: 8 },
+    container: { maxWidth: 960, margin: '0 auto', padding: '0 20px' },
+    card: {
+        background: WHITE, borderRadius: 16, padding: 24,
+        boxShadow: '0 2px 12px rgba(0,0,0,0.07)', marginBottom: 20,
+    },
+    cardTitle: { fontSize: 20, fontWeight: 700, color: NAVY, margin: '0 0 16px' },
+    cardDesc: { fontSize: 14, color: GRAY, lineHeight: 1.6, margin: '0 0 16px' },
+    btn: {
+        background: TEAL, color: WHITE, border: 'none', borderRadius: 10,
+        padding: '12px 28px', fontSize: 15, fontWeight: 600, cursor: 'pointer',
+        transition: 'opacity .2s',
+    },
+    btnOutline: {
+        background: 'transparent', color: NAVY, border: `2px solid ${NAVY}`,
+        borderRadius: 10, padding: '10px 24px', fontSize: 15, fontWeight: 600,
+        cursor: 'pointer',
+    },
+    btnDisabled: { opacity: 0.5, cursor: 'not-allowed' },
+    btnNav: { display: 'flex', justifyContent: 'space-between', marginTop: 24, gap: 12 },
+    chip: (selected) => ({
+        display: 'inline-block', padding: '8px 16px', borderRadius: 20, fontSize: 13,
+        fontWeight: 600, cursor: 'pointer', margin: '4px 6px 4px 0', transition: 'all .2s',
+        border: `2px solid ${selected ? TEAL : '#d1d5db'}`,
+        background: selected ? TEAL_LIGHT : WHITE,
+        color: selected ? TEAL : NAVY,
+    }),
+    likert: (active) => ({
+        width: 44, height: 44, borderRadius: '50%', border: `2px solid ${active ? TEAL : '#d1d5db'}`,
+        background: active ? TEAL : WHITE, color: active ? WHITE : NAVY,
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: 15, fontWeight: 700, cursor: 'pointer', margin: '0 6px', transition: 'all .15s',
+    }),
+    progressBar: (pct) => ({
+        height: 8, borderRadius: 4, background: NAVY_LIGHT, overflow: 'hidden', marginBottom: 16,
+        position: 'relative',
+    }),
+    progressFill: (pct) => ({
+        position: 'absolute', top: 0, left: 0, height: '100%', width: `${pct}%`,
+        background: TEAL, borderRadius: 4, transition: 'width .3s',
+    }),
+    barChart: { display: 'flex', alignItems: 'flex-end', gap: 8, height: 160, marginBottom: 16 },
+    barItem: (pct, color) => ({
+        flex: 1, background: color || TEAL, borderRadius: '6px 6px 0 0',
+        height: `${Math.max(pct, 5)}%`, transition: 'height .5s', minWidth: 30,
+        display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
+        alignItems: 'center', paddingBottom: 4,
+    }),
+    textarea: {
+        width: '100%', minHeight: 120, borderRadius: 10, border: `1px solid #d1d5db`,
+        padding: 14, fontSize: 14, fontFamily: 'inherit', resize: 'vertical',
+        outline: 'none', boxSizing: 'border-box',
+    },
+    select: {
+        width: '100%', padding: '10px 14px', borderRadius: 10, border: `1px solid #d1d5db`,
+        fontSize: 14, fontFamily: 'inherit', background: WHITE, outline: 'none',
+        boxSizing: 'border-box',
+    },
+    label: { fontSize: 14, fontWeight: 600, color: NAVY, marginBottom: 6, display: 'block' },
+    sectionTitle: { fontSize: 16, fontWeight: 700, color: NAVY, margin: '20px 0 10px' },
+    ecoleCard: (selected) => ({
+        background: WHITE, borderRadius: 14, padding: 18,
+        border: `2px solid ${selected ? TEAL : '#e5e7eb'}`,
+        boxShadow: selected ? `0 0 0 3px ${TEAL}33` : '0 1px 4px rgba(0,0,0,0.05)',
+        cursor: 'pointer', transition: 'all .2s',
+    }),
+    badge: (color) => ({
+        display: 'inline-block', padding: '3px 10px', borderRadius: 12,
+        fontSize: 11, fontWeight: 700, background: color || TEAL_LIGHT,
+        color: color === TEAL ? WHITE : NAVY, marginRight: 6, marginBottom: 4,
+    }),
+    loadingDots: { display: 'inline-flex', gap: 6, alignItems: 'center' },
+    successBox: {
+        background: `linear-gradient(135deg, ${TEAL} 0%, ${NAVY} 100%)`,
+        borderRadius: 20, padding: 40, textAlign: 'center', color: WHITE,
+    },
+};
+
+
+/* ======================== LOADING COMPONENT ======================== */
+function LoadingSpinner({ text }) {
+    const [dots, setDots] = useState('');
+    useEffect(() => {
+        const iv = setInterval(() => setDots(d => d.length >= 3 ? '' : d + '.'), 400);
+        return () => clearInterval(iv);
+    }, []);
+    return (
+        <div style={{ textAlign: 'center', padding: 40 }}>
+            <div style={{
+                width: 48, height: 48, border: `4px solid ${TEAL_LIGHT}`,
+                borderTopColor: TEAL, borderRadius: '50%',
+                animation: 'spin 1s linear infinite',
+                margin: '0 auto 16px',
+            }} />
+            <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
+            <p style={{ color: NAVY, fontWeight: 600, fontSize: 15 }}>{text || 'Chargement'}{dots}</p>
+        </div>
+    );
+}
+
+
+/* ======================== STEPPER ======================== */
+function PhaseNavigation({ phase, onPhaseClick }) {
+    const mobile = isMobile();
+    return (
+        <div style={{ ...styles.container, marginTop: -24, marginBottom: 24, position: 'relative', zIndex: 2 }}>
+            <div style={{
+                background: WHITE, borderRadius: 16, padding: mobile ? '16px 12px' : '20px 28px',
+                boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                gap: mobile ? 4 : 8,
+            }}>
+                {PHASE_LABELS.map((p, i) => {
+                    const done = phase > p.num;
+                    const active = phase === p.num;
+                    return (
+                        <div key={p.num} style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
+                            <div
+                                onClick={() => done && onPhaseClick(p.num)}
+                                style={{
+                                    display: 'flex', flexDirection: 'column', alignItems: 'center',
+                                    cursor: done ? 'pointer' : 'default', flex: 1,
+                                }}
+                            >
+                                <div style={{
+                                    width: mobile ? 32 : 40, height: mobile ? 32 : 40,
+                                    borderRadius: '50%', display: 'flex', alignItems: 'center',
+                                    justifyContent: 'center', fontWeight: 700,
+                                    fontSize: mobile ? 13 : 15,
+                                    background: active ? TEAL : done ? NAVY : GRAY_LIGHT,
+                                    color: active || done ? WHITE : GRAY,
+                                    transition: 'all .3s',
+                                }}>
+                                    {done ? '\u2713' : p.num}
+                                </div>
+                                <span style={{
+                                    fontSize: mobile ? 9 : 12, fontWeight: 600, marginTop: 6,
+                                    color: active ? TEAL : done ? NAVY : GRAY,
+                                    textAlign: 'center', lineHeight: 1.2,
+                                }}>
+                                    {p.fr}
+                                </span>
+                            </div>
+                            {i < PHASE_LABELS.length - 1 && (
+                                <div style={{
+                                    flex: mobile ? 0.3 : 1, height: 3, borderRadius: 2,
+                                    background: phase > p.num ? TEAL : '#e5e7eb',
+                                    margin: `0 ${mobile ? 2 : 8}px`, marginBottom: 20,
+                                    transition: 'background .3s',
+                                }} />
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
+
+
+/* ======================== PHASE 1 ======================== */
+function Phase1Content({
+    subStep, setSubStep, profile, setProfile,
+    riasecQuestions, setRiasecQuestions,
+    riasecAnswers, setRiasecAnswers,
+    selfAssessment, setSelfAssessment,
+    synthesis, setSynthesis,
+    loading, setLoading, onNext,
+}) {
+    const [riasecPage, setRiasecPage] = useState(0);
+    const QUESTIONS_PER_PAGE = 5;
+
+    // Sub-step 1A: RIASEC
+    useEffect(() => {
+        if (subStep === 0 && riasecQuestions.length === 0) {
+            setLoading(true);
+            api.get('/api/orientation/riasec-questions')
+                .then(r => setRiasecQuestions(r.data.questions || r.data || []))
+                .catch(() => setRiasecQuestions([]))
+                .finally(() => setLoading(false));
+        }
+    }, [subStep]);
+
+    const totalPages = Math.ceil(riasecQuestions.length / QUESTIONS_PER_PAGE);
+    const pageQuestions = riasecQuestions.slice(
+        riasecPage * QUESTIONS_PER_PAGE,
+        (riasecPage + 1) * QUESTIONS_PER_PAGE
+    );
+
+    const answeredCount = Object.keys(riasecAnswers).length;
+    const allRiasecDone = answeredCount === riasecQuestions.length && riasecQuestions.length > 0;
+
+    const handleRiasecAnswer = (qId, value) => {
+        setRiasecAnswers(prev => ({ ...prev, [qId]: value }));
+    };
+
+    const submitRiasec = async () => {
+        setLoading(true);
+        try {
+            const res = await api.post('/api/orientation/phase1/riasec', {
+                profile_id: profile?.id,
+                answers: riasecAnswers,
+            });
+            setProfile(prev => ({ ...prev, ...res.data.profile }));
+            setSubStep(1);
+        } catch (e) {
+            alert('Erreur lors de la soumission du test RIASEC');
+        }
+        setLoading(false);
+    };
+
+    // Sub-step 1B: Self-assessment
+    const toggleSelfItem = (category, item) => {
+        setSelfAssessment(prev => {
+            const arr = prev[category] || [];
+            return {
+                ...prev,
+                [category]: arr.includes(item) ? arr.filter(x => x !== item) : [...arr, item],
+            };
+        });
+    };
+
+    const submitSelfAssessment = async () => {
+        setLoading(true);
+        try {
+            const res = await api.post('/api/orientation/phase1/self-assessment', {
+                profile_id: profile?.id,
+                matieres_fortes: selfAssessment.matieres || [],
+                passions: selfAssessment.passions || [],
+                valeurs_travail: selfAssessment.valeurs || [],
+                preferences_env: selfAssessment.environnements || [],
+            });
+            setProfile(prev => ({ ...prev, ...res.data.profile }));
+            setSubStep(2);
+        } catch (e) {
+            alert('Erreur lors de la soumission de l\'auto-evaluation');
+        }
+        setLoading(false);
+    };
+
+    // Sub-step 1C: Synthesis
+    const generateSynthesis = async () => {
+        setLoading(true);
+        try {
+            const res = await api.post('/api/orientation/phase1/synthesize', {
+                profile_id: profile?.id,
+            });
+            setSynthesis(res.data);
+            setProfile(prev => ({ ...prev, ...(res.data.profile || {}), current_phase: 2 }));
+        } catch (e) {
+            alert('Erreur lors de la generation de la synthese');
+        }
+        setLoading(false);
+    };
+
+    const RIASEC_COLORS = {
+        R: '#e74c3c', I: '#3498db', A: '#9b59b6',
+        S: '#2ecc71', E: '#f39c12', C: '#1abc9c',
+    };
+    const RIASEC_NAMES = {
+        R: 'Realiste', I: 'Investigateur', A: 'Artiste',
+        S: 'Social', E: 'Entreprenant', C: 'Conventionnel',
+    };
+
+    if (loading && subStep === 0 && riasecQuestions.length === 0) {
+        return <LoadingSpinner text="Chargement du test RIASEC" />;
+    }
+
+    /* ---------- SUB-STEP 1A: RIASEC ---------- */
+    if (subStep === 0) {
+        return (
+            <div>
+                <div style={styles.card}>
+                    <h3 style={styles.cardTitle}>Test RIASEC - Decouvrez votre profil</h3>
+                    <p style={styles.cardDesc}>
+                        Evaluez chaque affirmation de 1 (pas du tout d'accord) a 5 (tout a fait d'accord).
+                        Ce test identifie vos preferences professionnelles selon 6 dimensions.
+                    </p>
+
+                    {/* Progress */}
+                    <div style={{ marginBottom: 8, fontSize: 13, color: GRAY, fontWeight: 600 }}>
+                        {answeredCount} / {riasecQuestions.length} questions
+                    </div>
+                    <div style={styles.progressBar(0)}>
+                        <div style={styles.progressFill(riasecQuestions.length > 0 ? (answeredCount / riasecQuestions.length) * 100 : 0)} />
+                    </div>
+
+                    {/* Questions */}
+                    {pageQuestions.map((q, idx) => (
+                        <div key={q.id || idx} style={{
+                            padding: '16px 0', borderBottom: idx < pageQuestions.length - 1 ? '1px solid #f0f0f0' : 'none',
+                        }}>
+                            <p style={{ fontSize: 14, fontWeight: 600, color: NAVY, marginBottom: 10 }}>
+                                {riasecPage * QUESTIONS_PER_PAGE + idx + 1}. {q.text || q.question}
+                            </p>
+                            <div style={{ display: 'flex', justifyContent: 'center', gap: 4 }}>
+                                {[1, 2, 3, 4, 5].map(val => (
+                                    <div
+                                        key={val}
+                                        onClick={() => handleRiasecAnswer(q.id || idx, val)}
+                                        style={styles.likert(riasecAnswers[q.id || idx] === val)}
+                                    >
+                                        {val}
+                                    </div>
+                                ))}
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: GRAY, marginTop: 6, padding: '0 8px' }}>
+                                <span>Pas du tout</span><span>Tout a fait</span>
+                            </div>
+                        </div>
+                    ))}
+
+                    {/* Page navigation */}
+                    <div style={{ ...styles.btnNav, marginTop: 20 }}>
+                        <button
+                            style={{ ...styles.btnOutline, ...(riasecPage === 0 ? styles.btnDisabled : {}) }}
+                            disabled={riasecPage === 0}
+                            onClick={() => setRiasecPage(p => p - 1)}
+                        >
+                            Precedent
+                        </button>
+                        <span style={{ fontSize: 13, color: GRAY, alignSelf: 'center' }}>
+                            Page {riasecPage + 1} / {totalPages || 1}
+                        </span>
+                        {riasecPage < totalPages - 1 ? (
+                            <button
+                                style={styles.btn}
+                                onClick={() => setRiasecPage(p => p + 1)}
+                            >
+                                Suivant
+                            </button>
+                        ) : (
+                            <button
+                                style={{ ...styles.btn, ...(allRiasecDone ? {} : styles.btnDisabled) }}
+                                disabled={!allRiasecDone || loading}
+                                onClick={submitRiasec}
+                            >
+                                {loading ? 'Envoi...' : 'Valider le test'}
+                            </button>
+                        )}
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    /* ---------- SUB-STEP 1B: AUTO-EVALUATION ---------- */
+    if (subStep === 1) {
+        const sections = [
+            { key: 'matieres', title: 'Matieres fortes', desc: 'Selectionnez vos matieres preferees ou dans lesquelles vous excellez.', items: MATIERES },
+            { key: 'passions', title: 'Passions & Centres d\'interet', desc: 'Quels domaines vous passionnent au quotidien ?', items: PASSIONS },
+            { key: 'valeurs', title: 'Valeurs de travail', desc: 'Qu\'est-ce qui est important pour vous dans un metier ?', items: VALEURS },
+            { key: 'environnements', title: 'Preferences environnementales', desc: 'Dans quel cadre aimeriez-vous travailler ?', items: ENVIRONNEMENTS },
+        ];
+
+        const hasSelections = sections.every(s => (selfAssessment[s.key] || []).length > 0);
+
+        return (
+            <div>
+                <div style={styles.card}>
+                    <h3 style={styles.cardTitle}>Auto-evaluation</h3>
+                    <p style={styles.cardDesc}>
+                        Selectionnez les elements qui vous correspondent dans chaque categorie.
+                        Soyez honnete, il n'y a pas de mauvaise reponse.
+                    </p>
+
+                    {sections.map(sec => (
+                        <div key={sec.key} style={{ marginBottom: 24 }}>
+                            <h4 style={styles.sectionTitle}>{sec.title}</h4>
+                            <p style={{ fontSize: 13, color: GRAY, marginBottom: 10 }}>{sec.desc}</p>
+                            <div style={{ display: 'flex', flexWrap: 'wrap' }}>
+                                {sec.items.map(item => (
+                                    <span
+                                        key={item}
+                                        style={styles.chip((selfAssessment[sec.key] || []).includes(item))}
+                                        onClick={() => toggleSelfItem(sec.key, item)}
+                                    >
+                                        {item}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                    ))}
+
+                    <div style={styles.btnNav}>
+                        <button style={styles.btnOutline} onClick={() => setSubStep(0)}>
+                            Precedent
+                        </button>
+                        <button
+                            style={{ ...styles.btn, ...(!hasSelections ? styles.btnDisabled : {}) }}
+                            disabled={!hasSelections || loading}
+                            onClick={submitSelfAssessment}
+                        >
+                            {loading ? 'Envoi...' : 'Valider l\'auto-evaluation'}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    /* ---------- SUB-STEP 1C: SYNTHESE IA ---------- */
+    if (subStep === 2) {
+        return (
+            <div>
+                <div style={styles.card}>
+                    <h3 style={styles.cardTitle}>Synthese de votre profil</h3>
+                    <p style={styles.cardDesc}>
+                        L'intelligence artificielle analyse vos reponses pour dresser votre profil d'orientation complet.
+                    </p>
+
+                    {!synthesis && !loading && (
+                        <div style={{ textAlign: 'center', padding: 20 }}>
+                            <button style={{ ...styles.btn, padding: '16px 40px', fontSize: 16 }} onClick={generateSynthesis}>
+                                Generer ma synthese de profil
+                            </button>
+                        </div>
+                    )}
+
+                    {loading && <LoadingSpinner text="Analyse IA en cours" />}
+
+                    {synthesis && (
+                        <div>
+                            {/* RIASEC Bar Chart */}
+                            {synthesis.riasec_scores && (
+                                <div style={{ marginBottom: 24 }}>
+                                    <h4 style={styles.sectionTitle}>Scores RIASEC</h4>
+                                    <div style={styles.barChart}>
+                                        {Object.entries(synthesis.riasec_scores).map(([key, val]) => {
+                                            const maxScore = Math.max(...Object.values(synthesis.riasec_scores), 1);
+                                            const pct = (val / maxScore) * 100;
+                                            return (
+                                                <div key={key} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}>
+                                                    <span style={{ fontSize: 12, fontWeight: 700, color: NAVY, marginBottom: 4 }}>{val}</span>
+                                                    <div style={{
+                                                        width: '100%', borderRadius: '6px 6px 0 0',
+                                                        height: `${Math.max(pct, 8)}%`,
+                                                        background: RIASEC_COLORS[key] || TEAL,
+                                                        transition: 'height .5s',
+                                                    }} />
+                                                    <span style={{ fontSize: 11, fontWeight: 700, color: RIASEC_COLORS[key] || NAVY, marginTop: 6 }}>
+                                                        {key}
+                                                    </span>
+                                                    <span style={{ fontSize: 9, color: GRAY, textAlign: 'center' }}>
+                                                        {RIASEC_NAMES[key] || key}
+                                                    </span>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Profile Type */}
+                            {synthesis.profile_type && (
+                                <div style={{
+                                    background: `linear-gradient(135deg, ${NAVY} 0%, ${TEAL} 100%)`,
+                                    borderRadius: 14, padding: 20, marginBottom: 20, color: WHITE,
+                                }}>
+                                    <div style={{ fontSize: 13, opacity: 0.8, marginBottom: 4 }}>Votre profil dominant</div>
+                                    <div style={{ fontSize: 20, fontWeight: 800 }}>{synthesis.profile_type}</div>
+                                    {synthesis.profile_description && (
+                                        <p style={{ fontSize: 13, lineHeight: 1.6, marginTop: 10, opacity: 0.9 }}>
+                                            {synthesis.profile_description}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* AI Summary */}
+                            {synthesis.summary && (
+                                <div style={{ marginBottom: 20 }}>
+                                    <h4 style={styles.sectionTitle}>Analyse detaillee</h4>
+                                    <div style={{
+                                        background: NAVY_LIGHT, borderRadius: 12, padding: 18,
+                                        fontSize: 14, lineHeight: 1.7, color: NAVY,
+                                        whiteSpace: 'pre-wrap',
+                                    }}>
+                                        {synthesis.summary}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Target Domains */}
+                            {synthesis.target_domains && synthesis.target_domains.length > 0 && (
+                                <div style={{ marginBottom: 20 }}>
+                                    <h4 style={styles.sectionTitle}>Domaines cibles recommandes</h4>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                                        {synthesis.target_domains.map((d, i) => (
+                                            <div key={i} style={{
+                                                background: TEAL_LIGHT, borderRadius: 12, padding: '12px 18px',
+                                                border: `1px solid ${TEAL}`, flex: isMobile() ? '1 1 100%' : '0 1 auto',
+                                            }}>
+                                                <div style={{ fontWeight: 700, color: NAVY, fontSize: 14 }}>
+                                                    {typeof d === 'string' ? d : d.name || d.label}
+                                                </div>
+                                                {d.description && (
+                                                    <div style={{ fontSize: 12, color: GRAY, marginTop: 4 }}>{d.description}</div>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            <div style={styles.btnNav}>
+                                <button style={styles.btnOutline} onClick={() => setSubStep(1)}>
+                                    Precedent
+                                </button>
+                                <button style={styles.btn} onClick={onNext}>
+                                    Phase suivante : Exploration
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </div>
+        );
+    }
+
+    return null;
+}
+
+
+/* ======================== PHASE 2 ======================== */
+function Phase2Content({
+    profile, setProfile, ecoles, setEcoles,
+    selectedEcoles, setSelectedEcoles,
+    comparisonCriteria, setComparisonCriteria,
+    loading, setLoading, onNext, onPrev,
+}) {
+    const CRITERIA_LIST = [
+        { key: 'accreditation', label: 'Accreditation / Reconnaissance' },
+        { key: 'cout', label: 'Cout des etudes' },
+        { key: 'insertion', label: 'Taux d\'insertion professionnelle' },
+        { key: 'infrastructures', label: 'Infrastructures et equipements' },
+        { key: 'stages', label: 'Opportunites de stages' },
+    ];
 
     useEffect(() => {
-        api.get('/api/public/orientation/ecoles')
-            .then(r => setEcoles(r.data.ecoles || []))
-            .catch(() => {})
-            .finally(() => setLoading(false));
+        if (ecoles.length === 0) {
+            setLoading(true);
+            api.get(`/api/orientation/phase2/ecoles`, { params: { profile_id: profile?.id } })
+                .then(r => setEcoles(r.data.ecoles || r.data || []))
+                .catch(() => setEcoles([]))
+                .finally(() => setLoading(false));
+        }
     }, []);
 
-    const selectEcole = (ecole) => {
-        setSelectedEcole(ecole);
+    const toggleEcole = (ecole) => {
+        setSelectedEcoles(prev => {
+            const exists = prev.find(e => e.id === ecole.id);
+            if (exists) return prev.filter(e => e.id !== ecole.id);
+            if (prev.length >= 4) return prev;
+            return [...prev, ecole];
+        });
+    };
+
+    const toggleCriterion = (key) => {
+        setComparisonCriteria(prev =>
+            prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]
+        );
+    };
+
+    const submitComparison = async () => {
         setLoading(true);
-        api.get(`/api/public/orientation/ecoles/${ecole.id}/questions`)
-            .then(r => {
-                setQuestions(r.data.questions || []);
-                setFilieres(r.data.filieres || []);
-                if ((r.data.questions || []).length === 0) {
-                    // No questions, show filieres directly
-                    setStep('filiere_result');
-                    setScores({});
-                } else {
-                    setStep('filiere_quiz');
-                    setCurrentQ(0);
-                    setAnswers({});
-                }
-            })
-            .catch(() => {})
-            .finally(() => setLoading(false));
-    };
-
-    // Build a mapping from score names (possibly AI-generated) to actual filiere objects
-    const matchFiliere = (scoreName) => {
-        // Exact match first
-        let found = filieres.find(f => f.name === scoreName);
-        if (found) return found;
-        // Case-insensitive match
-        const lower = scoreName.toLowerCase();
-        found = filieres.find(f => f.name.toLowerCase() === lower);
-        if (found) return found;
-        // Partial match - score name contains filiere name or vice versa
-        found = filieres.find(f => lower.includes(f.name.toLowerCase()) || f.name.toLowerCase().includes(lower));
-        if (found) return found;
-        // Keyword match
-        const keywords = lower.split(/[\s&,/]+/).filter(w => w.length > 3);
-        let bestMatch = null, bestCount = 0;
-        filieres.forEach(f => {
-            const fLower = f.name.toLowerCase();
-            const count = keywords.filter(k => fLower.includes(k)).length;
-            if (count > bestCount) { bestCount = count; bestMatch = f; }
-        });
-        return bestMatch;
-    };
-
-    const answerQuestion = (qIndex, optionIndex) => {
-        const newAnswers = { ...answers, [qIndex]: optionIndex };
-        setAnswers(newAnswers);
-
-        // Calculate scores per filiere ID (not name) for accurate matching
-        const q = questions[qIndex];
-        const optKey = `option_${optionIndex}`;
-        const optScores = q.scores?.[optKey] || {};
-
-        const newScores = { ...scores };
-        // Remove old answer scores if changing
-        if (answers[qIndex] !== undefined) {
-            const oldKey = `option_${answers[qIndex]}`;
-            const oldScores = q.scores?.[oldKey] || {};
-            Object.entries(oldScores).forEach(([name, val]) => {
-                newScores[name] = (newScores[name] || 0) - val;
+        try {
+            const res = await api.post('/api/orientation/phase2/compare', {
+                profile_id: profile?.id,
+                ecole_ids: selectedEcoles.map(e => e.id),
+                criteria: comparisonCriteria,
             });
+            setProfile(prev => ({ ...prev, ...(res.data.profile || {}), current_phase: 3 }));
+            onNext();
+        } catch (e) {
+            alert('Erreur lors de la sauvegarde');
         }
-        Object.entries(optScores).forEach(([name, val]) => {
-            newScores[name] = (newScores[name] || 0) + val;
-        });
-        setScores(newScores);
-
-        // Auto-advance
-        if (qIndex < questions.length - 1) {
-            setTimeout(() => setCurrentQ(qIndex + 1), 400);
-        }
+        setLoading(false);
     };
 
-    const finishFiliereQuiz = () => {
-        // Map score names to actual filiere objects and aggregate by filiere ID
-        const filiereScores = {};
-        Object.entries(scores).forEach(([scoreName, val]) => {
-            const f = matchFiliere(scoreName);
-            if (f) {
-                filiereScores[f.id] = (filiereScores[f.id] || 0) + val;
+    if (loading && ecoles.length === 0) {
+        return <LoadingSpinner text="Chargement des etablissements" />;
+    }
+
+    return (
+        <div>
+            {/* Ecoles Grid */}
+            <div style={styles.card}>
+                <h3 style={styles.cardTitle}>Etablissements recommandes</h3>
+                <p style={styles.cardDesc}>
+                    Selectionnez jusqu'a 4 etablissements pour les comparer. Les recommandations sont basees sur votre profil.
+                </p>
+
+                <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: isMobile() ? '1fr' : 'repeat(2, 1fr)',
+                    gap: 14,
+                }}>
+                    {ecoles.map(ecole => {
+                        const sel = selectedEcoles.find(e => e.id === ecole.id);
+                        return (
+                            <div
+                                key={ecole.id}
+                                style={styles.ecoleCard(!!sel)}
+                                onClick={() => toggleEcole(ecole)}
+                            >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+                                    {ecole.logo && (
+                                        <img src={ecole.logo} alt="" style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover' }} />
+                                    )}
+                                    <div style={{ flex: 1 }}>
+                                        <div style={{ fontWeight: 700, fontSize: 15, color: NAVY }}>{ecole.nom || ecole.name}</div>
+                                        {ecole.ville && (
+                                            <div style={{ fontSize: 12, color: GRAY }}>{ecole.ville}</div>
+                                        )}
+                                    </div>
+                                    <div style={{
+                                        width: 24, height: 24, borderRadius: 6,
+                                        border: `2px solid ${sel ? TEAL : '#d1d5db'}`,
+                                        background: sel ? TEAL : WHITE,
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                        color: WHITE, fontSize: 14, fontWeight: 700,
+                                    }}>
+                                        {sel ? '\u2713' : ''}
+                                    </div>
+                                </div>
+                                {ecole.filieres && ecole.filieres.length > 0 && (
+                                    <div style={{ display: 'flex', flexWrap: 'wrap' }}>
+                                        {ecole.filieres.slice(0, 5).map((f, i) => (
+                                            <span key={i} style={styles.badge()}>
+                                                {typeof f === 'string' ? f : f.nom || f.name}
+                                            </span>
+                                        ))}
+                                        {ecole.filieres.length > 5 && (
+                                            <span style={styles.badge()}>+{ecole.filieres.length - 5}</span>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+
+                {ecoles.length === 0 && !loading && (
+                    <div style={{ textAlign: 'center', padding: 30, color: GRAY }}>
+                        Aucun etablissement disponible pour le moment.
+                    </div>
+                )}
+            </div>
+
+            {/* Comparison Table */}
+            {selectedEcoles.length >= 2 && (
+                <div style={styles.card}>
+                    <h3 style={styles.cardTitle}>Comparaison ({selectedEcoles.length} etablissements)</h3>
+                    <div style={{ overflowX: 'auto' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                            <thead>
+                                <tr style={{ background: NAVY_LIGHT }}>
+                                    <th style={{ padding: '10px 14px', textAlign: 'left', color: NAVY, fontWeight: 700, borderRadius: '8px 0 0 0' }}>Critere</th>
+                                    {selectedEcoles.map((e, i) => (
+                                        <th key={e.id} style={{
+                                            padding: '10px 14px', textAlign: 'center', color: NAVY, fontWeight: 700,
+                                            borderRadius: i === selectedEcoles.length - 1 ? '0 8px 0 0' : 0,
+                                        }}>
+                                            {e.nom || e.name}
+                                        </th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {[
+                                    { key: 'type', label: 'Type' },
+                                    { key: 'ville', label: 'Ville' },
+                                    { key: 'accreditation', label: 'Accreditation' },
+                                    { key: 'cout_annuel', label: 'Cout annuel' },
+                                    { key: 'taux_insertion', label: 'Taux insertion' },
+                                    { key: 'nb_filieres', label: 'Nb filieres' },
+                                ].map((row, ri) => (
+                                    <tr key={row.key} style={{ background: ri % 2 === 0 ? WHITE : GRAY_LIGHT }}>
+                                        <td style={{ padding: '10px 14px', fontWeight: 600, color: NAVY }}>{row.label}</td>
+                                        {selectedEcoles.map(e => (
+                                            <td key={e.id} style={{ padding: '10px 14px', textAlign: 'center', color: GRAY }}>
+                                                {row.key === 'nb_filieres'
+                                                    ? (e.filieres?.length || '-')
+                                                    : (e[row.key] || '-')}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
+
+            {/* Criteria Selection */}
+            <div style={styles.card}>
+                <h3 style={styles.cardTitle}>Criteres de selection importants pour vous</h3>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {CRITERIA_LIST.map(c => (
+                        <span
+                            key={c.key}
+                            style={styles.chip(comparisonCriteria.includes(c.key))}
+                            onClick={() => toggleCriterion(c.key)}
+                        >
+                            {c.label}
+                        </span>
+                    ))}
+                </div>
+            </div>
+
+            <div style={styles.btnNav}>
+                <button style={styles.btnOutline} onClick={onPrev}>Precedent</button>
+                <button
+                    style={{ ...styles.btn, ...(selectedEcoles.length === 0 ? styles.btnDisabled : {}) }}
+                    disabled={selectedEcoles.length === 0 || loading}
+                    onClick={submitComparison}
+                >
+                    {loading ? 'Envoi...' : 'Valider et continuer'}
+                </button>
+            </div>
+        </div>
+    );
+}
+
+
+/* ======================== PHASE 3 ======================== */
+function Phase3Content({
+    profile, setProfile, selectedEcoles,
+    marketAnalysis, setMarketAnalysis,
+    chosenEcole, setChosenEcole,
+    chosenSpecialite, setChosenSpecialite,
+    chosenSpecialiteSecours, setChosenSpecialiteSecours,
+    loading, setLoading, onNext, onPrev,
+}) {
+    const [analysisLoading, setAnalysisLoading] = useState(false);
+
+    const fetchAnalysis = async () => {
+        setAnalysisLoading(true);
+        try {
+            const res = await api.get('/api/orientation/phase3/analysis', {
+                params: { profile_id: profile?.id },
+            });
+            setMarketAnalysis(res.data);
+        } catch (e) {
+            alert('Erreur lors de l\'analyse du marche');
+        }
+        setAnalysisLoading(false);
+    };
+
+    const allFilieres = selectedEcoles.reduce((acc, ecole) => {
+        (ecole.filieres || []).forEach(f => {
+            const name = typeof f === 'string' ? f : f.nom || f.name;
+            const id = typeof f === 'string' ? f : f.id || f.nom || f.name;
+            if (!acc.find(x => x.id === id)) {
+                acc.push({ id, name, ecole_id: ecole.id, ecole_name: ecole.nom || ecole.name, specialites: f.specialites || [] });
             }
         });
+        return acc;
+    }, []);
 
-        // Find top filiere by aggregated score
-        const sorted = Object.entries(filiereScores).sort((a, b) => b[1] - a[1]);
-        const topId = sorted[0]?.[0];
-        const found = filieres.find(f => String(f.id) === String(topId));
-        setTopFiliere(found || filieres[0]);
-
-        // Update scores to use filiere names for display
-        const displayScores = {};
-        Object.entries(filiereScores).forEach(([id, val]) => {
-            const f = filieres.find(fil => String(fil.id) === String(id));
-            if (f) displayScores[f.name] = val;
-        });
-        setScores(displayScores);
-
-        setStep('filiere_result');
-    };
-
-    const selectFiliere = (filiere) => {
-        setTopFiliere(filiere);
-        setLoading(true);
-        api.get(`/api/public/orientation/filieres/${filiere.id}/questions`)
-            .then(r => {
-                setSpecQuestions(r.data.questions || []);
-                setSpecialites(r.data.specialites || []);
-                if ((r.data.questions || []).length === 0) {
-                    setStep('specialite_result');
-                    setSpecScores({});
-                } else {
-                    setStep('specialite_quiz');
-                    setCurrentQ(0);
-                    setSpecAnswers({});
-                    setSpecScores({});
-                }
-            })
-            .catch(() => {})
-            .finally(() => setLoading(false));
-    };
-
-    const matchSpecialite = (scoreName) => {
-        let found = specialites.find(s => s.name === scoreName);
-        if (found) return found;
-        const lower = scoreName.toLowerCase();
-        found = specialites.find(s => s.name.toLowerCase() === lower);
-        if (found) return found;
-        found = specialites.find(s => lower.includes(s.name.toLowerCase()) || s.name.toLowerCase().includes(lower));
-        if (found) return found;
-        const keywords = lower.split(/[\s&,/]+/).filter(w => w.length > 3);
-        let bestMatch = null, bestCount = 0;
-        specialites.forEach(s => {
-            const sLower = s.name.toLowerCase();
-            const count = keywords.filter(k => sLower.includes(k)).length;
-            if (count > bestCount) { bestCount = count; bestMatch = s; }
-        });
-        return bestMatch;
-    };
-
-    const answerSpecQuestion = (qIndex, optionIndex) => {
-        const newAnswers = { ...specAnswers, [qIndex]: optionIndex };
-        setSpecAnswers(newAnswers);
-
-        const q = specQuestions[qIndex];
-        const optKey = `option_${optionIndex}`;
-        const optScores = q.scores?.[optKey] || {};
-
-        const newScores = { ...specScores };
-        if (specAnswers[qIndex] !== undefined) {
-            const oldKey = `option_${specAnswers[qIndex]}`;
-            const oldScores = q.scores?.[oldKey] || {};
-            Object.entries(oldScores).forEach(([name, val]) => {
-                newScores[name] = (newScores[name] || 0) - val;
-            });
-        }
-        Object.entries(optScores).forEach(([name, val]) => {
-            newScores[name] = (newScores[name] || 0) + val;
-        });
-        setSpecScores(newScores);
-
-        if (qIndex < specQuestions.length - 1) {
-            setTimeout(() => setCurrentQ(qIndex + 1), 400);
-        }
-    };
-
-    const finishSpecialiteQuiz = () => {
-        const specScoresById = {};
-        Object.entries(specScores).forEach(([scoreName, val]) => {
-            const s = matchSpecialite(scoreName);
-            if (s) {
-                specScoresById[s.id] = (specScoresById[s.id] || 0) + val;
+    const currentFiliereSpecialites = (() => {
+        if (!chosenEcole) return [];
+        const ecole = selectedEcoles.find(e => String(e.id) === String(chosenEcole));
+        if (!ecole || !ecole.filieres) return [];
+        const specialites = [];
+        ecole.filieres.forEach(f => {
+            if (f.specialites) {
+                f.specialites.forEach(s => {
+                    const name = typeof s === 'string' ? s : s.nom || s.name;
+                    const id = typeof s === 'string' ? s : s.id || name;
+                    if (!specialites.find(x => x.id === id)) {
+                        specialites.push({ id, name });
+                    }
+                });
             }
         });
+        return specialites;
+    })();
 
-        const sorted = Object.entries(specScoresById).sort((a, b) => b[1] - a[1]);
-        const topId = sorted[0]?.[0];
-        const found = specialites.find(s => String(s.id) === String(topId));
-        setTopSpecialite(found || specialites[0]);
+    const submitChoice = async () => {
+        setLoading(true);
+        try {
+            const res = await api.post('/api/orientation/phase3/choose', {
+                profile_id: profile?.id,
+                ecole_id: chosenEcole,
+                specialite_principale: chosenSpecialite,
+                specialite_secours: chosenSpecialiteSecours,
+            });
+            setProfile(prev => ({ ...prev, ...(res.data.profile || {}), current_phase: 4 }));
+            onNext();
+        } catch (e) {
+            alert('Erreur lors de la sauvegarde du choix');
+        }
+        setLoading(false);
+    };
 
-        const displayScores = {};
-        Object.entries(specScoresById).forEach(([id, val]) => {
-            const s = specialites.find(sp => String(sp.id) === String(id));
-            if (s) displayScores[s.name] = val;
+    const canSubmit = chosenEcole && chosenSpecialite;
+
+    return (
+        <div>
+            {/* Market Analysis */}
+            <div style={styles.card}>
+                <h3 style={styles.cardTitle}>Analyse du marche de l'emploi</h3>
+                <p style={styles.cardDesc}>
+                    Obtenez une analyse IA du marche de l'emploi en lien avec votre profil et les specialites disponibles.
+                </p>
+
+                {!marketAnalysis && !analysisLoading && (
+                    <div style={{ textAlign: 'center', padding: 16 }}>
+                        <button style={{ ...styles.btn, padding: '14px 36px' }} onClick={fetchAnalysis}>
+                            Obtenir l'analyse du marche
+                        </button>
+                    </div>
+                )}
+
+                {analysisLoading && <LoadingSpinner text="Analyse du marche en cours" />}
+
+                {marketAnalysis && (
+                    <div style={{
+                        background: NAVY_LIGHT, borderRadius: 12, padding: 18,
+                        fontSize: 14, lineHeight: 1.7, color: NAVY, whiteSpace: 'pre-wrap',
+                    }}>
+                        {marketAnalysis.analysis || marketAnalysis.text || JSON.stringify(marketAnalysis, null, 2)}
+                    </div>
+                )}
+            </div>
+
+            {/* Filieres of selected ecoles */}
+            {selectedEcoles.length > 0 && (
+                <div style={styles.card}>
+                    <h3 style={styles.cardTitle}>Filieres disponibles dans vos ecoles</h3>
+                    <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: isMobile() ? '1fr' : 'repeat(2, 1fr)',
+                        gap: 12,
+                    }}>
+                        {selectedEcoles.map(ecole => (
+                            <div key={ecole.id} style={{
+                                background: GRAY_LIGHT, borderRadius: 12, padding: 16,
+                            }}>
+                                <div style={{ fontWeight: 700, color: NAVY, fontSize: 14, marginBottom: 8 }}>
+                                    {ecole.nom || ecole.name}
+                                </div>
+                                <div style={{ display: 'flex', flexWrap: 'wrap' }}>
+                                    {(ecole.filieres || []).map((f, i) => (
+                                        <span key={i} style={styles.badge()}>
+                                            {typeof f === 'string' ? f : f.nom || f.name}
+                                        </span>
+                                    ))}
+                                    {(!ecole.filieres || ecole.filieres.length === 0) && (
+                                        <span style={{ fontSize: 12, color: GRAY }}>Aucune filiere listee</span>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {/* Selection */}
+            <div style={styles.card}>
+                <h3 style={styles.cardTitle}>Votre choix</h3>
+
+                <div style={{ marginBottom: 20 }}>
+                    <label style={styles.label}>Ecole cible</label>
+                    <select
+                        style={styles.select}
+                        value={chosenEcole || ''}
+                        onChange={e => {
+                            setChosenEcole(e.target.value);
+                            setChosenSpecialite('');
+                            setChosenSpecialiteSecours('');
+                        }}
+                    >
+                        <option value="">-- Choisissez un etablissement --</option>
+                        {selectedEcoles.map(e => (
+                            <option key={e.id} value={e.id}>{e.nom || e.name}</option>
+                        ))}
+                    </select>
+                </div>
+
+                <div style={{ marginBottom: 20 }}>
+                    <label style={styles.label}>Specialite principale</label>
+                    <select
+                        style={styles.select}
+                        value={chosenSpecialite || ''}
+                        onChange={e => setChosenSpecialite(e.target.value)}
+                        disabled={!chosenEcole}
+                    >
+                        <option value="">-- Choisissez une specialite --</option>
+                        {currentFiliereSpecialites.length > 0 ? (
+                            currentFiliereSpecialites.map(s => (
+                                <option key={s.id} value={s.id}>{s.name}</option>
+                            ))
+                        ) : (
+                            allFilieres.filter(f => !chosenEcole || String(f.ecole_id) === String(chosenEcole)).map(f => (
+                                <option key={f.id} value={f.id}>{f.name}</option>
+                            ))
+                        )}
+                    </select>
+                </div>
+
+                <div style={{ marginBottom: 20 }}>
+                    <label style={styles.label}>Specialite de secours (optionnel)</label>
+                    <select
+                        style={styles.select}
+                        value={chosenSpecialiteSecours || ''}
+                        onChange={e => setChosenSpecialiteSecours(e.target.value)}
+                        disabled={!chosenEcole}
+                    >
+                        <option value="">-- Choisissez une specialite de secours --</option>
+                        {currentFiliereSpecialites.length > 0 ? (
+                            currentFiliereSpecialites.filter(s => s.id !== chosenSpecialite).map(s => (
+                                <option key={s.id} value={s.id}>{s.name}</option>
+                            ))
+                        ) : (
+                            allFilieres
+                                .filter(f => (!chosenEcole || String(f.ecole_id) === String(chosenEcole)) && f.id !== chosenSpecialite)
+                                .map(f => (
+                                    <option key={f.id} value={f.id}>{f.name}</option>
+                                ))
+                        )}
+                    </select>
+                </div>
+            </div>
+
+            <div style={styles.btnNav}>
+                <button style={styles.btnOutline} onClick={onPrev}>Precedent</button>
+                <button
+                    style={{ ...styles.btn, ...(!canSubmit ? styles.btnDisabled : {}) }}
+                    disabled={!canSubmit || loading}
+                    onClick={submitChoice}
+                >
+                    {loading ? 'Envoi...' : 'Valider mon choix'}
+                </button>
+            </div>
+        </div>
+    );
+}
+
+
+/* ======================== PHASE 4 ======================== */
+function Phase4Content({
+    profile, setProfile,
+    motivationLetter, setMotivationLetter,
+    interviewQuestions, setInterviewQuestions,
+    interviewAnswers, setInterviewAnswers,
+    interviewFeedback, setInterviewFeedback,
+    checkedDocs, setCheckedDocs,
+    completed, setCompleted,
+    subStep, setSubStep,
+    loading, setLoading, onPrev,
+}) {
+    const [copySuccess, setCopySuccess] = useState(false);
+
+    /* 4A: Motivation Letter */
+    const generateLetter = async () => {
+        setLoading(true);
+        try {
+            const res = await api.post('/api/orientation/phase4/motivation-letter', {
+                profile_id: profile?.id,
+            });
+            setMotivationLetter(res.data.letter || res.data.content || res.data.text || '');
+        } catch (e) {
+            alert('Erreur lors de la generation de la lettre');
+        }
+        setLoading(false);
+    };
+
+    const copyLetter = () => {
+        navigator.clipboard.writeText(motivationLetter).then(() => {
+            setCopySuccess(true);
+            setTimeout(() => setCopySuccess(false), 2000);
         });
-        setSpecScores(displayScores);
-
-        setStep('specialite_result');
     };
 
-    const restart = () => {
-        setStep('ecole');
-        setSelectedEcole(null);
-        setQuestions([]);
-        setAnswers({});
-        setScores({});
-        setTopFiliere(null);
-        setSpecQuestions([]);
-        setSpecAnswers({});
-        setSpecScores({});
-        setTopSpecialite(null);
-        setCurrentQ(0);
+    /* 4B: Interview Simulation */
+    const getInterviewQuestions = async () => {
+        setLoading(true);
+        try {
+            const res = await api.post('/api/orientation/phase4/interview-simulation', {
+                profile_id: profile?.id,
+            });
+            setInterviewQuestions(res.data.questions || []);
+            setInterviewAnswers({});
+        } catch (e) {
+            alert('Erreur lors de la generation des questions');
+        }
+        setLoading(false);
     };
 
-    const stepIndex = STEPS.indexOf(step);
-    const progress = ((stepIndex + 1) / STEPS.length) * 100;
+    const submitInterviewAnswers = async () => {
+        setLoading(true);
+        try {
+            const res = await api.post('/api/orientation/phase4/interview-simulation', {
+                profile_id: profile?.id,
+                answers: interviewAnswers,
+            });
+            setInterviewFeedback(res.data.feedback || res.data.text || '');
+        } catch (e) {
+            alert('Erreur lors de l\'evaluation des reponses');
+        }
+        setLoading(false);
+    };
 
-    if (loading && step === 'ecole') {
+    const allQuestionsAnswered = interviewQuestions.length > 0 &&
+        interviewQuestions.every((_, i) => interviewAnswers[i] && interviewAnswers[i].trim().length > 0);
+
+    /* 4C: Complete */
+    const toggleDoc = (docId) => {
+        setCheckedDocs(prev =>
+            prev.includes(docId) ? prev.filter(d => d !== docId) : [...prev, docId]
+        );
+    };
+
+    const completeOrientation = async () => {
+        setLoading(true);
+        try {
+            const res = await api.post('/api/orientation/phase4/complete', {
+                profile_id: profile?.id,
+                checked_documents: checkedDocs,
+            });
+            setCompleted(true);
+            setProfile(prev => ({ ...prev, ...(res.data.profile || {}), completed: true }));
+        } catch (e) {
+            alert('Erreur lors de la finalisation');
+        }
+        setLoading(false);
+    };
+
+    /* Completed screen */
+    if (completed) {
         return (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 400 }}>
-                <div style={{ textAlign: 'center' }}>
-                    <div style={{ width: 44, height: 44, border: '3px solid #e5e7eb', borderTopColor: TEAL, borderRadius: '50%', margin: '0 auto 14px', animation: 'spin 0.8s linear infinite' }}></div>
-                    <span style={{ color: '#9ca3af', fontSize: 14 }}>Chargement...</span>
-                    <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+            <div style={styles.successBox}>
+                <div style={{ fontSize: 56, marginBottom: 16 }}>&#127891;</div>
+                <h2 style={{ fontSize: 26, fontWeight: 800, margin: '0 0 12px' }}>
+                    Felicitations !
+                </h2>
+                <p style={{ fontSize: 16, opacity: 0.9, lineHeight: 1.6, maxWidth: 500, margin: '0 auto 24px' }}>
+                    Votre parcours d'orientation est termine. Vous avez maintenant toutes les cles
+                    pour reussir votre entree dans l'enseignement superieur.
+                </p>
+
+                {profile && (
+                    <div style={{
+                        background: 'rgba(255,255,255,0.15)', borderRadius: 14, padding: 20,
+                        textAlign: 'left', maxWidth: 500, margin: '0 auto',
+                    }}>
+                        <h4 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>Recapitulatif</h4>
+                        {profile.profile_type && (
+                            <div style={{ marginBottom: 8, fontSize: 14 }}>
+                                <strong>Profil :</strong> {profile.profile_type}
+                            </div>
+                        )}
+                        {profile.chosen_ecole_name && (
+                            <div style={{ marginBottom: 8, fontSize: 14 }}>
+                                <strong>Ecole :</strong> {profile.chosen_ecole_name}
+                            </div>
+                        )}
+                        {profile.specialite_principale && (
+                            <div style={{ marginBottom: 8, fontSize: 14 }}>
+                                <strong>Specialite :</strong> {profile.specialite_principale}
+                            </div>
+                        )}
+                        {profile.specialite_secours && (
+                            <div style={{ marginBottom: 8, fontSize: 14 }}>
+                                <strong>Plan B :</strong> {profile.specialite_secours}
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                <button
+                    style={{ ...styles.btn, background: WHITE, color: NAVY, marginTop: 24, padding: '14px 36px' }}
+                    onClick={() => window.location.href = '/dashboard'}
+                >
+                    Retour au tableau de bord
+                </button>
+            </div>
+        );
+    }
+
+    /* ---------- SUB-STEP 4A: LETTRE DE MOTIVATION ---------- */
+    if (subStep === 0) {
+        return (
+            <div>
+                <div style={styles.card}>
+                    <h3 style={styles.cardTitle}>Lettre de motivation</h3>
+                    <p style={styles.cardDesc}>
+                        Generez une lettre de motivation personnalisee basee sur votre profil,
+                        l'ecole et la specialite choisies.
+                    </p>
+
+                    {!motivationLetter && !loading && (
+                        <div style={{ textAlign: 'center', padding: 20 }}>
+                            <button style={{ ...styles.btn, padding: '14px 36px', fontSize: 16 }} onClick={generateLetter}>
+                                Generer ma lettre de motivation
+                            </button>
+                        </div>
+                    )}
+
+                    {loading && !motivationLetter && <LoadingSpinner text="Redaction de votre lettre" />}
+
+                    {motivationLetter && (
+                        <div>
+                            <div style={{
+                                background: WHITE, border: `1px solid #e5e7eb`, borderRadius: 12,
+                                padding: 24, fontSize: 14, lineHeight: 1.8, color: NAVY,
+                                whiteSpace: 'pre-wrap', fontFamily: 'Georgia, serif',
+                                maxHeight: 500, overflowY: 'auto',
+                            }}>
+                                {motivationLetter}
+                            </div>
+                            <div style={{ marginTop: 12, display: 'flex', gap: 10 }}>
+                                <button
+                                    style={{ ...styles.btn, background: copySuccess ? GREEN : TEAL }}
+                                    onClick={copyLetter}
+                                >
+                                    {copySuccess ? 'Copie !' : 'Copier la lettre'}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                <div style={styles.btnNav}>
+                    <button style={styles.btnOutline} onClick={onPrev}>Precedent</button>
+                    <button style={styles.btn} onClick={() => setSubStep(1)}>
+                        Etape suivante : Entretien
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    /* ---------- SUB-STEP 4B: INTERVIEW SIMULATION ---------- */
+    if (subStep === 1) {
+        return (
+            <div>
+                <div style={styles.card}>
+                    <h3 style={styles.cardTitle}>Simulation d'entretien</h3>
+                    <p style={styles.cardDesc}>
+                        Preparez-vous a l'entretien d'admission en repondant a des questions
+                        generees par l'IA, adaptees a votre profil et a votre ecole cible.
+                    </p>
+
+                    {interviewQuestions.length === 0 && !loading && (
+                        <div style={{ textAlign: 'center', padding: 20 }}>
+                            <button style={{ ...styles.btn, padding: '14px 36px', fontSize: 16 }} onClick={getInterviewQuestions}>
+                                Demarrer la simulation
+                            </button>
+                        </div>
+                    )}
+
+                    {loading && interviewQuestions.length === 0 && <LoadingSpinner text="Preparation des questions" />}
+
+                    {interviewQuestions.length > 0 && !interviewFeedback && (
+                        <div>
+                            {interviewQuestions.map((q, i) => (
+                                <div key={i} style={{
+                                    padding: '16px 0',
+                                    borderBottom: i < interviewQuestions.length - 1 ? '1px solid #f0f0f0' : 'none',
+                                }}>
+                                    <p style={{ fontSize: 14, fontWeight: 700, color: NAVY, marginBottom: 10 }}>
+                                        Question {i + 1} : {typeof q === 'string' ? q : q.text || q.question}
+                                    </p>
+                                    <textarea
+                                        style={styles.textarea}
+                                        placeholder="Votre reponse..."
+                                        value={interviewAnswers[i] || ''}
+                                        onChange={e => setInterviewAnswers(prev => ({ ...prev, [i]: e.target.value }))}
+                                    />
+                                </div>
+                            ))}
+
+                            <div style={{ textAlign: 'center', marginTop: 16 }}>
+                                <button
+                                    style={{ ...styles.btn, padding: '14px 36px', ...(allQuestionsAnswered ? {} : styles.btnDisabled) }}
+                                    disabled={!allQuestionsAnswered || loading}
+                                    onClick={submitInterviewAnswers}
+                                >
+                                    {loading ? 'Evaluation en cours...' : 'Soumettre mes reponses'}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {loading && interviewQuestions.length > 0 && !interviewFeedback && (
+                        <LoadingSpinner text="Evaluation de vos reponses" />
+                    )}
+
+                    {interviewFeedback && (
+                        <div>
+                            <h4 style={styles.sectionTitle}>Feedback de l'IA</h4>
+                            <div style={{
+                                background: TEAL_LIGHT, borderRadius: 12, padding: 20,
+                                fontSize: 14, lineHeight: 1.7, color: NAVY, whiteSpace: 'pre-wrap',
+                            }}>
+                                {interviewFeedback}
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                <div style={styles.btnNav}>
+                    <button style={styles.btnOutline} onClick={() => setSubStep(0)}>
+                        Precedent
+                    </button>
+                    <button style={styles.btn} onClick={() => setSubStep(2)}>
+                        Etape suivante : Passeport
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    /* ---------- SUB-STEP 4C: PASSEPORT UNIVERSITAIRE ---------- */
+    if (subStep === 2) {
+        const tips = [
+            {
+                title: 'Gestion de l\'autonomie',
+                items: [
+                    'Apprenez a gerer votre emploi du temps sans encadrement strict.',
+                    'Fixez-vous des objectifs hebdomadaires et mensuels.',
+                    'Utilisez un agenda ou une application de productivite.',
+                    'Developpez votre discipline personnelle des maintenant.',
+                ],
+            },
+            {
+                title: 'Methodes de travail universitaire',
+                items: [
+                    'Prenez des notes actives pendant les cours (mots-cles, schemas).',
+                    'Revisez regulierement, pas seulement avant les examens.',
+                    'Formez des groupes d\'etude avec vos camarades.',
+                    'Utilisez les ressources de la bibliotheque et en ligne.',
+                    'Participez aux travaux diriges et travaux pratiques.',
+                ],
+            },
+            {
+                title: 'Transition lycee-superieur',
+                items: [
+                    'Le rythme est plus intense : preparez-vous mentalement.',
+                    'Les professeurs ne verifieront pas vos devoirs systematiquement.',
+                    'La recherche personnelle devient essentielle.',
+                    'Engagez-vous dans les associations etudiantes pour vous integrer.',
+                    'N\'hesitez pas a consulter le service d\'orientation de l\'ecole.',
+                ],
+            },
+        ];
+
+        return (
+            <div>
+                <div style={styles.card}>
+                    <h3 style={styles.cardTitle}>Passeport universitaire</h3>
+                    <p style={styles.cardDesc}>
+                        Conseils pratiques et checklist pour bien preparer votre entree dans l'enseignement superieur.
+                    </p>
+
+                    {tips.map((section, si) => (
+                        <div key={si} style={{ marginBottom: 24 }}>
+                            <h4 style={styles.sectionTitle}>{section.title}</h4>
+                            <ul style={{ paddingLeft: 20, margin: 0 }}>
+                                {section.items.map((item, ii) => (
+                                    <li key={ii} style={{
+                                        fontSize: 14, color: NAVY, lineHeight: 1.8,
+                                        marginBottom: 4,
+                                    }}>
+                                        {item}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ))}
+                </div>
+
+                <div style={styles.card}>
+                    <h3 style={styles.cardTitle}>Checklist de documents a preparer</h3>
+                    <p style={styles.cardDesc}>
+                        Cochez chaque document au fur et a mesure que vous le rassemblez.
+                    </p>
+
+                    {CHECKLIST_DOCS.map(doc => (
+                        <label
+                            key={doc.id}
+                            style={{
+                                display: 'flex', alignItems: 'center', gap: 12,
+                                padding: '12px 16px', borderRadius: 10, marginBottom: 6,
+                                background: checkedDocs.includes(doc.id) ? TEAL_LIGHT : GRAY_LIGHT,
+                                cursor: 'pointer', transition: 'background .2s',
+                                border: `1px solid ${checkedDocs.includes(doc.id) ? TEAL : 'transparent'}`,
+                            }}
+                        >
+                            <div style={{
+                                width: 22, height: 22, borderRadius: 6,
+                                border: `2px solid ${checkedDocs.includes(doc.id) ? TEAL : '#d1d5db'}`,
+                                background: checkedDocs.includes(doc.id) ? TEAL : WHITE,
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                color: WHITE, fontSize: 13, fontWeight: 700, flexShrink: 0,
+                            }}
+                            onClick={() => toggleDoc(doc.id)}
+                            >
+                                {checkedDocs.includes(doc.id) ? '\u2713' : ''}
+                            </div>
+                            <span style={{
+                                fontSize: 14, color: NAVY, fontWeight: 500,
+                                textDecoration: checkedDocs.includes(doc.id) ? 'line-through' : 'none',
+                                opacity: checkedDocs.includes(doc.id) ? 0.7 : 1,
+                            }}
+                            onClick={() => toggleDoc(doc.id)}
+                            >
+                                {doc.label}
+                            </span>
+                        </label>
+                    ))}
+
+                    <div style={{
+                        marginTop: 16, padding: '12px 16px', borderRadius: 10,
+                        background: NAVY_LIGHT, fontSize: 13, color: NAVY, fontWeight: 600,
+                    }}>
+                        {checkedDocs.length} / {CHECKLIST_DOCS.length} documents prepares
+                    </div>
+                </div>
+
+                <div style={styles.btnNav}>
+                    <button style={styles.btnOutline} onClick={() => setSubStep(1)}>
+                        Precedent
+                    </button>
+                    <button
+                        style={{ ...styles.btn, padding: '14px 36px', fontSize: 16 }}
+                        disabled={loading}
+                        onClick={completeOrientation}
+                    >
+                        {loading ? 'Finalisation...' : 'Terminer mon orientation'}
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    return null;
+}
+
+
+/* ======================== MAIN COMPONENT ======================== */
+export default function Orientation() {
+    const { user } = useAuth();
+    const { t, lang } = useLang();
+
+    // Core state
+    const [profile, setProfile] = useState(null);
+    const [phase, setPhase] = useState(1);
+    const [subStep, setSubStep] = useState(0);
+    const [loading, setLoading] = useState(true);
+    const [initError, setInitError] = useState(null);
+
+    // Phase 1 state
+    const [riasecQuestions, setRiasecQuestions] = useState([]);
+    const [riasecAnswers, setRiasecAnswers] = useState({});
+    const [selfAssessment, setSelfAssessment] = useState({
+        matieres: [], passions: [], valeurs: [], environnements: [],
+    });
+    const [synthesis, setSynthesis] = useState(null);
+
+    // Phase 2 state
+    const [ecoles, setEcoles] = useState([]);
+    const [selectedEcoles, setSelectedEcoles] = useState([]);
+    const [comparisonCriteria, setComparisonCriteria] = useState([]);
+
+    // Phase 3 state
+    const [marketAnalysis, setMarketAnalysis] = useState(null);
+    const [chosenEcole, setChosenEcole] = useState('');
+    const [chosenSpecialite, setChosenSpecialite] = useState('');
+    const [chosenSpecialiteSecours, setChosenSpecialiteSecours] = useState('');
+
+    // Phase 4 state
+    const [motivationLetter, setMotivationLetter] = useState('');
+    const [interviewQuestions, setInterviewQuestions] = useState([]);
+    const [interviewAnswers, setInterviewAnswers] = useState({});
+    const [interviewFeedback, setInterviewFeedback] = useState('');
+    const [checkedDocs, setCheckedDocs] = useState([]);
+    const [completed, setCompleted] = useState(false);
+
+    // Initialize: get or create profile
+    useEffect(() => {
+        const init = async () => {
+            try {
+                const res = await api.post('/api/orientation/start');
+                const p = res.data.profile || res.data;
+                setProfile(p);
+                const currentPhase = p.current_phase || 1;
+                setPhase(currentPhase);
+                if (p.completed) setCompleted(true);
+                // Restore sub-step based on saved data
+                if (currentPhase === 1) {
+                    if (p.riasec_completed && p.self_assessment_completed) setSubStep(2);
+                    else if (p.riasec_completed) setSubStep(1);
+                    else setSubStep(0);
+                }
+                // Restore selected ecoles if available
+                if (p.selected_ecoles) setSelectedEcoles(p.selected_ecoles);
+                if (p.chosen_ecole_id) setChosenEcole(String(p.chosen_ecole_id));
+                if (p.specialite_principale) setChosenSpecialite(p.specialite_principale);
+                if (p.specialite_secours) setChosenSpecialiteSecours(p.specialite_secours);
+            } catch (e) {
+                setInitError('Impossible de demarrer le module d\'orientation. Veuillez vous connecter.');
+            }
+            setLoading(false);
+        };
+        init();
+    }, []);
+
+    const goToPhase = useCallback((p) => {
+        setPhase(p);
+        setSubStep(0);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, []);
+
+    const nextPhase = useCallback(() => {
+        const next = Math.min(phase + 1, 4);
+        goToPhase(next);
+    }, [phase, goToPhase]);
+
+    const prevPhase = useCallback(() => {
+        const prev = Math.max(phase - 1, 1);
+        goToPhase(prev);
+    }, [phase, goToPhase]);
+
+    if (loading && !profile) {
+        return (
+            <div style={styles.page}>
+                <div style={styles.hero}>
+                    <h1 style={styles.heroTitle}>Orientation Scolaire & Professionnelle</h1>
+                </div>
+                <div style={{ ...styles.container, marginTop: 40 }}>
+                    <LoadingSpinner text="Initialisation du module" />
+                </div>
+            </div>
+        );
+    }
+
+    if (initError) {
+        return (
+            <div style={styles.page}>
+                <div style={styles.hero}>
+                    <h1 style={styles.heroTitle}>Orientation Scolaire & Professionnelle</h1>
+                </div>
+                <div style={{ ...styles.container, marginTop: 40 }}>
+                    <div style={{ ...styles.card, textAlign: 'center' }}>
+                        <p style={{ color: RED, fontWeight: 600, fontSize: 15 }}>{initError}</p>
+                        <button
+                            style={{ ...styles.btn, marginTop: 16 }}
+                            onClick={() => window.location.href = '/login'}
+                        >
+                            Se connecter
+                        </button>
+                    </div>
                 </div>
             </div>
         );
     }
 
     return (
-        <div style={{ background: '#F8FAFB', minHeight: '100vh' }}>
-            <style>{`
-                @keyframes spin { to { transform: rotate(360deg); } }
-                @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
-                .orient-card:hover { transform: translateY(-3px) !important; box-shadow: 0 8px 28px rgba(91,188,180,0.18) !important; border-color: ${TEAL} !important; }
-                .orient-option:hover { background: ${TEAL}10 !important; border-color: ${TEAL} !important; }
-                @media(max-width:768px) {
-                    .orient-grid { grid-template-columns: 1fr !important; }
-                    .orient-hero-title { font-size: 24px !important; }
-                }
-            `}</style>
-
+        <div style={styles.page}>
             {/* Hero */}
-            <section style={{ background: `linear-gradient(135deg, ${NAVY} 0%, #263d6b 50%, ${TEAL} 100%)`, padding: '44px 0 36px', position: 'relative', overflow: 'hidden' }}>
-                <div style={{ position: 'absolute', top: -50, right: -50, width: 250, height: 250, borderRadius: '50%', background: `${TEAL}20`, pointerEvents: 'none' }}></div>
-                <div style={W}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
-                        <Link to="/" style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, textDecoration: 'none' }}>Accueil</Link>
-                        <i className="fas fa-chevron-right" style={{ fontSize: 9, color: 'rgba(255,255,255,0.35)' }}></i>
-                        <span style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13 }}>Orientation</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-                        <div style={{ width: 64, height: 64, borderRadius: 16, background: 'rgba(255,255,255,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, color: 'white', flexShrink: 0 }}>
-                            <i className="fas fa-compass"></i>
-                        </div>
-                        <div>
-                            <h1 className="orient-hero-title" style={{ fontSize: 28, fontWeight: 800, color: 'white', margin: '0 0 6px' }}>
-                                Test d'orientation
-                            </h1>
-                            <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14, margin: 0 }}>
-                                Decouvrez la filiere et la specialite qui vous correspondent le mieux
-                            </p>
-                        </div>
-                    </div>
+            <div style={styles.hero}>
+                <h1 style={styles.heroTitle}>Orientation Scolaire & Professionnelle</h1>
+                <p style={styles.heroSub}>
+                    Un parcours en 4 etapes pour trouver votre voie dans l'enseignement superieur
+                </p>
+            </div>
 
-                    {/* Progress bar */}
-                    <div style={{ marginTop: 24 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                            {['Ecole', 'Questions', 'Filiere', 'Specialisation', 'Resultat'].map((label, i) => (
-                                <span key={i} style={{
-                                    fontSize: 10, fontWeight: 700, color: i <= stepIndex ? 'white' : 'rgba(255,255,255,0.35)',
-                                    textTransform: 'uppercase', letterSpacing: 0.8,
-                                }}>{label}</span>
-                            ))}
-                        </div>
-                        <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.15)' }}>
-                            <div style={{ height: '100%', borderRadius: 3, background: TEAL, width: `${progress}%`, transition: 'width 0.5s ease' }}></div>
-                        </div>
-                    </div>
-                </div>
-            </section>
+            {/* Stepper */}
+            <PhaseNavigation phase={phase} onPhaseClick={goToPhase} />
 
-            {/* Content */}
-            <section style={{ padding: '36px 0 60px' }}>
-                <div style={W}>
+            {/* Phase content */}
+            <div style={styles.container}>
+                {phase === 1 && (
+                    <Phase1Content
+                        subStep={subStep}
+                        setSubStep={setSubStep}
+                        profile={profile}
+                        setProfile={setProfile}
+                        riasecQuestions={riasecQuestions}
+                        setRiasecQuestions={setRiasecQuestions}
+                        riasecAnswers={riasecAnswers}
+                        setRiasecAnswers={setRiasecAnswers}
+                        selfAssessment={selfAssessment}
+                        setSelfAssessment={setSelfAssessment}
+                        synthesis={synthesis}
+                        setSynthesis={setSynthesis}
+                        loading={loading}
+                        setLoading={setLoading}
+                        onNext={nextPhase}
+                    />
+                )}
 
-                    {loading && (
-                        <div style={{ textAlign: 'center', padding: '60px 0' }}>
-                            <div style={{ width: 44, height: 44, border: '3px solid #e5e7eb', borderTopColor: TEAL, borderRadius: '50%', margin: '0 auto 14px', animation: 'spin 0.8s linear infinite' }}></div>
-                            <p style={{ color: '#9ca3af', fontSize: 14 }}>
-                                {step === 'ecole' ? 'Chargement...' : (
-                                    <>
-                                        <i className="fas fa-robot" style={{ marginRight: 8, color: TEAL }}></i>
-                                        L'IA prepare vos questions d'orientation...
-                                    </>
-                                )}
-                            </p>
-                        </div>
-                    )}
+                {phase === 2 && (
+                    <Phase2Content
+                        profile={profile}
+                        setProfile={setProfile}
+                        ecoles={ecoles}
+                        setEcoles={setEcoles}
+                        selectedEcoles={selectedEcoles}
+                        setSelectedEcoles={setSelectedEcoles}
+                        comparisonCriteria={comparisonCriteria}
+                        setComparisonCriteria={setComparisonCriteria}
+                        loading={loading}
+                        setLoading={setLoading}
+                        onNext={nextPhase}
+                        onPrev={prevPhase}
+                    />
+                )}
 
-                    {/* STEP 1: Choose Ecole */}
-                    {!loading && step === 'ecole' && (
-                        <div style={{ animation: 'fadeIn 0.4s ease' }}>
-                            <h2 style={{ fontSize: 20, fontWeight: 800, color: NAVY, marginBottom: 8 }}>
-                                <i className="fas fa-building" style={{ color: TEAL, marginRight: 10 }}></i>
-                                Choisissez votre ecole
-                            </h2>
-                            <p style={{ color: '#9ca3af', fontSize: 14, marginBottom: 28 }}>
-                                Selectionnez l'ecole dans laquelle vous souhaitez vous inscrire
-                            </p>
+                {phase === 3 && (
+                    <Phase3Content
+                        profile={profile}
+                        setProfile={setProfile}
+                        selectedEcoles={selectedEcoles}
+                        marketAnalysis={marketAnalysis}
+                        setMarketAnalysis={setMarketAnalysis}
+                        chosenEcole={chosenEcole}
+                        setChosenEcole={setChosenEcole}
+                        chosenSpecialite={chosenSpecialite}
+                        setChosenSpecialite={setChosenSpecialite}
+                        chosenSpecialiteSecours={chosenSpecialiteSecours}
+                        setChosenSpecialiteSecours={setChosenSpecialiteSecours}
+                        loading={loading}
+                        setLoading={setLoading}
+                        onNext={nextPhase}
+                        onPrev={prevPhase}
+                    />
+                )}
 
-                            {ecoles.length === 0 ? (
-                                <div style={{ textAlign: 'center', padding: '60px 0', color: '#9ca3af' }}>
-                                    <i className="fas fa-school" style={{ fontSize: 48, marginBottom: 16, display: 'block', opacity: 0.3 }}></i>
-                                    <p style={{ fontSize: 16, fontWeight: 600 }}>Aucune ecole disponible</p>
-                                    <p style={{ fontSize: 13 }}>L'administrateur n'a pas encore configure les ecoles.</p>
-                                </div>
-                            ) : (
-                                <div className="orient-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 16 }}>
-                                    {ecoles.map(ecole => (
-                                        <div
-                                            key={ecole.id}
-                                            className="orient-card"
-                                            onClick={() => selectEcole(ecole)}
-                                            style={{
-                                                background: 'white', borderRadius: 16, padding: '24px 22px',
-                                                border: '1px solid #f0f0f0', cursor: 'pointer',
-                                                transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: 16,
-                                            }}
-                                        >
-                                            <div style={{
-                                                width: 56, height: 56, borderRadius: 14, flexShrink: 0,
-                                                background: ecole.logo ? `url(/storage/${ecole.logo}) center/cover` : `linear-gradient(135deg, ${TEAL}, ${NAVY})`,
-                                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                color: 'white', fontSize: 22, fontWeight: 800,
-                                            }}>
-                                                {!ecole.logo && ecole.name?.charAt(0)}
-                                            </div>
-                                            <div style={{ flex: 1 }}>
-                                                <h3 style={{ fontSize: 15, fontWeight: 700, color: NAVY, margin: '0 0 4px' }}>{ecole.name}</h3>
-                                                <p style={{ fontSize: 12, color: '#9ca3af', margin: '0 0 4px' }}>
-                                                    {ecole.ville && <span>{ecole.ville} &bull; </span>}
-                                                    {ecole.filieres_count || 0} filieres
-                                                </p>
-                                                {ecole.description && <p style={{ fontSize: 11, color: '#6b7280', margin: 0, lineHeight: 1.4 }}>{ecole.description}</p>}
-                                            </div>
-                                            <i className="fas fa-chevron-right" style={{ marginLeft: 'auto', color: '#d1d5db', fontSize: 14 }}></i>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    {/* STEP 2: Filiere Quiz */}
-                    {!loading && step === 'filiere_quiz' && questions.length > 0 && (
-                        <div style={{ animation: 'fadeIn 0.4s ease' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24 }}>
-                                <button onClick={() => setStep('ecole')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', fontSize: 14 }}>
-                                    <i className="fas fa-arrow-left"></i>
-                                </button>
-                                <h2 style={{ fontSize: 18, fontWeight: 700, color: NAVY, margin: 0 }}>
-                                    Orientation vers une filiere - {selectedEcole?.name}
-                                </h2>
-                            </div>
-
-                            {/* Question counter */}
-                            <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 16, fontWeight: 600 }}>
-                                Question {currentQ + 1} sur {questions.length}
-                            </div>
-
-                            {/* Question card */}
-                            <div style={{ background: 'white', borderRadius: 20, padding: '32px 28px', border: '1px solid #f0f0f0', boxShadow: '0 4px 20px rgba(0,0,0,0.04)', marginBottom: 24 }}>
-                                <h3 style={{ fontSize: 17, fontWeight: 700, color: NAVY, marginBottom: 24, lineHeight: 1.5 }}>
-                                    {questions[currentQ]?.question}
-                                </h3>
-
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                    {(questions[currentQ]?.options || []).map((opt, oi) => (
-                                        <button
-                                            key={oi}
-                                            className="orient-option"
-                                            onClick={() => answerQuestion(currentQ, oi)}
-                                            style={{
-                                                background: answers[currentQ] === oi ? `${TEAL}15` : 'white',
-                                                border: answers[currentQ] === oi ? `2px solid ${TEAL}` : '1.5px solid #e5e7eb',
-                                                borderRadius: 12, padding: '14px 18px', textAlign: 'left',
-                                                cursor: 'pointer', fontSize: 14, color: answers[currentQ] === oi ? TEAL : '#374151',
-                                                fontWeight: answers[currentQ] === oi ? 600 : 400,
-                                                transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: 12,
-                                            }}
-                                        >
-                                            <div style={{
-                                                width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
-                                                background: answers[currentQ] === oi ? TEAL : '#f3f4f6',
-                                                color: answers[currentQ] === oi ? 'white' : '#9ca3af',
-                                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                fontSize: 12, fontWeight: 700,
-                                            }}>
-                                                {String.fromCharCode(65 + oi)}
-                                            </div>
-                                            {opt}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Navigation */}
-                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                <button
-                                    onClick={() => setCurrentQ(Math.max(0, currentQ - 1))}
-                                    disabled={currentQ === 0}
-                                    style={{
-                                        background: 'white', border: '1px solid #e5e7eb', borderRadius: 10,
-                                        padding: '10px 20px', cursor: currentQ === 0 ? 'not-allowed' : 'pointer',
-                                        color: currentQ === 0 ? '#d1d5db' : NAVY, fontSize: 13, fontWeight: 600,
-                                    }}
-                                >
-                                    <i className="fas fa-arrow-left" style={{ marginRight: 6 }}></i> Precedent
-                                </button>
-
-                                {currentQ === questions.length - 1 ? (
-                                    <button
-                                        onClick={finishFiliereQuiz}
-                                        disabled={answers[currentQ] === undefined}
-                                        style={{
-                                            background: answers[currentQ] === undefined ? '#d1d5db' : TEAL,
-                                            color: 'white', border: 'none', borderRadius: 10,
-                                            padding: '10px 24px', cursor: answers[currentQ] === undefined ? 'not-allowed' : 'pointer',
-                                            fontSize: 13, fontWeight: 600,
-                                        }}
-                                    >
-                                        Voir les resultats <i className="fas fa-arrow-right" style={{ marginLeft: 6 }}></i>
-                                    </button>
-                                ) : (
-                                    <button
-                                        onClick={() => setCurrentQ(currentQ + 1)}
-                                        style={{
-                                            background: TEAL, color: 'white', border: 'none', borderRadius: 10,
-                                            padding: '10px 20px', cursor: 'pointer', fontSize: 13, fontWeight: 600,
-                                        }}
-                                    >
-                                        Suivant <i className="fas fa-arrow-right" style={{ marginLeft: 6 }}></i>
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* STEP 3: Filiere Result */}
-                    {!loading && step === 'filiere_result' && (
-                        <div style={{ animation: 'fadeIn 0.4s ease' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24 }}>
-                                <button onClick={() => setStep(questions.length > 0 ? 'filiere_quiz' : 'ecole')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', fontSize: 14 }}>
-                                    <i className="fas fa-arrow-left"></i>
-                                </button>
-                                <h2 style={{ fontSize: 18, fontWeight: 700, color: NAVY, margin: 0 }}>
-                                    {Object.keys(scores).length > 0 ? 'Votre filiere recommandee' : 'Choisissez votre filiere'}
-                                </h2>
-                            </div>
-
-                            {/* Top result highlight */}
-                            {topFiliere && Object.keys(scores).length > 0 && (
-                                <div style={{
-                                    background: `linear-gradient(135deg, ${TEAL}10, ${TEAL}05)`,
-                                    border: `2px solid ${TEAL}40`, borderRadius: 20, padding: '28px 24px',
-                                    marginBottom: 28, display: 'flex', alignItems: 'center', gap: 20,
-                                }}>
-                                    <div style={{ width: 56, height: 56, borderRadius: 16, background: TEAL, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: 24, flexShrink: 0 }}>
-                                        <i className="fas fa-star"></i>
-                                    </div>
-                                    <div style={{ flex: 1 }}>
-                                        <div style={{ fontSize: 11, fontWeight: 700, color: TEAL, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>Recommandee pour vous</div>
-                                        <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, margin: '0 0 4px' }}>{topFiliere.name}</h3>
-                                        {topFiliere.description && <p style={{ fontSize: 13, color: '#6b7280', margin: 0 }}>{topFiliere.description}</p>}
-                                    </div>
-                                    <button onClick={() => selectFiliere(topFiliere)} style={{
-                                        background: TEAL, color: 'white', border: 'none', borderRadius: 10,
-                                        padding: '10px 20px', cursor: 'pointer', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
-                                    }}>
-                                        Continuer <i className="fas fa-arrow-right" style={{ marginLeft: 6 }}></i>
-                                    </button>
-                                </div>
-                            )}
-
-                            {/* All filieres with scores */}
-                            <h3 style={{ fontSize: 14, fontWeight: 700, color: '#9ca3af', marginBottom: 14, textTransform: 'uppercase', letterSpacing: 1 }}>
-                                {Object.keys(scores).length > 0 ? 'Toutes les filieres' : `Filieres de ${selectedEcole?.name}`}
-                            </h3>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                {filieres
-                                    .map(f => ({ ...f, score: scores[f.name] || 0 }))
-                                    .sort((a, b) => b.score - a.score)
-                                    .map((f, i) => {
-                                        const maxScore = Math.max(...Object.values(scores).filter(v => v > 0), 1);
-                                        const pct = Object.keys(scores).length > 0 ? Math.round((f.score / maxScore) * 100) : 0;
-                                        return (
-                                            <div
-                                                key={f.id}
-                                                className="orient-card"
-                                                onClick={() => selectFiliere(f)}
-                                                style={{
-                                                    background: 'white', borderRadius: 14, padding: '18px 20px',
-                                                    border: topFiliere?.id === f.id ? `1.5px solid ${TEAL}` : '1px solid #f0f0f0',
-                                                    cursor: 'pointer', transition: 'all 0.2s',
-                                                    display: 'flex', alignItems: 'center', gap: 16,
-                                                }}
-                                            >
-                                                <div style={{
-                                                    width: 36, height: 36, borderRadius: 10, flexShrink: 0,
-                                                    background: i === 0 && pct > 0 ? `${TEAL}15` : '#f3f4f6',
-                                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                    color: i === 0 && pct > 0 ? TEAL : '#9ca3af', fontSize: 14,
-                                                }}>
-                                                    <i className={f.icon || 'fas fa-graduation-cap'}></i>
-                                                </div>
-                                                <div style={{ flex: 1 }}>
-                                                    <h4 style={{ fontSize: 14, fontWeight: 700, color: NAVY, margin: '0 0 4px' }}>{f.name}</h4>
-                                                    {pct > 0 && (
-                                                        <div style={{ height: 4, borderRadius: 2, background: '#f3f4f6', marginTop: 6 }}>
-                                                            <div style={{ height: '100%', borderRadius: 2, background: TEAL, width: `${pct}%`, transition: 'width 0.5s' }}></div>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                                {pct > 0 && <span style={{ fontSize: 13, fontWeight: 700, color: TEAL }}>{pct}%</span>}
-                                                <i className="fas fa-chevron-right" style={{ color: '#d1d5db', fontSize: 12 }}></i>
-                                            </div>
-                                        );
-                                    })}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* STEP 4: Specialite Quiz */}
-                    {!loading && step === 'specialite_quiz' && specQuestions.length > 0 && (
-                        <div style={{ animation: 'fadeIn 0.4s ease' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24 }}>
-                                <button onClick={() => setStep('filiere_result')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', fontSize: 14 }}>
-                                    <i className="fas fa-arrow-left"></i>
-                                </button>
-                                <h2 style={{ fontSize: 18, fontWeight: 700, color: NAVY, margin: 0 }}>
-                                    Specialisation en {topFiliere?.name}
-                                </h2>
-                            </div>
-
-                            <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 16, fontWeight: 600 }}>
-                                Question {currentQ + 1} sur {specQuestions.length}
-                            </div>
-
-                            <div style={{ background: 'white', borderRadius: 20, padding: '32px 28px', border: '1px solid #f0f0f0', boxShadow: '0 4px 20px rgba(0,0,0,0.04)', marginBottom: 24 }}>
-                                <h3 style={{ fontSize: 17, fontWeight: 700, color: NAVY, marginBottom: 24, lineHeight: 1.5 }}>
-                                    {specQuestions[currentQ]?.question}
-                                </h3>
-
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                    {(specQuestions[currentQ]?.options || []).map((opt, oi) => (
-                                        <button
-                                            key={oi}
-                                            className="orient-option"
-                                            onClick={() => answerSpecQuestion(currentQ, oi)}
-                                            style={{
-                                                background: specAnswers[currentQ] === oi ? `${TEAL}15` : 'white',
-                                                border: specAnswers[currentQ] === oi ? `2px solid ${TEAL}` : '1.5px solid #e5e7eb',
-                                                borderRadius: 12, padding: '14px 18px', textAlign: 'left',
-                                                cursor: 'pointer', fontSize: 14, color: specAnswers[currentQ] === oi ? TEAL : '#374151',
-                                                fontWeight: specAnswers[currentQ] === oi ? 600 : 400,
-                                                transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: 12,
-                                            }}
-                                        >
-                                            <div style={{
-                                                width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
-                                                background: specAnswers[currentQ] === oi ? TEAL : '#f3f4f6',
-                                                color: specAnswers[currentQ] === oi ? 'white' : '#9ca3af',
-                                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                fontSize: 12, fontWeight: 700,
-                                            }}>
-                                                {String.fromCharCode(65 + oi)}
-                                            </div>
-                                            {opt}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                <button
-                                    onClick={() => setCurrentQ(Math.max(0, currentQ - 1))}
-                                    disabled={currentQ === 0}
-                                    style={{
-                                        background: 'white', border: '1px solid #e5e7eb', borderRadius: 10,
-                                        padding: '10px 20px', cursor: currentQ === 0 ? 'not-allowed' : 'pointer',
-                                        color: currentQ === 0 ? '#d1d5db' : NAVY, fontSize: 13, fontWeight: 600,
-                                    }}
-                                >
-                                    <i className="fas fa-arrow-left" style={{ marginRight: 6 }}></i> Precedent
-                                </button>
-
-                                {currentQ === specQuestions.length - 1 ? (
-                                    <button
-                                        onClick={finishSpecialiteQuiz}
-                                        disabled={specAnswers[currentQ] === undefined}
-                                        style={{
-                                            background: specAnswers[currentQ] === undefined ? '#d1d5db' : TEAL,
-                                            color: 'white', border: 'none', borderRadius: 10,
-                                            padding: '10px 24px', cursor: specAnswers[currentQ] === undefined ? 'not-allowed' : 'pointer',
-                                            fontSize: 13, fontWeight: 600,
-                                        }}
-                                    >
-                                        Voir les resultats <i className="fas fa-arrow-right" style={{ marginLeft: 6 }}></i>
-                                    </button>
-                                ) : (
-                                    <button
-                                        onClick={() => setCurrentQ(currentQ + 1)}
-                                        style={{
-                                            background: TEAL, color: 'white', border: 'none', borderRadius: 10,
-                                            padding: '10px 20px', cursor: 'pointer', fontSize: 13, fontWeight: 600,
-                                        }}
-                                    >
-                                        Suivant <i className="fas fa-arrow-right" style={{ marginLeft: 6 }}></i>
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* STEP 5: Specialite Result */}
-                    {!loading && step === 'specialite_result' && (
-                        <div style={{ animation: 'fadeIn 0.4s ease' }}>
-                            <div style={{ textAlign: 'center', marginBottom: 32 }}>
-                                <div style={{ width: 72, height: 72, borderRadius: '50%', background: `${TEAL}15`, margin: '0 auto 16px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                    <i className="fas fa-trophy" style={{ fontSize: 32, color: TEAL }}></i>
-                                </div>
-                                <h2 style={{ fontSize: 22, fontWeight: 800, color: NAVY, marginBottom: 6 }}>
-                                    {topSpecialite ? 'Votre specialite recommandee' : 'Specialites disponibles'}
-                                </h2>
-                                <p style={{ color: '#9ca3af', fontSize: 14 }}>
-                                    {selectedEcole?.name} &bull; {topFiliere?.name}
-                                </p>
-                            </div>
-
-                            {/* Top specialite card */}
-                            {topSpecialite && Object.keys(specScores).length > 0 && (
-                                <div style={{
-                                    background: `linear-gradient(135deg, ${NAVY}, #2d4270)`,
-                                    borderRadius: 20, padding: '32px 28px', marginBottom: 28, color: 'white',
-                                }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
-                                        <div style={{ width: 48, height: 48, borderRadius: 14, background: 'rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>
-                                            <i className="fas fa-star" style={{ color: '#F5A623' }}></i>
-                                        </div>
-                                        <div>
-                                            <div style={{ fontSize: 11, fontWeight: 700, color: TEAL, textTransform: 'uppercase', letterSpacing: 1 }}>Meilleur choix pour vous</div>
-                                            <h3 style={{ fontSize: 20, fontWeight: 800, margin: '4px 0 0' }}>{topSpecialite.name}</h3>
-                                        </div>
-                                    </div>
-                                    {topSpecialite.description && <p style={{ fontSize: 14, lineHeight: 1.7, color: 'rgba(255,255,255,0.75)', margin: '0 0 16px' }}>{topSpecialite.description}</p>}
-
-                                    {topSpecialite.diplome && (
-                                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-                                            <span style={{ fontSize: 11, fontWeight: 600, padding: '4px 12px', borderRadius: 20, background: 'rgba(255,255,255,0.15)', color: 'white' }}>
-                                                <i className="fas fa-graduation-cap" style={{ marginRight: 4 }}></i>{topSpecialite.diplome}
-                                            </span>
-                                            {topSpecialite.duree && (
-                                                <span style={{ fontSize: 11, fontWeight: 600, padding: '4px 12px', borderRadius: 20, background: 'rgba(255,255,255,0.15)', color: 'white' }}>
-                                                    <i className="fas fa-clock" style={{ marginRight: 4 }}></i>{topSpecialite.duree}
-                                                </span>
-                                            )}
-                                        </div>
-                                    )}
-
-                                    {topSpecialite.avantages && (
-                                        <div style={{ marginTop: 16 }}>
-                                            <div style={{ fontSize: 12, fontWeight: 700, color: TEAL, marginBottom: 8 }}>Avantages</div>
-                                            <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', lineHeight: 1.6, margin: 0 }}>{topSpecialite.avantages}</p>
-                                        </div>
-                                    )}
-
-                                    {topSpecialite.debouches && (
-                                        <div style={{ marginTop: 16 }}>
-                                            <div style={{ fontSize: 12, fontWeight: 700, color: '#F5A623', marginBottom: 8 }}>Debouches</div>
-                                            <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', lineHeight: 1.6, margin: 0 }}>{topSpecialite.debouches}</p>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-
-                            {/* All specialites */}
-                            <h3 style={{ fontSize: 14, fontWeight: 700, color: '#9ca3af', marginBottom: 14, textTransform: 'uppercase', letterSpacing: 1 }}>
-                                Toutes les specialites
-                            </h3>
-                            <div className="orient-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14, marginBottom: 32 }}>
-                                {specialites
-                                    .map(s => ({ ...s, score: specScores[s.name] || 0 }))
-                                    .sort((a, b) => b.score - a.score)
-                                    .map(s => (
-                                        <div key={s.id} style={{
-                                            background: 'white', borderRadius: 14, padding: '18px 18px',
-                                            border: topSpecialite?.id === s.id ? `1.5px solid ${TEAL}` : '1px solid #f0f0f0',
-                                        }}>
-                                            <h4 style={{ fontSize: 14, fontWeight: 700, color: NAVY, margin: '0 0 6px' }}>{s.name}</h4>
-                                            {s.description && <p style={{ fontSize: 12, color: '#9ca3af', lineHeight: 1.5, margin: '0 0 8px' }}>{s.description}</p>}
-                                            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                                                {s.diplome && <span style={{ fontSize: 10, fontWeight: 600, padding: '3px 8px', borderRadius: 6, background: `${TEAL}12`, color: TEAL }}>{s.diplome}</span>}
-                                                {s.duree && <span style={{ fontSize: 10, fontWeight: 600, padding: '3px 8px', borderRadius: 6, background: '#f3f4f6', color: '#6b7280' }}>{s.duree}</span>}
-                                                {s.score > 0 && <span style={{ fontSize: 10, fontWeight: 700, padding: '3px 8px', borderRadius: 6, background: '#F5A623', color: 'white' }}>{s.score} pts</span>}
-                                            </div>
-                                        </div>
-                                    ))}
-                            </div>
-
-                            {/* Actions */}
-                            <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-                                <button onClick={restart} style={{
-                                    background: 'white', border: `1.5px solid ${TEAL}`, color: TEAL,
-                                    borderRadius: 10, padding: '12px 24px', cursor: 'pointer', fontSize: 14, fontWeight: 600,
-                                }}>
-                                    <i className="fas fa-redo" style={{ marginRight: 8 }}></i>Recommencer
-                                </button>
-                                <Link to="/formations" style={{
-                                    background: TEAL, color: 'white', border: 'none',
-                                    borderRadius: 10, padding: '12px 24px', textDecoration: 'none', fontSize: 14, fontWeight: 600,
-                                    display: 'flex', alignItems: 'center', gap: 8,
-                                }}>
-                                    <i className="fas fa-book"></i> Voir les formations
-                                </Link>
-                            </div>
-                        </div>
-                    )}
-
-                </div>
-            </section>
+                {phase === 4 && (
+                    <Phase4Content
+                        profile={profile}
+                        setProfile={setProfile}
+                        motivationLetter={motivationLetter}
+                        setMotivationLetter={setMotivationLetter}
+                        interviewQuestions={interviewQuestions}
+                        setInterviewQuestions={setInterviewQuestions}
+                        interviewAnswers={interviewAnswers}
+                        setInterviewAnswers={setInterviewAnswers}
+                        interviewFeedback={interviewFeedback}
+                        setInterviewFeedback={setInterviewFeedback}
+                        checkedDocs={checkedDocs}
+                        setCheckedDocs={setCheckedDocs}
+                        completed={completed}
+                        setCompleted={setCompleted}
+                        subStep={subStep}
+                        setSubStep={setSubStep}
+                        loading={loading}
+                        setLoading={setLoading}
+                        onPrev={prevPhase}
+                    />
+                )}
+            </div>
         </div>
     );
 }
