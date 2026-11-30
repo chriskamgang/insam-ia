@@ -10,8 +10,18 @@ if (token) {
     api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 }
 
+// Points (26/11/2026) : apres une action qui peut rapporter des points (quiz, simulation,
+// fiche, cours), on previent ActivityTracker qui verifie le nouveau total.
+const POINT_ACTIONS = /(quiz|simulation|revision|fiche|course-progress|chapter|structured)/i;
+
 api.interceptors.response.use(
-    r => r,
+    r => {
+        const m = (r.config?.method || 'get').toLowerCase();
+        if (m !== 'get' && POINT_ACTIONS.test(r.config?.url || '') && !/activity\/ping/.test(r.config?.url || '')) {
+            window.dispatchEvent(new Event('insam:action'));
+        }
+        return r;
+    },
     err => {
         if (err.response?.status === 401) {
             localStorage.removeItem('token');

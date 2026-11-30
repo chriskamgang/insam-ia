@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLang } from '../context/LangContext';
+import { useAuth } from '../context/AuthContext';
 import api from '../api';
 import toast from 'react-hot-toast';
 
@@ -7,14 +8,31 @@ const TEAL = '#5BBCB4';
 const NAVY = '#1B2A4A';
 const W = { maxWidth: 1200, margin: '0 auto', padding: '0 24px' };
 
+const examCSS = `
+@media(max-width:768px){
+  .exam-taker-content { flex-direction:column !important; }
+  .exam-taker-panel { width:100% !important; max-height:50vh; border-left:none !important; border-top:2px solid ${TEAL}30 !important; }
+  .exam-taker-pdf { min-height:40vh; }
+  .exam-filter-bar { gap:8px !important; }
+  .exam-filter-bar > * { flex:1 1 120px !important; min-width:120px !important; }
+  .exam-header-wrap { flex-direction:column; align-items:flex-start !important; gap:12px !important; }
+  .exam-stats { gap:12px !important; }
+}
+@media(max-width:480px){
+  .exam-grid { grid-template-columns:1fr !important; }
+  .exam-filter-bar > * { flex:1 1 100% !important; }
+}
+`;
+
 const NIVEAUX = ['Licence 1', 'Licence 2', 'Licence 3', 'Master 1', 'Master 2', 'BTS', 'DUT'];
 const ANNEES = Array.from({ length: 12 }, (_, i) => String(2024 - i));
 
 // ── Upload Modal ────────────────────────────────────────────────────────────
 function UploadModal({ categories, specialites, onClose, onSuccess }) {
     const { t } = useLang();
+    const { user } = useAuth();
     const [form, setForm] = useState({
-        title: '', matiere: '', filiere: '', niveau: '', annee: '',
+        title: '', matiere: '', filiere: user?.filiere || '', niveau: user?.niveau || '', annee: '',
         category_id: '', file: null,
     });
     const [submitting, setSubmitting] = useState(false);
@@ -25,10 +43,10 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
     const validate = () => {
         const e = {};
         if (!form.title.trim()) e.title = 'Titre requis';
-        if (!form.matiere.trim()) e.matiere = 'Matiere requise';
-        if (!form.filiere.trim()) e.filiere = 'Specialite requise';
+        if (!form.matiere.trim()) e.matiere = 'Matière requise';
+        if (!form.filiere.trim()) e.filiere = 'Spécialité requise';
         if (!form.niveau) e.niveau = 'Niveau requis';
-        if (!form.annee) e.annee = 'Annee requise';
+        if (!form.annee) e.annee = 'Année requise';
         if (!form.file) e.file = 'Fichier requis';
         return e;
     };
@@ -44,7 +62,7 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
             await api.post('/api/exams/upload', fd, {
                 headers: { 'Content-Type': 'multipart/form-data' },
             });
-            toast.success('Sujet soumis avec succes ! Il sera visible apres validation.');
+            toast.success('Sujet soumis avec succès ! Il sera visible après validation.');
             onSuccess();
             onClose();
         } catch (err) {
@@ -103,7 +121,7 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
                         <input
                             value={form.title}
                             onChange={e => set('title', e.target.value)}
-                            placeholder="Ex: Examen final Reseaux 2024"
+                            placeholder="Ex: Examen final Réseaux 2024"
                             style={inputStyle('title')}
                             onFocus={e => e.target.style.borderColor = TEAL}
                             onBlur={e => e.target.style.borderColor = errors.title ? '#ef4444' : '#e5e7eb'}
@@ -314,6 +332,10 @@ function ExamTaker({ exam, onClose }) {
 
     const handleSubmit = async () => {
         if (!answers.trim()) return;
+        if (answers.trim().length < 10) {
+            toast.error('Vos réponses doivent contenir au moins 10 caractères.');
+            return;
+        }
         setSubmitting(true);
         try {
             const res = await api.post('/api/exams/correct', {
@@ -324,7 +346,8 @@ function ExamTaker({ exam, onClose }) {
             setCorrection(res.data?.correction || res.data);
             setStarted(false);
         } catch (err) {
-            toast.error('Erreur lors de la correction. Reessayez.');
+            const msg = err.response?.data?.message || err.response?.data?.error || 'Erreur lors de la correction. Réessayez.';
+            toast.error(msg);
         } finally {
             setSubmitting(false);
         }
@@ -395,9 +418,9 @@ function ExamTaker({ exam, onClose }) {
             </div>
 
             {/* Content */}
-            <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+            <div className="exam-taker-content" style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
                 {/* Left: PDF */}
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                <div className="exam-taker-pdf" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                     {showCorrection && correctionUrl ? (
                         <iframe src={correctionUrl} style={{ flex: 1, border: 'none', background: 'white' }} title="Correction" />
                     ) : showCorrection && aiCorrectionText ? (
@@ -415,7 +438,7 @@ function ExamTaker({ exam, onClose }) {
                         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'white' }}>
                             <div style={{ textAlign: 'center', color: '#6b7280' }}>
                                 <i className="fas fa-circle-notch fa-spin" style={{ fontSize: 32, color: TEAL, marginBottom: 12 }}></i>
-                                <p>Generation de la correction en cours...</p>
+                                <p>Génération de la correction en cours...</p>
                             </div>
                         </div>
                     ) : (
@@ -424,7 +447,7 @@ function ExamTaker({ exam, onClose }) {
                 </div>
 
                 {/* Right: Answer panel */}
-                <div style={{
+                <div className="exam-taker-panel" style={{
                     width: 420, flexShrink: 0, background: '#f8fafb',
                     display: 'flex', flexDirection: 'column', borderLeft: `2px solid ${TEAL}30`,
                 }}>
@@ -434,10 +457,10 @@ function ExamTaker({ exam, onClose }) {
                             <div style={{ padding: '16px 18px 12px', borderBottom: '1px solid #e5e7eb' }}>
                                 <h4 style={{ fontSize: 14, fontWeight: 700, color: NAVY, margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: 8 }}>
                                     <i className="fas fa-edit" style={{ color: TEAL }}></i>
-                                    Vos reponses
+                                    Vos réponses
                                 </h4>
                                 <p style={{ fontSize: 11, color: '#9ca3af', margin: 0 }}>
-                                    Lisez l'epreuve a gauche et redigez vos reponses ci-dessous
+                                    Lisez l'épreuve à gauche et rédigez vos réponses ci-dessous
                                 </p>
                             </div>
 
@@ -451,10 +474,10 @@ function ExamTaker({ exam, onClose }) {
                                         }}>
                                             <i className="fas fa-play" style={{ fontSize: 28, color: TEAL, marginLeft: 4 }}></i>
                                         </div>
-                                        <h4 style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 8 }}>Pret a composer ?</h4>
+                                        <h4 style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 8 }}>Prêt à composer ?</h4>
                                         <p style={{ fontSize: 12, color: '#9ca3af', marginBottom: 20, lineHeight: 1.6 }}>
-                                            Le chronometre demarrera quand vous commencerez.<br />
-                                            Redigez vos reponses puis soumettez pour correction IA.
+                                            Le chronomètre démarrera quand vous commencerez.<br />
+                                            Rédigez vos réponses puis soumettez pour correction IA.
                                         </p>
                                         <button
                                             onClick={() => setStarted(true)}
@@ -489,7 +512,7 @@ function ExamTaker({ exam, onClose }) {
                                         background: 'white',
                                     }}>
                                         <span style={{ fontSize: 11, color: '#9ca3af' }}>
-                                            {answers.length} caracteres
+                                            {answers.length} caractères
                                         </span>
                                         <button
                                             onClick={handleSubmit}
@@ -523,7 +546,7 @@ function ExamTaker({ exam, onClose }) {
                                 }}>
                                     <i className="fas fa-check-double" style={{ fontSize: 26, color: TEAL }}></i>
                                 </div>
-                                <h4 style={{ fontSize: 16, fontWeight: 800, color: NAVY, marginBottom: 4 }}>Correction terminee</h4>
+                                <h4 style={{ fontSize: 16, fontWeight: 800, color: NAVY, marginBottom: 4 }}>Correction terminée</h4>
                                 <p style={{ fontSize: 12, color: '#9ca3af' }}>
                                     Temps: {formatTime(timer)}
                                 </p>
@@ -766,6 +789,7 @@ export default function Exams() {
 
     return (
         <div style={{ background: '#F8FAFB', minHeight: 'calc(100vh - 64px)' }}>
+            <style>{examCSS}</style>
 
             {/* ── Page Header ── */}
             <div style={{ background: `linear-gradient(165deg, #e6faf8 0%, #f0fdfa 40%, white 100%)`, padding: '42px 0 36px', borderBottom: '1px solid #f0f0f0' }}>
@@ -777,10 +801,10 @@ export default function Exams() {
                                 INSAM-IA
                             </span>
                             <h1 style={{ fontSize: 30, fontWeight: 800, color: NAVY, margin: '8px 0 10px', lineHeight: 1.2 }}>
-                                Bibliotheque de sujets d'examens
+                                Bibliothèque de sujets d'examens
                             </h1>
                             <p style={{ color: '#6b7280', fontSize: 14, lineHeight: 1.6, maxWidth: 560, margin: 0 }}>
-                                Acces aux sujets d'examens classes par specialite, matiere et niveau. Consultez ou partagez vos propres sujets.
+                                Accès aux sujets d'examens classés par spécialité, matière et niveau. Consultez ou partagez vos propres sujets.
                             </p>
                         </div>
                         <button
@@ -825,7 +849,7 @@ export default function Exams() {
 
             {/* ── Filter Bar ── */}
             <div style={{ background: 'white', borderBottom: '1px solid #f0f0f0', padding: '16px 0', position: 'sticky', top: 64, zIndex: 40, boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
-                <div style={{ ...W, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                <div className="exam-filter-bar" style={{ ...W, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
                     {/* Search */}
                     <div style={{ position: 'relative', flex: '1 1 220px' }}>
                         <i className="fas fa-search" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#9ca3af', fontSize: 13 }}></i>
@@ -895,7 +919,7 @@ export default function Exams() {
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
                         <p style={{ fontSize: 13, color: '#6b7280', margin: 0 }}>
                             {exams.length === 0
-                                ? 'Aucun sujet trouve'
+                                ? 'Aucun sujet trouvé'
                                 : `${exams.length} sujet${exams.length > 1 ? 's' : ''} trouve${exams.length > 1 ? 's' : ''}`
                             }
                             {hasActiveFilters && <span style={{ color: TEAL, fontWeight: 600 }}> · filtres actifs</span>}

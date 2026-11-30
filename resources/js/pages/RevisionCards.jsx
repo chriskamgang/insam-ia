@@ -10,46 +10,100 @@ const W     = { maxWidth: 1200, margin: '0 auto', padding: '0 24px' };
 // ── Simple markdown → HTML converter ─────────────────────────────────────────
 function markdownToHtml(md) {
     if (!md) return '';
-    let html = md
-        // Escape existing HTML to avoid XSS
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        // Headings (order matters: ## before #)
-        .replace(/^### (.+)$/gm, '<h3 style="font-size:15px;font-weight:700;color:#1B2A4A;margin:18px 0 8px;">$1</h3>')
-        .replace(/^## (.+)$/gm,  '<h2 style="font-size:17px;font-weight:800;color:#1B2A4A;margin:22px 0 10px;padding-bottom:6px;border-bottom:2px solid #e5e7eb;">$1</h2>')
-        .replace(/^# (.+)$/gm,   '<h1 style="font-size:20px;font-weight:800;color:#1B2A4A;margin:24px 0 12px;">$1</h1>')
-        // Bold & italic
+
+    // 1. Extract fenced code blocks to protect from transforms
+    const codeBlocks = [];
+    let html = md.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+        const i = codeBlocks.length;
+        const esc = code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').trimEnd();
+        codeBlocks.push(`<pre style="background:#1e293b;color:#e2e8f0;padding:16px 20px;border-radius:10px;overflow-x:auto;font-size:13px;line-height:1.6;font-family:monospace;margin:12px 0;border:1px solid #334155;"><code>${esc}</code></pre>`);
+        return `%%CODE_${i}%%`;
+    });
+
+    // 2. Extract inline code
+    html = html.replace(/`([^`]+)`/g, (_, code) => {
+        const i = codeBlocks.length;
+        const esc = code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        codeBlocks.push(`<code style="background:#f1f5f9;color:#e11d48;padding:2px 7px;border-radius:5px;font-size:0.9em;font-family:monospace;border:1px solid #e2e8f0;">${esc}</code>`);
+        return `%%CODE_${i}%%`;
+    });
+
+    // 3. Escape HTML (after code extraction)
+    html = html.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    // 4. Tables: detect blocks of | ... | lines
+    html = html.replace(/((?:^\|[^\n]+\|$\n?){2,})/gm, (tableBlock) => {
+        const rows = tableBlock.trim().split('\n').filter(r => r.trim());
+        if (rows.length < 2) return tableBlock;
+        const isSep = /^\|[\s\-:]+\|$/.test(rows[1].trim());
+        let t = '<div style="overflow-x:auto;margin:14px 0;border-radius:8px;border:1px solid #e5e7eb;"><table style="width:100%;border-collapse:collapse;font-size:13px;">';
+        rows.forEach((row, idx) => {
+            if (isSep && idx === 1) return;
+            const cells = row.split('|').filter((_, i, a) => i > 0 && i < a.length - 1);
+            const isH = isSep && idx === 0;
+            const tag = isH ? 'th' : 'td';
+            const s = isH
+                ? 'padding:10px 14px;background:#1B2A4A;color:white;font-weight:700;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;'
+                : `padding:9px 14px;border-bottom:1px solid #e5e7eb;background:${idx % 2 === 0 ? '#f8fafc' : 'white'};`;
+            t += '<tr>';
+            cells.forEach(c => { t += `<${tag} style="${s}">${c.trim()}</${tag}>`; });
+            t += '</tr>';
+        });
+        t += '</table></div>';
+        return t;
+    });
+
+    // 5. Headings (#### before ### before ## before #)
+    html = html
+        .replace(/^#### (.+)$/gm, '<h4 style="font-size:14px;font-weight:700;color:#1B2A4A;margin:16px 0 8px;padding-left:12px;border-left:3px solid #5BBCB4;">$1</h4>')
+        .replace(/^### (.+)$/gm,  '<h3 style="font-size:15px;font-weight:700;color:#1B2A4A;margin:18px 0 8px;">$1</h3>')
+        .replace(/^## (.+)$/gm,   '<h2 style="font-size:17px;font-weight:800;color:#1B2A4A;margin:22px 0 10px;padding-bottom:6px;border-bottom:2px solid #e5e7eb;">$1</h2>')
+        .replace(/^# (.+)$/gm,    '<h1 style="font-size:20px;font-weight:800;color:#1B2A4A;margin:24px 0 12px;">$1</h1>');
+
+    // 6. Bold & italic
+    html = html
         .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
         .replace(/\*\*(.+?)\*\*/g,     '<strong style="color:#1B2A4A;">$1</strong>')
-        .replace(/\*(.+?)\*/g,         '<em style="color:#374151;">$1</em>')
-        // Unordered lists – lines starting with "- " or "* "
-        .replace(/^[\-\*] (.+)$/gm, '<li style="margin:5px 0;padding-left:4px;">$1</li>')
-        // Ordered lists
-        .replace(/^\d+\. (.+)$/gm, '<li style="margin:5px 0;padding-left:4px;list-style-type:decimal;">$1</li>')
-        // Wrap consecutive <li> groups in <ul>/<ol> — simple approach: wrap all li runs
-        .replace(/(<li[^>]*>[\s\S]*?<\/li>\n?)+/g, (match) => {
-            const isOrdered = match.includes('list-style-type:decimal');
-            const tag = isOrdered ? 'ol' : 'ul';
-            return `<${tag} style="margin:10px 0 10px 20px;padding:0;">${match}</${tag}>`;
-        })
-        // Horizontal rule
-        .replace(/^---+$/gm, '<hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0;">')
-        // Newlines → <br> (skip inside block elements)
+        .replace(/\*(.+?)\*/g,         '<em style="color:#374151;">$1</em>');
+
+    // 7. Links [text](url)
+    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" style="color:#5BBCB4;font-weight:600;text-decoration:none;border-bottom:1px dashed #5BBCB4;">$1</a>');
+
+    // 8. Unordered lists
+    html = html.replace(/^[\-\*] (.+)$/gm, '<li style="margin:5px 0;padding-left:4px;">$1</li>');
+    // 9. Ordered lists
+    html = html.replace(/^\d+\. (.+)$/gm, '<li style="margin:5px 0;padding-left:4px;list-style-type:decimal;">$1</li>');
+    // 10. Wrap consecutive <li> in <ul>/<ol>
+    html = html.replace(/(<li[^>]*>[\s\S]*?<\/li>\n?)+/g, (match) => {
+        const isOrdered = match.includes('list-style-type:decimal');
+        const tag = isOrdered ? 'ol' : 'ul';
+        return `<${tag} style="margin:10px 0 10px 20px;padding:0;">${match}</${tag}>`;
+    });
+
+    // 11. Horizontal rule
+    html = html.replace(/^---+$/gm, '<hr style="border:none;border-top:2px solid #e5e7eb;margin:20px 0;">');
+
+    // 12. Newlines
+    html = html
         .replace(/\n{2,}/g, '</p><p style="margin:0 0 10px;line-height:1.7;color:#374151;">')
         .replace(/\n/g, '<br>');
 
-    // Wrap in paragraph
     html = `<p style="margin:0 0 10px;line-height:1.7;color:#374151;">${html}</p>`;
+
+    // 13. Restore code blocks
+    codeBlocks.forEach((block, i) => {
+        html = html.replace(`%%CODE_${i}%%`, block);
+    });
+
     return html;
 }
 
 // ── Status badge ─────────────────────────────────────────────────────────────
 function StatusBadge({ status }) {
     const map = {
-        completed: { label: 'Complet\u00e9e', bg: '#d1fae5', color: '#065f46', border: '#6ee7b7' },
+        completed: { label: 'Completée', bg: '#d1fae5', color: '#065f46', border: '#6ee7b7' },
         pending:   { label: 'En cours',      bg: '#fef3c7', color: '#92400e', border: '#fcd34d' },
-        failed:    { label: '\u00c9chou\u00e9e',  bg: '#fee2e2', color: '#991b1b', border: '#fca5a5' },
+        failed:    { label: 'Échouée',  bg: '#fee2e2', color: '#991b1b', border: '#fca5a5' },
     };
     const s = map[status] || map.pending;
     return (
@@ -113,7 +167,7 @@ function RevisionCardItem({ card, onView, onDelete, deleting }) {
 
                 {/* Title */}
                 <h3 style={{ fontSize: 15, fontWeight: 700, color: NAVY, lineHeight: 1.4, margin: 0 }}>
-                    {card.title || 'Fiche de r\u00e9vision'}
+                    {card.title || 'Fiche de révision'}
                 </h3>
 
                 {/* Summary (truncated) */}
@@ -236,7 +290,7 @@ function DetailView({ card, onBack, onDelete, deleting }) {
                                 fontSize: 26, fontWeight: 800, color: 'white',
                                 margin: '0 0 16px', lineHeight: 1.3,
                             }}>
-                                {card.title || 'Fiche de r\u00e9vision'}
+                                {card.title || 'Fiche de révision'}
                             </h1>
 
                             {/* Meta */}
@@ -286,7 +340,7 @@ function DetailView({ card, onBack, onDelete, deleting }) {
                         </div>
                         <div>
                             <div style={{ fontSize: 11, fontWeight: 700, color: TEAL, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 }}>
-                                R\u00e9sum\u00e9
+                                Résumé
                             </div>
                             <p style={{ fontSize: 14, color: '#1e4040', lineHeight: 1.65, margin: 0 }}>
                                 {card.summary}
@@ -305,7 +359,7 @@ function DetailView({ card, onBack, onDelete, deleting }) {
                     }}>
                         <h2 style={{ fontSize: 15, fontWeight: 800, color: NAVY, margin: '0 0 14px', display: 'flex', alignItems: 'center', gap: 8 }}>
                             <i className="fas fa-list-check" style={{ color: TEAL }}></i>
-                            Points cl\u00e9s
+                            Points clés
                         </h2>
                         <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
                             {card.key_points.map((point, i) => (
@@ -412,6 +466,12 @@ export default function RevisionCards() {
 
     // Generate form
     const [selectedCategory, setSelectedCategory] = useState('');
+    const [selectedNiveau, setSelectedNiveau]     = useState('');
+    const [matiere, setMatiere]                   = useState('');
+    const [ues, setUes]                           = useState([]);
+    const [uesLoading, setUesLoading]             = useState(false);
+
+    const NIVEAUX = ['BTS1', 'BTS2', 'Licence 1', 'Licence 2', 'Licence 3', 'Master 1', 'Master 2'];
 
     // ── Fetch cards ──────────────────────────────────────────────────────────
     const fetchCards = () => {
@@ -419,7 +479,7 @@ export default function RevisionCards() {
         setError('');
         api.get('/api/revision-cards')
             .then(r => setCards(r.data?.data || r.data || []))
-            .catch(() => setError('Impossible de charger les fiches. Veuillez r\u00e9essayer.'))
+            .catch(() => setError('Impossible de charger les fiches. Veuillez réessayer.'))
             .finally(() => setLoading(false));
     };
 
@@ -430,24 +490,45 @@ export default function RevisionCards() {
             .catch(() => {});
     }, []);
 
+    useEffect(() => {
+        if (!selectedCategory) { setUes([]); return; }
+        setUesLoading(true);
+        setMatiere('');
+        const params = {};
+        if (selectedNiveau) {
+            const match = selectedNiveau.match(/(\d+)/);
+            if (match) params.annee = match[1];
+        }
+        api.get(`/api/public/categories/${selectedCategory}/ues`, { params })
+            .then(r => setUes(r.data?.ues || []))
+            .catch(() => setUes([]))
+            .finally(() => setUesLoading(false));
+    }, [selectedCategory, selectedNiveau]);
+
     // ── Generate ─────────────────────────────────────────────────────────────
     const handleGenerate = async () => {
-        if (!selectedCategory) {
-            setGenError('Veuillez s\u00e9lectionner une cat\u00e9gorie.');
+        if (!selectedCategory || !selectedNiveau || !matiere.trim()) {
+            setGenError('Veuillez remplir tous les champs : spécialité, niveau et matière.');
             return;
         }
         setGenError('');
         setGenSuccess('');
         setGenerating(true);
         try {
-            const res = await api.post('/api/revision-cards/generate', { category_id: selectedCategory });
+            const res = await api.post('/api/revision-cards/generate', {
+                category_id: selectedCategory,
+                niveau: selectedNiveau,
+                matiere: matiere.trim(),
+            });
             const newCard = res.data?.data || res.data;
             setCards(prev => [newCard, ...prev]);
-            setGenSuccess('Fiche g\u00e9n\u00e9r\u00e9e avec succ\u00e8s !');
+            setGenSuccess('Fiche générée avec succès !');
             setSelectedCategory('');
+            setSelectedNiveau('');
+            setMatiere('');
             setTimeout(() => setGenSuccess(''), 4000);
         } catch (err) {
-            const msg = err.response?.data?.message || "Une erreur s'est produite lors de la g\u00e9n\u00e9ration.";
+            const msg = err.response?.data?.message || "Une erreur s'est produite lors de la génération.";
             setGenError(msg);
         } finally {
             setGenerating(false);
@@ -456,14 +537,14 @@ export default function RevisionCards() {
 
     // ── Delete ────────────────────────────────────────────────────────────────
     const handleDelete = async (id) => {
-        if (!window.confirm('Supprimer cette fiche de r\u00e9vision ?')) return;
+        if (!window.confirm('Supprimer cette fiche de révision ?')) return;
         setDeletingId(id);
         try {
             await api.delete(`/api/revision-cards/${id}`);
             setCards(prev => prev.filter(c => c.id !== id));
             if (selectedCard?.id === id) setSelectedCard(null);
         } catch {
-            alert('Impossible de supprimer cette fiche. Veuillez r\u00e9essayer.');
+            alert('Impossible de supprimer cette fiche. Veuillez réessayer.');
         } finally {
             setDeletingId(null);
         }
@@ -506,12 +587,12 @@ export default function RevisionCards() {
                             </span>
                         </div>
                         <h1 style={{ fontSize: 32, fontWeight: 800, color: 'white', margin: '0 0 12px', lineHeight: 1.2 }}>
-                            Fiches de R\u00e9vision{' '}
+                            Fiches de Révision{' '}
                             <span style={{ color: TEAL }}>IA</span>
                             {' '}<i className="fas fa-sparkles" style={{ fontSize: 22, color: TEAL, verticalAlign: 'middle' }}></i>
                         </h1>
                         <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 15, maxWidth: 520, margin: 0, lineHeight: 1.6 }}>
-                            G\u00e9n\u00e9rez des fiches de r\u00e9vision intelligentes \u00e0 partir de vos formations
+                            Générez des fiches de révision intelligentes à partir de vos formations
                         </p>
                     </div>
 
@@ -523,7 +604,7 @@ export default function RevisionCards() {
                             borderRadius: 16, padding: '16px 28px', textAlign: 'center',
                         }}>
                             <div style={{ fontSize: 34, fontWeight: 800, color: 'white', lineHeight: 1 }}>{cards.length}</div>
-                            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.60)', marginTop: 4 }}>fiche{cards.length !== 1 ? 's' : ''} cr\u00e9\u00e9e{cards.length !== 1 ? 's' : ''}</div>
+                            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.60)', marginTop: 4 }}>fiche{cards.length !== 1 ? 's' : ''} créée{cards.length !== 1 ? 's' : ''}</div>
                         </div>
                     )}
                 </div>
@@ -547,15 +628,15 @@ export default function RevisionCards() {
                             <i className="fas fa-wand-magic-sparkles"></i>
                         </div>
                         <h2 style={{ fontSize: 16, fontWeight: 800, color: NAVY, margin: 0 }}>
-                            G\u00e9n\u00e9rer une nouvelle fiche
+                            Générer une nouvelle fiche
                         </h2>
                     </div>
 
                     <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-                        {/* Category select */}
-                        <div style={{ flex: '1 1 240px' }}>
+                        {/* Spécialité select */}
+                        <div style={{ flex: '1 1 200px' }}>
                             <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>
-                                S\u00e9lectionner une formation
+                                Spécialité
                             </label>
                             <div style={{ position: 'relative' }}>
                                 <i className="fas fa-graduation-cap" style={{
@@ -578,9 +659,86 @@ export default function RevisionCards() {
                                     onFocus={e => { e.target.style.borderColor = TEAL; e.target.style.boxShadow = `0 0 0 3px ${TEAL}20`; }}
                                     onBlur={e => { e.target.style.borderColor = selectedCategory ? TEAL : '#e5e7eb'; e.target.style.boxShadow = 'none'; }}
                                 >
-                                    <option value="">-- Choisir une cat\u00e9gorie --</option>
+                                    <option value="">-- Spécialité --</option>
                                     {categories.map(c => (
                                         <option key={c.id} value={c.id}>{c.name}</option>
+                                    ))}
+                                </select>
+                                <i className="fas fa-chevron-down" style={{
+                                    position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+                                    fontSize: 10, color: '#9ca3af', pointerEvents: 'none',
+                                }}></i>
+                            </div>
+                        </div>
+
+                        {/* Niveau select */}
+                        <div style={{ flex: '1 1 160px' }}>
+                            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>
+                                Niveau
+                            </label>
+                            <div style={{ position: 'relative' }}>
+                                <i className="fas fa-layer-group" style={{
+                                    position: 'absolute', left: 12, top: '50%',
+                                    transform: 'translateY(-50%)', color: '#9ca3af', fontSize: 13, pointerEvents: 'none',
+                                }}></i>
+                                <select
+                                    value={selectedNiveau}
+                                    onChange={e => { setSelectedNiveau(e.target.value); setGenError(''); }}
+                                    disabled={generating}
+                                    style={{
+                                        width: '100%', paddingLeft: 36, paddingRight: 32, paddingTop: 10, paddingBottom: 10,
+                                        border: `1.5px solid ${genError && !selectedNiveau ? '#ef4444' : selectedNiveau ? TEAL : '#e5e7eb'}`,
+                                        borderRadius: 10, fontSize: 14, color: selectedNiveau ? NAVY : '#9ca3af',
+                                        background: selectedNiveau ? '#f0fdf9' : 'white',
+                                        outline: 'none', appearance: 'none', fontFamily: 'inherit',
+                                        fontWeight: selectedNiveau ? 600 : 400, cursor: generating ? 'not-allowed' : 'pointer',
+                                        transition: 'border-color .15s', boxSizing: 'border-box',
+                                    }}
+                                    onFocus={e => { e.target.style.borderColor = TEAL; e.target.style.boxShadow = `0 0 0 3px ${TEAL}20`; }}
+                                    onBlur={e => { e.target.style.borderColor = selectedNiveau ? TEAL : '#e5e7eb'; e.target.style.boxShadow = 'none'; }}
+                                >
+                                    <option value="">-- Niveau --</option>
+                                    {NIVEAUX.map(n => (
+                                        <option key={n} value={n}>{n}</option>
+                                    ))}
+                                </select>
+                                <i className="fas fa-chevron-down" style={{
+                                    position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+                                    fontSize: 10, color: '#9ca3af', pointerEvents: 'none',
+                                }}></i>
+                            </div>
+                        </div>
+
+                        {/* Matière / UE select */}
+                        <div style={{ flex: '1 1 200px' }}>
+                            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>
+                                Matière (UE)
+                            </label>
+                            <div style={{ position: 'relative' }}>
+                                <i className={uesLoading ? "fas fa-spinner fa-spin" : "fas fa-book"} style={{
+                                    position: 'absolute', left: 12, top: '50%',
+                                    transform: 'translateY(-50%)', color: '#9ca3af', fontSize: 13, pointerEvents: 'none',
+                                }}></i>
+                                <select
+                                    value={matiere}
+                                    onChange={e => { setMatiere(e.target.value); setGenError(''); }}
+                                    disabled={generating || !selectedCategory}
+                                    style={{
+                                        width: '100%', paddingLeft: 36, paddingRight: 30, paddingTop: 10, paddingBottom: 10,
+                                        border: `1.5px solid ${genError && !matiere.trim() ? '#ef4444' : matiere.trim() ? TEAL : '#e5e7eb'}`,
+                                        borderRadius: 10, fontSize: 14, color: matiere ? NAVY : '#9ca3af',
+                                        background: matiere.trim() ? '#f0fdf9' : 'white',
+                                        outline: 'none', fontFamily: 'inherit', appearance: 'none',
+                                        fontWeight: matiere.trim() ? 600 : 400,
+                                        transition: 'border-color .15s', boxSizing: 'border-box',
+                                        cursor: !selectedCategory ? 'not-allowed' : 'pointer',
+                                    }}
+                                    onFocus={e => { e.target.style.borderColor = TEAL; e.target.style.boxShadow = `0 0 0 3px ${TEAL}20`; }}
+                                    onBlur={e => { e.target.style.borderColor = matiere.trim() ? TEAL : '#e5e7eb'; e.target.style.boxShadow = 'none'; }}
+                                >
+                                    <option value="">{!selectedCategory ? '-- Choisir une spécialité d\'abord --' : uesLoading ? 'Chargement...' : `-- Choisir une UE (${ues.length}) --`}</option>
+                                    {ues.map(ue => (
+                                        <option key={ue.id} value={ue.nom.trim()}>{ue.code ? `${ue.code.trim()} - ` : ''}{ue.nom.trim()}</option>
                                     ))}
                                 </select>
                                 <i className="fas fa-chevron-down" style={{
@@ -611,8 +769,8 @@ export default function RevisionCards() {
                             onMouseLeave={e => { if (!generating) e.currentTarget.style.boxShadow = '0 4px 14px rgba(91,188,180,0.35)'; }}
                         >
                             {generating
-                                ? <><i className="fas fa-circle-notch fa-spin"></i>G\u00e9n\u00e9ration en cours...</>
-                                : <><i className="fas fa-sparkles"></i>G\u00e9n\u00e9rer une fiche</>
+                                ? <><i className="fas fa-circle-notch fa-spin"></i>Génération en cours...</>
+                                : <><i className="fas fa-sparkles"></i>Générer une fiche</>
                             }
                         </button>
                     </div>
@@ -626,7 +784,7 @@ export default function RevisionCards() {
                             fontSize: 13, color: '#92400e',
                         }}>
                             <i className="fas fa-hourglass-half fa-spin"></i>
-                            L'IA analyse le contenu de votre formation et g\u00e9n\u00e8re votre fiche... Cela peut prendre 10 \u00e0 20 secondes.
+                            L'IA analyse le contenu de votre formation et génère votre fiche... Cela peut prendre 10 à 20 secondes.
                         </div>
                     )}
 
@@ -676,7 +834,7 @@ export default function RevisionCards() {
                                 cursor: 'pointer', fontFamily: 'inherit',
                             }}
                         >
-                            R\u00e9essayer
+                            Réessayer
                         </button>
                     </div>
                 )}
@@ -685,7 +843,7 @@ export default function RevisionCards() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
                     <h2 style={{ fontSize: 18, fontWeight: 800, color: NAVY, margin: 0 }}>
                         <i className="fas fa-layer-group" style={{ color: TEAL, marginRight: 10, fontSize: 16 }}></i>
-                        Mes fiches de r\u00e9vision
+                        Mes fiches de révision
                         {!loading && cards.length > 0 && (
                             <span style={{
                                 marginLeft: 10, fontSize: 13, fontWeight: 700,
@@ -748,11 +906,11 @@ export default function RevisionCards() {
                             <i className="fas fa-brain"></i>
                         </div>
                         <h3 style={{ fontSize: 20, fontWeight: 700, color: NAVY, marginBottom: 8 }}>
-                            Aucune fiche de r\u00e9vision
+                            Aucune fiche de révision
                         </h3>
                         <p style={{ color: '#9ca3af', fontSize: 14, marginBottom: 28, lineHeight: 1.6 }}>
-                            Vous n'avez pas encore g\u00e9n\u00e9r\u00e9 de fiche de r\u00e9vision.<br />
-                            S\u00e9lectionnez une formation et laissez l'IA cr\u00e9er votre premi\u00e8re fiche !
+                            Vous n'avez pas encore généré de fiche de révision.<br />
+                            Sélectionnez une formation et laissez l'IA créer votre première fiche !
                         </p>
                         <button
                             onClick={() => document.querySelector('select')?.focus()}
@@ -766,7 +924,7 @@ export default function RevisionCards() {
                             }}
                         >
                             <i className="fas fa-wand-magic-sparkles"></i>
-                            G\u00e9n\u00e9rez votre premi\u00e8re fiche
+                            Générez votre première fiche
                         </button>
                     </div>
                 )}

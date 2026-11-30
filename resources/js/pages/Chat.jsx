@@ -3,48 +3,108 @@ import { useLang } from '../context/LangContext';
 import { useAuth } from '../context/AuthContext';
 import api from '../api';
 import toast from 'react-hot-toast';
+import { C, GRADIENT, PageShell, PageTop, Card } from '../components/v2/ui';
+import Markdown from '../components/v2/Markdown';
 
-const TEAL = '#5BBCB4';
-const NAVY = '#1B2A4A';
-const W = { maxWidth: 1200, margin: '0 auto', padding: '0 24px' };
+// Assistant IA (maquettes du 26/11/2026) : robot dans une bulle menthe, suggestions,
+// conversation (bulles menthe / cartes blanches) et barre de saisie arrondie.
+
+// Couleurs des outils (résumé / UE + quiz) alignées sur la charte verte.
+const TEAL = C.green700;
+const NAVY = C.text;
+const ROBOT = '/images/home-robot.jpg';
+const LONG = 600; // au-delà, la réponse est repliée avec "Voir plus"
+
+const EMPTY_SUGGESTIONS = ['Résume ce cours', 'Explique ce concept', 'Génère un quiz sur ce sujet'];
+const FOLLOW_UPS = ['Donne-moi un résumé', 'Génère un quiz sur ce sujet', 'Explique plus simplement'];
 
 const chatCSS = `
-.chat-title-bar { display:flex; align-items:center; justify-content:space-between; height:60px; }
-.chat-title-text { font-size:17px; }
-.chat-bubble-max { max-width:68%; }
-.chat-suggestions { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
-@media(max-width:768px){
-  .chat-title-text { font-size:14px; }
-  .chat-bubble-max { max-width:85%; }
-  .chat-suggestions button { font-size:11px!important; padding:6px 12px!important; }
-}
-@media(max-width:480px){
-  .chat-bubble-max { max-width:90%; }
-  .chat-title-bar { height:auto; padding:10px 0; flex-wrap:wrap; gap:8px; }
-  .chat-tool-label { display:none; }
+@keyframes typing-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: .4; } 30% { transform: translateY(-5px); opacity: 1; } }
+@keyframes fadeSlideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.ch { display: flex; flex-direction: column; min-height: calc(100vh - 90px); max-width: 860px; margin: 0 auto; }
+.ch-more-btn { width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 4px 12px rgba(20,60,50,.10); cursor: pointer; color: ${C.text}; font-size: 16px; }
+.ch-menu { position: absolute; right: 0; top: 48px; z-index: 40; width: 270px; background: #fff; border-radius: 18px; padding: 10px; box-shadow: 0 18px 40px rgba(20,60,50,.16); text-align: left; }
+.ch-menu label { display: block; font-size: 11px; font-weight: 700; color: ${C.muted}; text-transform: uppercase; letter-spacing: .5px; margin: 4px 6px 6px; }
+.ch-menu select { width: 100%; height: 40px; border-radius: 12px; border: 1px solid ${C.line}; padding: 0 10px; font: inherit; font-size: 13px; color: ${C.text}; background: ${C.mint50}; margin-bottom: 8px; outline: none; }
+.ch-menu button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px; border: 0; background: none; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; color: ${C.text}; cursor: pointer; text-align: left; }
+.ch-menu button:hover, .ch-menu button.on { background: ${C.mint}; }
+.ch-menu button i { width: 20px; color: ${C.green700}; }
+.ch-body { flex: 1; padding: 4px 0 12px; }
+.ch-hero { text-align: center; padding: 10px 6px 0; }
+.ch-blob { position: relative; width: 240px; height: 210px; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; }
+.ch-blob::before { content: ''; position: absolute; inset: 0; border-radius: 46% 54% 52% 48% / 55% 48% 52% 45%; background: radial-gradient(circle at 40% 40%, #D3F0E3 0%, ${C.mint} 60%, #F1FAF6 100%); }
+.ch-blob img { position: relative; width: 168px; height: 188px; object-fit: contain; mix-blend-mode: multiply; }
+.ch-blob .sp { position: absolute; color: ${C.green500}; font-size: 14px; }
+.ch-hero h2 { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 800; color: ${C.text}; }
+.ch-hero p { margin: 10px auto 22px; max-width: 320px; font-size: 14px; line-height: 1.55; color: ${C.muted}; }
+.ch-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 420px; margin: 0 auto; }
+.ch-pill { height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid ${C.line}; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: ${C.text};
+    cursor: pointer; box-shadow: 0 4px 12px rgba(20,60,50,.06); transition: all .15s; white-space: nowrap; }
+.ch-pill:hover { border-color: ${C.green500}; color: ${C.green700}; background: ${C.mint50}; }
+.ch-pill:disabled { opacity: .5; cursor: not-allowed; }
+.ch-intro { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 22px; margin-bottom: 18px;
+    background: linear-gradient(120deg, ${C.mint} 0%, #F3FBF7 100%); border: 1px solid ${C.mintBorder}; }
+.ch-intro p { margin: 0; font-size: 14px; line-height: 1.5; color: ${C.body}; }
+.ch-ava { display: inline-block; border-radius: 50%; flex-shrink: 0; background: ${C.mint}; border: 2px solid #fff; box-shadow: 0 4px 12px rgba(12,107,79,.15); overflow: hidden; }
+.ch-ava img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; transform: scale(1.35); transform-origin: 50% 30%; mix-blend-mode: multiply; display: block; }
+.ch-row { display: flex; gap: 10px; margin-bottom: 16px; animation: fadeSlideIn .25s ease; }
+.ch-row.me { justify-content: flex-end; }
+.ch-user { max-width: 78%; background: ${C.mint}; color: ${C.text}; border-radius: 20px 20px 6px 20px; padding: 12px 16px; font-size: 14px; line-height: 1.6;
+    white-space: pre-wrap; word-break: break-word; border: 1px solid ${C.mintBorder}; }
+.ch-bot { flex: 1; min-width: 0; max-width: 86%; background: #fff; border-radius: 20px 20px 20px 6px; padding: 14px 16px 10px; border: 1px solid ${C.line}; box-shadow: 0 8px 22px rgba(20,60,50,.07); }
+.ch-text { font-size: 14px; line-height: 1.65; color: ${C.body}; white-space: pre-wrap; word-break: break-word; }
+.ch-text.clamp { max-height: 210px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 65%, transparent); mask-image: linear-gradient(#000 65%, transparent); }
+.ch-seemore { display: flex; align-items: center; gap: 6px; margin: 6px auto 0; border: 0; background: none; color: ${C.green700}; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 4px 8px; }
+.ch-actions { display: flex; align-items: center; gap: 4px; border-top: 1px solid ${C.line}; margin-top: 10px; padding-top: 8px; }
+.ch-actions button { width: 34px; height: 34px; border-radius: 10px; border: 0; background: none; color: ${C.muted}; cursor: pointer; font-size: 15px; }
+.ch-actions button:hover { background: ${C.mint}; color: ${C.green700}; }
+.ch-actions time { margin-left: auto; font-size: 11px; color: #9AA7A3; }
+.ch-time { font-size: 11px; color: #9AA7A3; margin-top: 4px; text-align: right; }
+.ch-file { margin-top: 8px; padding: 6px 10px; background: rgba(255,255,255,.7); border-radius: 10px; font-size: 12px; display: flex; align-items: center; gap: 6px; color: ${C.green700}; }
+.ch-follow { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 6px 46px; }
+.ch-follow .ch-pill { height: 36px; font-size: 12.5px; }
+.ch-dock { position: sticky; bottom: 14px; z-index: 30; padding-top: 6px; }
+.ch-ue { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 8px 8px; padding: 5px 6px 5px 12px; border-radius: 999px; background: ${C.mint}; color: ${C.green700}; font-size: 12px; font-weight: 700; }
+.ch-ue button { border: 0; background: #fff; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; color: ${C.green700}; font-size: 11px; }
+.ch-input { background: #fff; border-radius: 28px; padding: 7px 7px 7px 10px; border: 1px solid ${C.line}; box-shadow: 0 10px 28px rgba(20,60,50,.12); }
+.ch-input-row { display: flex; align-items: flex-end; gap: 6px; }
+.ch-clip { width: 40px; height: 40px; border: 0; background: none; cursor: pointer; font-size: 18px; border-radius: 50%; flex-shrink: 0; transform: rotate(-45deg); }
+.ch-clip:hover { background: ${C.mint50}; }
+.ch-input textarea { flex: 1; border: 0; outline: none; resize: none; font: inherit; font-size: 14px; line-height: 1.5; color: ${C.text}; background: transparent; max-height: 140px; overflow-y: auto; padding: 10px 0; }
+.ch-input textarea::placeholder { color: #9AA7A3; }
+.ch-send { width: 46px; height: 46px; border-radius: 50%; border: 0; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 17px; transition: all .15s; }
+.ch-hint { margin-top: 8px; font-size: 11px; color: #9AA7A3; text-align: center; }
+.ch-filebar { display: flex; align-items: center; gap: 8px; background: ${C.mint50}; border-radius: 14px; padding: 7px 12px; margin: 2px 4px 8px; border: 1px solid ${C.mintBorder}; }
+.ch-panel { padding: 18px; margin-bottom: 18px; }
+@media (max-width: 760px) {
+    .ch { min-height: calc(100vh - 190px); }
+    .ch-dock { bottom: 96px; }
+    .ch-hint { display: none; }
+    .ch-follow { margin-left: 0; }
+    .ch-user { max-width: 85%; }
+    .ch-bot { max-width: none; }
 }
 `;
 
+function BotAvatar({ size = 36 }) {
+    return (
+        <span className="ch-ava" style={{ width: size, height: size }}>
+            <img src={ROBOT} alt="" />
+        </span>
+    );
+}
+
 function TypingIndicator() {
     return (
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, marginBottom: 18 }}>
+        <div className="ch-row">
+            <BotAvatar />
             <div style={{
-                width: 34, height: 34, borderRadius: '50%',
-                background: `linear-gradient(135deg, ${TEAL}, ${NAVY})`,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: 'white', fontSize: 15, flexShrink: 0,
-            }}>
-                <i className="fas fa-robot"></i>
-            </div>
-            <div style={{
-                background: '#f1f5f9', borderRadius: '18px 18px 18px 4px',
-                padding: '12px 18px', display: 'flex', gap: 5, alignItems: 'center',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
+                background: '#fff', borderRadius: '20px 20px 20px 6px', border: `1px solid ${C.line}`,
+                padding: '14px 18px', display: 'flex', gap: 5, alignItems: 'center',
             }}>
                 {[0, 1, 2].map(i => (
                     <span key={i} style={{
-                        width: 7, height: 7, borderRadius: '50%', background: TEAL,
-                        display: 'inline-block',
+                        width: 7, height: 7, borderRadius: '50%', background: C.green500, display: 'inline-block',
                         animation: `typing-bounce 1.2s ease-in-out ${i * 0.2}s infinite`,
                     }} />
                 ))}
@@ -53,60 +113,65 @@ function TypingIndicator() {
     );
 }
 
-function MessageBubble({ msg }) {
-    const isUser = msg.role === 'user';
-    return (
-        <div style={{
-            display: 'flex',
-            flexDirection: isUser ? 'row-reverse' : 'row',
-            alignItems: 'flex-end',
-            gap: 10,
-            marginBottom: 18,
-        }}>
-            {/* Avatar */}
-            <div style={{
-                width: 34, height: 34, borderRadius: '50%', flexShrink: 0,
-                background: isUser
-                    ? `linear-gradient(135deg, ${TEAL}, #3da89e)`
-                    : `linear-gradient(135deg, ${TEAL}, ${NAVY})`,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: 'white', fontSize: isUser ? 14 : 15, fontWeight: 700,
-            }}>
-                <i className={isUser ? 'fas fa-user' : 'fas fa-robot'}></i>
-            </div>
+const fmtTime = (d) => (d ? new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'maintenant');
 
-            {/* Bubble */}
-            <div className="chat-bubble-max">
-                <div style={{
-                    background: isUser ? TEAL : '#f1f5f9',
-                    color: isUser ? 'white' : '#1e293b',
-                    borderRadius: isUser ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-                    padding: '12px 16px',
-                    fontSize: 14, lineHeight: 1.65,
-                    boxShadow: isUser
-                        ? '0 2px 8px rgba(91,188,180,0.30)'
-                        : '0 1px 3px rgba(0,0,0,0.06)',
-                    whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-                }}>
-                    {msg.content}
+function MessageBubble({ msg, onSpeak, speaking }) {
+    const isUser = msg.role === 'user';
+    const [expanded, setExpanded] = useState(false);
+    const long = !isUser && (msg.content || '').length > LONG;
+
+    if (isUser) {
+        return (
+            <div className="ch-row me">
+                <div style={{ maxWidth: '78%', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                    <div className="ch-user" style={{ maxWidth: '100%' }}>
+                        {msg.content}
+                        {msg.file_name && (
+                            <div className="ch-file"><i className="fas fa-paperclip" /><span>{msg.file_name}</span></div>
+                        )}
+                    </div>
+                    <div className="ch-time">{fmtTime(msg.created_at)}</div>
+                </div>
+            </div>
+        );
+    }
+
+    const copy = async () => {
+        try {
+            await navigator.clipboard.writeText(msg.content || '');
+            toast.success('Réponse copiée');
+        } catch { toast.error('Copie impossible'); }
+    };
+    const share = async () => {
+        if (navigator.share) {
+            try { await navigator.share({ title: 'Assistant INSAM-IA', text: msg.content || '' }); } catch { /* partage annulé */ }
+        } else {
+            copy();
+        }
+    };
+
+    return (
+        <div className="ch-row">
+            <BotAvatar />
+            <div className="ch-bot">
+                <div className={`ch-text ${long && !expanded ? 'clamp' : ''}`} style={{ whiteSpace: 'normal' }}>
+                    <Markdown text={msg.content} />
                     {msg.file_name && (
-                        <div style={{
-                            marginTop: 8, padding: '6px 10px',
-                            background: isUser ? 'rgba(255,255,255,0.2)' : 'rgba(91,188,180,0.12)',
-                            borderRadius: 8, fontSize: 12, display: 'flex', alignItems: 'center', gap: 6,
-                        }}>
-                            <i className="fas fa-paperclip"></i>
-                            <span>{msg.file_name}</span>
-                        </div>
+                        <div className="ch-file"><i className="fas fa-paperclip" /><span>{msg.file_name}</span></div>
                     )}
                 </div>
-                <div style={{
-                    fontSize: 11, color: '#9ca3af', marginTop: 4,
-                    textAlign: isUser ? 'right' : 'left', paddingLeft: isUser ? 0 : 4, paddingRight: isUser ? 4 : 0,
-                }}>
-                    {msg.created_at
-                        ? new Date(msg.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-                        : 'maintenant'}
+                {long && (
+                    <button className="ch-seemore" onClick={() => setExpanded(e => !e)}>
+                        {expanded ? 'Voir moins' : 'Voir plus'} <i className={`fas fa-chevron-${expanded ? 'up' : 'down'}`} style={{ fontSize: 11 }} />
+                    </button>
+                )}
+                <div className="ch-actions">
+                    <button onClick={copy} title="Copier" aria-label="Copier"><i className="far fa-copy" /></button>
+                    <button onClick={share} title="Partager" aria-label="Partager"><i className="fas fa-share-nodes" /></button>
+                    <button onClick={() => onSpeak(msg.content)} title={speaking ? 'Arrêter la lecture' : 'Écouter'} aria-label="Écouter">
+                        <i className={`fas fa-${speaking ? 'stop' : 'volume-high'}`} />
+                    </button>
+                    <time>{fmtTime(msg.created_at)}</time>
                 </div>
             </div>
         </div>
@@ -124,6 +189,8 @@ export default function Chat() {
     const bottomRef = useRef(null);
     const fileInputRef = useRef(null);
     const textareaRef = useRef(null);
+    const menuRef = useRef(null);
+    const [menuOpen, setMenuOpen] = useState(false);
 
     // UE selector
     const [ues, setUes] = useState([]);
@@ -143,25 +210,13 @@ export default function Chat() {
     const [completedCourses, setCompletedCourses] = useState(new Set());
     const [speaking, setSpeaking] = useState(false);
 
-    // Inject keyframe animation once
+    // Ferme le menu "⋯" au clic extérieur
     useEffect(() => {
-        const id = 'chat-keyframes';
-        if (!document.getElementById(id)) {
-            const style = document.createElement('style');
-            style.id = id;
-            style.textContent = `
-                @keyframes typing-bounce {
-                    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
-                    30% { transform: translateY(-5px); opacity: 1; }
-                }
-                @keyframes fadeSlideIn {
-                    from { opacity: 0; transform: translateY(8px); }
-                    to   { opacity: 1; transform: translateY(0); }
-                }
-            `;
-            document.head.appendChild(style);
-        }
-    }, []);
+        if (!menuOpen) return;
+        const close = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false); };
+        document.addEventListener('mousedown', close);
+        return () => document.removeEventListener('mousedown', close);
+    }, [menuOpen]);
 
     // Load formations and UEs for the tools
     useEffect(() => {
@@ -196,7 +251,7 @@ export default function Chat() {
                 filiere: user?.filiere || '',
             });
             setSummaryResult(r.data.summary);
-        } catch { toast.error('Erreur lors du resume.'); }
+        } catch { toast.error('Erreur lors du résumé.'); }
         finally { setSummaryLoading(false); }
     };
 
@@ -209,7 +264,7 @@ export default function Chat() {
                 num_questions: 10,
             });
             setQuizQuestions(r.data.questions);
-        } catch { toast.error('Erreur lors de la generation du quiz.'); }
+        } catch { toast.error('Erreur lors de la génération du quiz.'); }
         finally { setQuizLoading(false); }
     };
 
@@ -248,7 +303,8 @@ export default function Chat() {
 
     // Auto-scroll to bottom whenever messages change or typing appears
     useEffect(() => {
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+        if (messages.length === 0 && !loading) return;
+        bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }, [messages, loading]);
 
     const handleFileChange = (e) => {
@@ -267,8 +323,9 @@ export default function Chat() {
         if (fileInputRef.current) fileInputRef.current.value = '';
     };
 
-    const sendMessage = useCallback(async () => {
-        const text = input.trim();
+    // `override` : texte envoyé directement (suggestions de relance) au lieu du champ de saisie.
+    const sendMessage = useCallback(async (override) => {
+        const text = (typeof override === 'string' ? override : input).trim();
         if (!text && !file) return;
         if (loading) return;
 
@@ -281,9 +338,10 @@ export default function Chat() {
             _id: Date.now(),
         };
         setMessages(prev => [...prev, userMsg]);
-        setInput('');
+        if (typeof override !== 'string') setInput('');
         setFile(null);
         if (fileInputRef.current) fileInputRef.current.value = '';
+        if (textareaRef.current && typeof override !== 'string') textareaRef.current.style.height = 'auto';
         setLoading(true);
 
         try {
@@ -306,7 +364,7 @@ export default function Chat() {
                 || response.data?.message
                 || response.data?.content
                 || response.data?.data?.content
-                || 'Reponse recue.';
+                || 'Réponse reçue.';
 
             const aiMsg = {
                 role: 'assistant',
@@ -316,14 +374,14 @@ export default function Chat() {
             };
             setMessages(prev => [...prev, aiMsg]);
         } catch (err) {
-            const errText = err.response?.data?.message || 'Une erreur est survenue. Veuillez reessayer.';
+            const errText = err.response?.data?.message || 'Une erreur est survenue. Veuillez réessayer.';
             toast.error(errText);
             // Remove optimistic message on error
             setMessages(prev => prev.filter(m => m._id !== userMsg._id));
         } finally {
             setLoading(false);
         }
-    }, [input, file, loading]);
+    }, [input, file, loading, selectedUe]);
 
     const handleKeyDown = (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
@@ -339,93 +397,73 @@ export default function Chat() {
         ta.style.height = Math.min(ta.scrollHeight, 140) + 'px';
     };
 
+    // Suggestion de l'écran vide : pré-remplit la saisie pour que l'étudiant précise le sujet.
+    const fillSuggestion = (s) => {
+        setInput(`${s} : `);
+        requestAnimationFrame(() => {
+            const ta = textareaRef.current;
+            if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+        });
+    };
+
+    const openTool = (key) => { setToolPanel(p => (p === key ? null : key)); setMenuOpen(false); };
+
     const isEmpty = messages.length === 0 && !historyLoading;
+    const canSend = !loading && (input.trim() || file);
+    const ueLabel = (() => {
+        const ue = ues.find(u => String(u.id) === String(selectedUe));
+        return ue ? `${ue.code ? `${ue.code} - ` : ''}${ue.nom || ue.name}` : '';
+    })();
+    const lastIsBot = messages.length > 0 && messages[messages.length - 1].role !== 'user';
 
     return (
-        <div style={{ background: '#F8FAFB', minHeight: 'calc(100vh - 64px)', display: 'flex', flexDirection: 'column' }}>
+        <PageShell max={900}>
             <style>{chatCSS}</style>
-
-            {/* ── Title Bar ── */}
-            <div style={{ background: 'white', borderBottom: '1px solid #f0f0f0', padding: '0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                <div className="chat-title-bar" style={{ ...W }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <div style={{
-                            width: 40, height: 40, borderRadius: 12,
-                            background: `linear-gradient(135deg, ${TEAL}, ${NAVY})`,
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            color: 'white', fontSize: 18,
-                        }}>
-                            <i className="fas fa-robot"></i>
-                        </div>
-                        <div>
-                            <h1 className="chat-title-text" style={{ fontWeight: 800, color: NAVY, margin: 0 }}>
-                                Assistant IA INSAM
-                            </h1>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 2 }}>
-                                <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#22c55e', display: 'inline-block' }} />
-                                <span style={{ fontSize: 11, color: '#6b7280' }}>En ligne · disponible 24h/7</span>
-                            </div>
-                        </div>
-                    </div>
-                    {/* UE selector + Tool buttons */}
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                        {/* UE Selector */}
-                        <div style={{ position: 'relative' }}>
-                            <i className="fas fa-book" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: selectedUe ? TEAL : '#9ca3af', fontSize: 12, pointerEvents: 'none' }}></i>
-                            <select
-                                value={selectedUe}
-                                onChange={e => setSelectedUe(e.target.value)}
-                                style={{
-                                    paddingLeft: 30, paddingRight: 28, paddingTop: 8, paddingBottom: 8,
-                                    borderRadius: 10, fontSize: 12, fontWeight: 600,
-                                    border: selectedUe ? `2px solid ${TEAL}` : '1.5px solid #e5e7eb',
-                                    background: selectedUe ? '#e8f8f5' : 'white',
-                                    color: selectedUe ? TEAL : '#6b7280',
-                                    cursor: 'pointer', outline: 'none', appearance: 'none',
-                                    fontFamily: 'inherit', maxWidth: 220,
-                                }}
-                            >
-                                <option value="">Toutes les UE</option>
-                                {ues.map(ue => (
-                                    <option key={ue.id} value={ue.id}>{ue.code ? `${ue.code} - ` : ''}{ue.nom || ue.name}</option>
-                                ))}
-                            </select>
-                            <i className="fas fa-chevron-down" style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 9, color: '#9ca3af', pointerEvents: 'none' }}></i>
-                        </div>
-
-                        {[
-                            { key: 'summary', icon: 'fas fa-book-reader', label: 'Resume de cours' },
-                            { key: 'ue', icon: 'fas fa-graduation-cap', label: 'UE + Quiz' },
-                        ].map(tool => (
-                            <button key={tool.key} onClick={() => setToolPanel(toolPanel === tool.key ? null : tool.key)}
-                                title={tool.label}
-                                style={{
-                                    padding: '8px 14px', borderRadius: 10,
-                                    border: toolPanel === tool.key ? `2px solid ${TEAL}` : '1.5px solid #e5e7eb',
-                                    background: toolPanel === tool.key ? '#e8f8f5' : 'white',
-                                    color: toolPanel === tool.key ? TEAL : '#6b7280',
-                                    fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
-                                    display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap',
-                                }}>
-                                <i className={tool.icon}></i>
-                                <span className="chat-tool-label">{tool.label}</span>
+            <div className="ch">
+                <PageTop
+                    title="Assistant IA"
+                    right={
+                        <div ref={menuRef} style={{ position: 'relative' }}>
+                            <button className="ch-more-btn" onClick={() => setMenuOpen(o => !o)} aria-label="Options" aria-expanded={menuOpen}>
+                                <i className="fas fa-ellipsis" />
                             </button>
-                        ))}
-                    </div>
-                </div>
-            </div>
+                            {menuOpen && (
+                                <div className="ch-menu">
+                                    <label htmlFor="ch-ue">Unité d'enseignement</label>
+                                    <select id="ch-ue" value={selectedUe} onChange={e => setSelectedUe(e.target.value)}>
+                                        <option value="">Toutes les UE</option>
+                                        {ues.map(ue => (
+                                            <option key={ue.id} value={ue.id}>{ue.code ? `${ue.code} - ` : ''}{ue.nom || ue.name}</option>
+                                        ))}
+                                    </select>
+                                    <label>Outils</label>
+                                    <button className={toolPanel === 'summary' ? 'on' : ''} onClick={() => openTool('summary')}>
+                                        <i className="fas fa-book-open-reader" />Résumé de cours
+                                    </button>
+                                    <button className={toolPanel === 'ue' ? 'on' : ''} onClick={() => openTool('ue')}>
+                                        <i className="fas fa-graduation-cap" />UE + Quiz
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    }
+                />
 
-            {/* ── AI Tool Panel ── */}
-            {toolPanel && (
-                <div style={{ background: 'white', borderBottom: '1px solid #f0f0f0', padding: '20px 0', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
-                    <div style={{ ...W, maxWidth: 900, width: '100%' }}>
-
+                {/* ── AI Tool Panel ── */}
+                {toolPanel && (
+                    <Card className="ch-panel">
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: -28 }}>
+                            <button onClick={() => setToolPanel(null)} aria-label="Fermer"
+                                style={{ border: 0, background: C.mint, color: C.green700, width: 30, height: 30, borderRadius: '50%', cursor: 'pointer', position: 'relative', zIndex: 1 }}>
+                                <i className="fas fa-xmark" />
+                            </button>
+                        </div>
                         {/* === SUMMARY TOOL === */}
                         {toolPanel === 'summary' && (
                             <div>
                                 <h3 style={{ fontSize: 15, fontWeight: 700, color: NAVY, marginBottom: 12 }}>
                                     <i className="fas fa-book-reader" style={{ color: TEAL, marginRight: 8 }}></i>
-                                    Resume de cours
+                                    Résumé de cours
                                 </h3>
                                 {formations.length > 0 ? (
                                     <div>
@@ -435,7 +473,7 @@ export default function Chat() {
                                                     style={{
                                                         padding: '8px 14px', borderRadius: 20,
                                                         border: selectedFormation === f ? `2px solid ${TEAL}` : '1.5px solid #e5e7eb',
-                                                        background: selectedFormation === f ? '#e8f8f5' : 'white',
+                                                        background: selectedFormation === f ? C.mint : 'white',
                                                         color: selectedFormation === f ? TEAL : NAVY,
                                                         fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
                                                         textTransform: 'capitalize',
@@ -447,7 +485,7 @@ export default function Chat() {
                                         {selectedFormation && selectedFormation.chapitres?.length > 0 && (
                                             <div style={{ marginBottom: 14 }}>
                                                 <span style={{ fontSize: 12, color: '#6b7280', fontWeight: 600, marginBottom: 6, display: 'block' }}>
-                                                    Ou resumer une partie specifique :
+                                                    Ou résumer une partie spécifique :
                                                 </span>
                                                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                                                     {selectedFormation.chapitres.map((ch, ci) => (
@@ -466,28 +504,28 @@ export default function Chat() {
                                         )}
                                     </div>
                                 ) : (
-                                    <p style={{ fontSize: 13, color: '#9ca3af' }}>Aucune formation trouvee pour votre filiere.</p>
+                                    <p style={{ fontSize: 13, color: '#9ca3af' }}>Aucune formation trouvée pour votre filière.</p>
                                 )}
 
                                 {summaryLoading && (
                                     <div style={{ textAlign: 'center', padding: 24, color: '#9ca3af' }}>
                                         <i className="fas fa-spinner fa-spin" style={{ fontSize: 20, color: TEAL }}></i>
-                                        <p style={{ fontSize: 13, marginTop: 8 }}>Generation du resume...</p>
+                                        <p style={{ fontSize: 13, marginTop: 8 }}>Génération du résumé...</p>
                                     </div>
                                 )}
                                 {summaryResult && (
-                                    <div style={{ background: '#f8fafb', borderRadius: 14, padding: 20, border: '1px solid #f0f0f0', marginTop: 12, maxHeight: 400, overflowY: 'auto' }}>
+                                    <div style={{ background: C.mint50, borderRadius: 14, padding: 20, border: '1px solid #f0f0f0', marginTop: 12, maxHeight: 400, overflowY: 'auto' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                                            <span style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>Resume genere</span>
+                                            <span style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>Résumé généré</span>
                                             <button onClick={() => speakText(summaryResult)} style={{
                                                 padding: '6px 14px', borderRadius: 8,
                                                 border: `1.5px solid ${speaking ? '#ef4444' : TEAL}`,
-                                                background: speaking ? '#fef2f2' : '#f0fdf9',
+                                                background: speaking ? '#fef2f2' : C.mint50,
                                                 color: speaking ? '#ef4444' : TEAL,
                                                 fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
                                             }}>
                                                 <i className={`fas fa-${speaking ? 'stop' : 'volume-up'}`} style={{ marginRight: 5 }}></i>
-                                                {speaking ? 'Arreter' : 'Lire le cours'}
+                                                {speaking ? 'Arrêter' : 'Lire le cours'}
                                             </button>
                                         </div>
                                         <div style={{ fontSize: 13, lineHeight: 1.7, color: '#374151', whiteSpace: 'pre-wrap' }}>
@@ -503,7 +541,7 @@ export default function Chat() {
                             <div>
                                 <h3 style={{ fontSize: 15, fontWeight: 700, color: NAVY, marginBottom: 12 }}>
                                     <i className="fas fa-graduation-cap" style={{ color: TEAL, marginRight: 8 }}></i>
-                                    Unites d'Enseignement
+                                    Unités d'Enseignement
                                 </h3>
                                 {formations.length > 0 ? (
                                     <div>
@@ -511,7 +549,7 @@ export default function Chat() {
                                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12, marginBottom: 16 }}>
                                             {formations.map((f, fi) => (
                                                 <div key={fi} style={{
-                                                    background: selectedFormation === f ? '#e8f8f5' : '#fafafa',
+                                                    background: selectedFormation === f ? C.mint : '#fafafa',
                                                     borderRadius: 12, padding: 16, border: selectedFormation === f ? `2px solid ${TEAL}` : '1px solid #f0f0f0',
                                                     cursor: 'pointer',
                                                 }} onClick={() => setSelectedFormation(f)}>
@@ -577,7 +615,7 @@ export default function Chat() {
                                                             <a key={vi} href={v.lien || '#'} target="_blank" rel="noopener noreferrer"
                                                                 style={{ display: 'block', fontSize: 12, color: TEAL, marginLeft: 20, padding: '2px 0', textDecoration: 'none', textTransform: 'capitalize' }}>
                                                                 <i className="fas fa-play-circle" style={{ marginRight: 5, fontSize: 10 }}></i>
-                                                                {v.intitule || 'Video'}
+                                                                {v.intitule || 'Vidéo'}
                                                             </a>
                                                         ))}
                                                     </div>
@@ -586,13 +624,13 @@ export default function Chat() {
                                         )}
                                     </div>
                                 ) : (
-                                    <p style={{ fontSize: 13, color: '#9ca3af' }}>Aucune formation trouvee pour votre filiere.</p>
+                                    <p style={{ fontSize: 13, color: '#9ca3af' }}>Aucune formation trouvée pour votre filière.</p>
                                 )}
 
                                 {quizLoading && (
                                     <div style={{ textAlign: 'center', padding: 24, color: '#9ca3af' }}>
                                         <i className="fas fa-spinner fa-spin" style={{ fontSize: 20, color: TEAL }}></i>
-                                        <p style={{ fontSize: 13, marginTop: 8 }}>Generation du quiz...</p>
+                                        <p style={{ fontSize: 13, marginTop: 8 }}>Génération du quiz...</p>
                                     </div>
                                 )}
 
@@ -605,7 +643,7 @@ export default function Chat() {
                                         </h4>
                                         <div style={{ maxHeight: 400, overflowY: 'auto' }}>
                                             {quizQuestions.map((q, qi) => (
-                                                <div key={qi} style={{ marginBottom: 20, padding: 16, background: '#f8fafb', borderRadius: 10 }}>
+                                                <div key={qi} style={{ marginBottom: 20, padding: 16, background: C.mint50, borderRadius: 10 }}>
                                                     <p style={{ fontSize: 13, fontWeight: 700, color: NAVY, marginBottom: 10 }}>
                                                         {qi + 1}. {q.question}
                                                     </p>
@@ -618,7 +656,7 @@ export default function Chat() {
                                                                 if (isCorrect) { bg = '#dcfce7'; border = '#22c55e'; color = '#166534'; }
                                                                 else if (selected && !isCorrect) { bg = '#fef2f2'; border = '#ef4444'; color = '#991b1b'; }
                                                             } else if (selected) {
-                                                                bg = '#e8f8f5'; border = TEAL; color = TEAL;
+                                                                bg = C.mint; border = TEAL; color = TEAL;
                                                             }
                                                             return (
                                                                 <button key={oi} onClick={() => { if (!quizSubmitted) setQuizAnswers(p => ({ ...p, [qi]: oi })); }}
@@ -675,10 +713,10 @@ export default function Chat() {
                                                 border: `1px solid ${quizScore() >= quizQuestions.length * 0.7 ? '#22c55e' : '#f59e0b'}`,
                                             }}>
                                                 <div style={{ fontSize: 18, fontWeight: 800, color: NAVY }}>
-                                                    Score: {quizScore()}/{quizQuestions.length} ({Math.round(quizScore() / quizQuestions.length * 100)}%)
+                                                    Score : {quizScore()}/{quizQuestions.length} ({Math.round(quizScore() / quizQuestions.length * 100)}%)
                                                 </div>
                                                 <p style={{ fontSize: 13, color: '#374151', marginTop: 4 }}>
-                                                    {quizScore() >= quizQuestions.length * 0.7 ? 'Excellent travail !' : 'Continuez a reviser, vous pouvez vous ameliorer !'}
+                                                    {quizScore() >= quizQuestions.length * 0.7 ? 'Excellent travail !' : 'Continuez à réviser, vous pouvez vous améliorer !'}
                                                 </p>
                                                 <button onClick={() => { setQuizQuestions(null); setQuizAnswers({}); setQuizSubmitted(false); }}
                                                     style={{
@@ -694,190 +732,125 @@ export default function Chat() {
                                 )}
                             </div>
                         )}
-                    </div>
-                </div>
-            )}
+                    </Card>
+                )}
 
-            {/* ── Main Chat Area ── */}
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', ...W, padding: '0 24px', maxWidth: 900, width: '100%' }}>
-
-                {/* Messages scroll container */}
-                <div style={{
-                    flex: 1,
-                    overflowY: 'auto',
-                    padding: '28px 0 8px',
-                    minHeight: 0,
-                }}>
-
-                    {/* Loading history */}
+                {/* ── Messages ── */}
+                <div className="ch-body">
                     {historyLoading && (
-                        <div style={{ textAlign: 'center', padding: '60px 0', color: '#9ca3af' }}>
-                            <i className="fas fa-circle-notch fa-spin" style={{ fontSize: 24, color: TEAL }}></i>
+                        <div style={{ textAlign: 'center', padding: '60px 0', color: C.muted }}>
+                            <i className="fas fa-circle-notch fa-spin" style={{ fontSize: 24, color: C.green500 }}></i>
                             <p style={{ marginTop: 12, fontSize: 14 }}>Chargement de l'historique...</p>
                         </div>
                     )}
 
-                    {/* Empty state */}
+                    {/* Écran vide (maquette "Posez vos questions à notre IA") */}
                     {isEmpty && (
-                        <div style={{ textAlign: 'center', padding: '60px 20px' }}>
-                            <div style={{
-                                width: 72, height: 72, borderRadius: 20,
-                                background: `linear-gradient(135deg, ${TEAL}20, ${NAVY}10)`,
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                margin: '0 auto 20px', fontSize: 32, color: TEAL,
-                            }}>
-                                <i className="fas fa-robot"></i>
+                        <div className="ch-hero">
+                            <div className="ch-blob">
+                                <i className="fas fa-star sp" style={{ left: 18, top: 40 }} />
+                                <i className="fas fa-star sp" style={{ right: 22, top: 18, fontSize: 10 }} />
+                                <i className="fas fa-star sp" style={{ right: 14, bottom: 46, fontSize: 9 }} />
+                                <img src={ROBOT} alt="Robot INSAM-IA" />
                             </div>
-                            <h2 style={{ fontSize: 20, fontWeight: 700, color: NAVY, marginBottom: 10 }}>
-                                Bonjour ! Je suis votre assistant INSAM-IA
-                            </h2>
-                            <p style={{ fontSize: 14, color: '#6b7280', lineHeight: 1.7, maxWidth: 480, margin: '0 auto 28px' }}>
-                                Posez-moi vos questions sur vos cours, vos examens ou vos formations. Je suis disponible 24h/7 pour vous aider.
-                            </p>
-                            <div className="chat-suggestions">
-                                {[
-                                    'Explique-moi les reseaux TCP/IP',
-                                    'Comment reussir mon examen de Linux ?',
-                                    'Resume ce cours sur la securite informatique',
-                                    'Quels sont les debouches en cybersecurite ?',
-                                ].map(suggestion => (
-                                    <button
-                                        key={suggestion}
-                                        onClick={() => { setInput(suggestion); textareaRef.current?.focus(); }}
-                                        style={{
-                                            background: 'white', border: `1px solid ${TEAL}40`,
-                                            borderRadius: 20, padding: '8px 16px',
-                                            fontSize: 12, color: '#374151', cursor: 'pointer',
-                                            transition: 'all .2s', fontFamily: 'inherit',
-                                        }}
-                                        onMouseEnter={e => { e.currentTarget.style.borderColor = TEAL; e.currentTarget.style.color = TEAL; }}
-                                        onMouseLeave={e => { e.currentTarget.style.borderColor = `${TEAL}40`; e.currentTarget.style.color = '#374151'; }}
-                                    >
-                                        {suggestion}
-                                    </button>
+                            <h2>Posez vos questions<br />à notre IA</h2>
+                            <p>Obtenez des explications claires, des résumés et des réponses précises.</p>
+                            <div className="ch-pills">
+                                {EMPTY_SUGGESTIONS.map(s => (
+                                    <button key={s} className="ch-pill" onClick={() => fillSuggestion(s)}>{s}</button>
                                 ))}
                             </div>
                         </div>
                     )}
 
-                    {/* Messages */}
-                    {!historyLoading && messages.map((msg, i) => (
-                        <div key={msg.id || msg._id || i} style={{ animation: 'fadeSlideIn .25s ease' }}>
-                            <MessageBubble msg={msg} />
-                        </div>
-                    ))}
+                    {!historyLoading && messages.length > 0 && (
+                        <>
+                            <div className="ch-intro">
+                                <BotAvatar size={58} />
+                                <p>Posez vos questions, j'obtiens des réponses claires et précises.</p>
+                            </div>
+                            {messages.map((msg, i) => (
+                                <MessageBubble key={msg.id || msg._id || i} msg={msg} onSpeak={speakText} speaking={speaking} />
+                            ))}
+                        </>
+                    )}
 
-                    {/* Typing indicator */}
                     {loading && <TypingIndicator />}
 
-                    {/* Scroll anchor */}
-                    <div ref={bottomRef} />
-                </div>
-
-                {/* ── Input Area ── */}
-                <div style={{
-                    background: 'white',
-                    border: '1px solid #e5e7eb',
-                    borderRadius: 16,
-                    padding: '12px 14px',
-                    marginBottom: 20,
-                    boxShadow: '0 2px 12px rgba(0,0,0,0.05)',
-                }}>
-                    {/* File preview bar */}
-                    {file && (
-                        <div style={{
-                            display: 'flex', alignItems: 'center', gap: 8,
-                            background: '#f0fdf9', borderRadius: 8,
-                            padding: '7px 12px', marginBottom: 10,
-                            border: `1px solid ${TEAL}30`,
-                        }}>
-                            <i className="fas fa-paperclip" style={{ color: TEAL, fontSize: 13 }}></i>
-                            <span style={{ fontSize: 12, color: '#374151', flex: 1 }}>{file.name}</span>
-                            <span style={{ fontSize: 11, color: '#9ca3af', marginRight: 6 }}>
-                                {(file.size / 1024).toFixed(0)} Ko
-                            </span>
-                            <button
-                                onClick={removeFile}
-                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', fontSize: 14, padding: 0, lineHeight: 1 }}
-                            >
-                                <i className="fas fa-times"></i>
-                            </button>
+                    {/* Suggestions de relance après la dernière réponse */}
+                    {!historyLoading && !loading && lastIsBot && (
+                        <div className="ch-follow">
+                            {FOLLOW_UPS.map(s => (
+                                <button key={s} className="ch-pill" onClick={() => sendMessage(s)}>{s}</button>
+                            ))}
                         </div>
                     )}
 
-                    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}>
-                        {/* File upload button */}
-                        <button
-                            onClick={() => fileInputRef.current?.click()}
-                            title={t('chat.upload')}
-                            style={{
-                                background: 'none', border: 'none', cursor: 'pointer',
-                                color: file ? TEAL : '#9ca3af', fontSize: 17, padding: '4px 6px',
-                                borderRadius: 8, transition: 'color .2s', lineHeight: 1,
-                                flexShrink: 0, marginBottom: 2,
-                            }}
-                            onMouseEnter={e => e.currentTarget.style.color = TEAL}
-                            onMouseLeave={e => e.currentTarget.style.color = file ? TEAL : '#9ca3af'}
-                        >
-                            <i className="fas fa-paperclip"></i>
-                        </button>
-                        <input
-                            ref={fileInputRef}
-                            type="file"
-                            accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg"
-                            style={{ display: 'none' }}
-                            onChange={handleFileChange}
-                        />
+                    <div ref={bottomRef} style={{ scrollMarginBottom: 120 }} />
+                </div>
 
-                        {/* Textarea */}
-                        <textarea
-                            ref={textareaRef}
-                            value={input}
-                            onChange={e => { setInput(e.target.value); autoResize(); }}
-                            onKeyDown={handleKeyDown}
-                            placeholder={t('chat.placeholder')}
-                            rows={1}
-                            style={{
-                                flex: 1, border: 'none', outline: 'none', resize: 'none',
-                                fontSize: 14, lineHeight: 1.6, color: '#1e293b',
-                                background: 'transparent', fontFamily: 'inherit',
-                                maxHeight: 140, overflowY: 'auto',
-                                padding: '4px 0',
-                            }}
-                        />
-
-                        {/* Send button */}
-                        <button
-                            onClick={sendMessage}
-                            disabled={loading || (!input.trim() && !file)}
-                            title={t('chat.send')}
-                            style={{
-                                width: 38, height: 38, borderRadius: 10, border: 'none',
-                                background: (loading || (!input.trim() && !file))
-                                    ? '#e5e7eb'
-                                    : `linear-gradient(135deg, ${TEAL}, #3da89e)`,
-                                color: (loading || (!input.trim() && !file)) ? '#9ca3af' : 'white',
-                                cursor: (loading || (!input.trim() && !file)) ? 'not-allowed' : 'pointer',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                fontSize: 15, transition: 'all .2s', flexShrink: 0,
-                                boxShadow: (loading || (!input.trim() && !file))
-                                    ? 'none'
-                                    : '0 2px 8px rgba(91,188,180,0.35)',
-                            }}
-                        >
-                            {loading
-                                ? <i className="fas fa-circle-notch fa-spin"></i>
-                                : <i className="fas fa-paper-plane"></i>
-                            }
-                        </button>
+                {/* ── Barre de saisie ── */}
+                <div className="ch-dock">
+                    {selectedUe && ueLabel && (
+                        <span className="ch-ue">
+                            <i className="fas fa-book" /> {ueLabel}
+                            <button onClick={() => setSelectedUe('')} aria-label="Retirer l'UE"><i className="fas fa-xmark" /></button>
+                        </span>
+                    )}
+                    <div className="ch-input">
+                        {file && (
+                            <div className="ch-filebar">
+                                <i className="fas fa-paperclip" style={{ color: C.green700, fontSize: 13 }}></i>
+                                <span style={{ fontSize: 12, color: C.body, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</span>
+                                <span style={{ fontSize: 11, color: C.muted, marginRight: 6 }}>{(file.size / 1024).toFixed(0)} Ko</span>
+                                <button onClick={removeFile} aria-label="Retirer le fichier"
+                                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.muted, fontSize: 14, padding: 0, lineHeight: 1 }}>
+                                    <i className="fas fa-xmark"></i>
+                                </button>
+                            </div>
+                        )}
+                        <div className="ch-input-row">
+                            <button className="ch-clip" onClick={() => fileInputRef.current?.click()} title={t('chat.upload')}
+                                aria-label="Joindre un fichier" style={{ color: file ? C.green700 : C.muted }}>
+                                <i className="fas fa-paperclip"></i>
+                            </button>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg"
+                                style={{ display: 'none' }}
+                                onChange={handleFileChange}
+                            />
+                            <textarea
+                                ref={textareaRef}
+                                value={input}
+                                onChange={e => { setInput(e.target.value); autoResize(); }}
+                                onKeyDown={handleKeyDown}
+                                placeholder={messages.length ? 'Posez votre question...' : 'Écrivez votre message...'}
+                                rows={1}
+                            />
+                            <button
+                                className="ch-send"
+                                onClick={() => sendMessage()}
+                                disabled={!canSend}
+                                title={t('chat.send')}
+                                aria-label="Envoyer"
+                                style={{
+                                    background: canSend ? GRADIENT : C.mint,
+                                    color: canSend ? '#fff' : C.green300,
+                                    cursor: canSend ? 'pointer' : 'not-allowed',
+                                    boxShadow: canSend ? '0 8px 18px rgba(12,107,79,.30)' : 'none',
+                                }}
+                            >
+                                {loading ? <i className="fas fa-circle-notch fa-spin"></i> : <i className="fas fa-paper-plane"></i>}
+                            </button>
+                        </div>
                     </div>
-
-                    {/* Hint */}
-                    <div style={{ marginTop: 8, fontSize: 11, color: '#c9d0d8', textAlign: 'center' }}>
-                        Appuyez sur <strong>Entree</strong> pour envoyer · <strong>Maj+Entree</strong> pour un saut de ligne
+                    <div className="ch-hint">
+                        Appuyez sur <strong>Entrée</strong> pour envoyer · <strong>Maj+Entrée</strong> pour un saut de ligne
                     </div>
                 </div>
             </div>
-        </div>
+        </PageShell>
     );
 }

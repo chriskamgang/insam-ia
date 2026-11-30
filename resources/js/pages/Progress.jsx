@@ -1,16 +1,60 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useLang } from '../context/LangContext';
 import api from '../api';
+import { C, PageShell, PageTop, Chip, IconBubble } from '../components/v2/ui';
+import { useMyStats, formatDuration, PointsPanel } from '../components/v2/activity';
 
-const TEAL = '#5BBCB4';
-const NAVY = '#1B2A4A';
-const PURPLE = '#7C3AED';
-const AMBER = '#F59E0B';
-const BLUE = '#3B82F6';
-const GREEN = '#10B981';
+const TEAL = C.green500;
+const NAVY = C.text;
+const PURPLE = C.green900;
+const AMBER = '#F5A524';
+const BLUE = C.green700;
+const GREEN = C.green500;
 const RED = '#EF4444';
 
-const W = { maxWidth: 1200, margin: '0 auto', padding: '0 24px' };
+const progressCSS = `
+.pg-tabs { display:flex; gap:8px; overflow-x:auto; padding:2px 0 4px; scrollbar-width:none; }
+.pg-tabs::-webkit-scrollbar { display:none; }
+.pg-tabs button { height:36px !important; padding:0 14px !important; font-size:13px !important; }
+.pg-top { display:grid; grid-template-columns: 1fr 1.15fr; gap:18px; align-items:start; }
+.pg-col { display:flex; flex-direction:column; gap:14px; min-width:0; }
+.pg-card { background:#fff; border-radius:22px; border:1px solid ${C.line}; box-shadow:0 8px 24px rgba(20,60,50,.07); }
+.pg-card-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+.pg-card-head h3 { margin:0; font-size:15px; font-weight:800; color:${C.text}; }
+.pg-card-head span { font-size:12px; font-weight:600; color:${C.green700}; }
+.pg-score { display:flex; align-items:center; gap:18px; padding:18px 20px; }
+.pg-score-lbl { font-size:17px; font-weight:700; color:${C.text}; }
+.pg-score-mention { font-size:21px; font-weight:800; color:${C.green700}; margin-top:4px; }
+.pg-score-sub { font-size:12px; color:${C.muted}; margin-top:6px; line-height:1.5; }
+.pg-stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.pg-stat { background:#fff; border-radius:18px; border:1px solid ${C.line}; box-shadow:0 6px 18px rgba(20,60,50,.06);
+  display:flex; flex-direction:column; align-items:center; text-align:center; padding:14px 10px 12px; gap:3px; }
+.pg-stat i { font-size:20px; margin-bottom:4px; }
+.pg-stat strong { font-size:22px; font-weight:800; color:${C.text}; line-height:1.1; }
+.pg-stat span { font-size:12.5px; color:${C.body}; font-weight:500; }
+.pg-stat small { font-size:11px; color:${C.green700}; font-weight:600; }
+.pg-banner { display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:20px; text-decoration:none; color:#fff;
+  font-weight:600; font-size:14.5px; line-height:1.35; background:linear-gradient(100deg, ${C.green900} 0%, ${C.green700} 55%, ${C.green500} 100%);
+  box-shadow:0 10px 24px rgba(12,107,79,.25); }
+.pg-banner-ic { width:44px; height:44px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:24px; color:#FFC94A; }
+.pg-banner-go { width:32px; height:32px; border-radius:50%; background:#fff; color:${C.green700}; display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; }
+.prog-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.prog-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media(max-width:900px) {
+  .prog-stats { grid-template-columns: repeat(2, 1fr); }
+}
+@media(max-width:760px) {
+  .pg-top { grid-template-columns:1fr; gap:14px; }
+  .prog-grid2 { grid-template-columns: 1fr; }
+  .pg-score { padding:14px 16px; gap:14px; }
+  .pg-score svg { width:104px; height:104px; }
+  .pg-score-mention { font-size:19px; }
+}
+@media(max-width:600px) {
+  .prog-stats { grid-template-columns: 1fr; }
+}
+`;
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -18,7 +62,7 @@ function relativeDate(dateStr) {
     if (!dateStr) return '';
     const diff = Date.now() - new Date(dateStr).getTime();
     const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'A l\'instant';
+    if (mins < 1) return 'À l\'instant';
     if (mins < 60) return `Il y a ${mins} min`;
     const hrs = Math.floor(mins / 60);
     if (hrs < 24) return `Il y a ${hrs}h`;
@@ -41,7 +85,7 @@ function typeColor(type) {
 }
 
 function typeLabel(type) {
-    if (!type) return 'Activite';
+    if (!type) return 'Activité';
     const t = type.toLowerCase();
     if (t.includes('quiz') || t.includes('eval')) return 'Quiz';
     if (t.includes('simul') || t.includes('exam')) return 'Simulation';
@@ -51,35 +95,6 @@ function typeLabel(type) {
 }
 
 // ── Sub-components ─────────────────────────────────────────────────────────────
-
-function StatCard({ icon, label, value, sub, color, bg }) {
-    return (
-        <div style={{
-            background: 'white',
-            borderRadius: 16,
-            padding: '22px 20px',
-            border: '1px solid #f0f0f0',
-            boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 16,
-        }}>
-            <div style={{
-                width: 52, height: 52, borderRadius: 14,
-                background: bg || `${color}18`,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 22, color, flexShrink: 0,
-            }}>
-                <i className={icon}></i>
-            </div>
-            <div>
-                <div style={{ fontSize: 28, fontWeight: 800, color: NAVY, lineHeight: 1 }}>{value}</div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: '#6b7280', marginTop: 3 }}>{label}</div>
-                {sub && <div style={{ fontSize: 11, color: color, fontWeight: 600, marginTop: 2 }}>{sub}</div>}
-            </div>
-        </div>
-    );
-}
 
 function ProgressBar({ value, color, height = 8 }) {
     const pct = Math.min(100, Math.max(0, value || 0));
@@ -118,7 +133,7 @@ function EmptyState({ icon, message }) {
 
 function WeeklyBarChart({ data }) {
     if (!data || data.length === 0) return (
-        <EmptyState icon="fas fa-chart-bar" message="Pas encore de donnees d'activite pour cette semaine." />
+        <EmptyState icon="fas fa-chart-bar" message="Pas encore de données d'activité pour cette semaine." />
     );
 
     const max = Math.max(...data.map(d => d.count || 0), 1);
@@ -138,7 +153,7 @@ function WeeklyBarChart({ data }) {
                                 width: '100%',
                                 height: barH,
                                 background: d.count > 0
-                                    ? `linear-gradient(180deg, ${TEAL} 0%, #3da89e 100%)`
+                                    ? `linear-gradient(180deg, ${TEAL} 0%, #0C6B4F 100%)`
                                     : '#f3f4f6',
                                 borderRadius: '6px 6px 3px 3px',
                                 transition: 'height 0.5s ease',
@@ -159,86 +174,101 @@ function WeeklyBarChart({ data }) {
     );
 }
 
-// ── Monthly Scores Chart ───────────────────────────────────────────────────────
+// ── Anneau de score (maquette "Mes Résultats") ─────────────────────────────────
 
-function MonthlyScoresChart({ data }) {
-    if (!data || data.length === 0) return (
-        <EmptyState icon="fas fa-chart-line" message="Pas encore de donnees de scores mensuels." />
+function mention(score) {
+    if (score >= 80) return 'Excellent ! 🎉';
+    if (score >= 65) return 'Très bien !';
+    if (score >= 50) return 'Assez bien';
+    return 'À améliorer';
+}
+
+function ScoreRing({ value, size = 118 }) {
+    const r = 46, c = 2 * Math.PI * r;
+    const pct = value == null ? 0 : Math.min(100, Math.max(0, value));
+    return (
+        <svg width={size} height={size} viewBox="0 0 110 110" style={{ flexShrink: 0 }} aria-hidden="true">
+            <defs>
+                <linearGradient id="pg-ring" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor={C.green300} />
+                    <stop offset="100%" stopColor={C.green700} />
+                </linearGradient>
+            </defs>
+            <circle cx="55" cy="55" r={r} fill="#fff" stroke={C.mint} strokeWidth="10" />
+            <circle cx="55" cy="55" r={r} fill="none" stroke="url(#pg-ring)" strokeWidth="10" strokeLinecap="round"
+                strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform="rotate(-90 55 55)"
+                style={{ transition: 'stroke-dashoffset .8s ease' }} />
+            <text x="55" y="61" textAnchor="middle" style={{ fontSize: 24, fontWeight: 800, fill: C.text, fontFamily: 'inherit' }}>
+                {value == null ? '—' : Math.round(pct)}
+                {value != null && <tspan style={{ fontSize: 12, fontWeight: 700 }}>%</tspan>}
+            </text>
+        </svg>
     );
+}
 
-    const allVals = data.flatMap(d => [d.quiz_avg || 0, d.simulation_avg || 0]).filter(v => v > 0);
-    const max = Math.max(...allVals, 100);
+// ── Courbe "Évolution de vos résultats" (SVG, données mensuelles réelles) ─────
 
+function EvolutionChart({ data }) {
+    const pts = (data || []).map(d => ({
+        label: d.month || d.label || '',
+        quiz: d.quiz_avg > 0 ? Math.min(100, d.quiz_avg) : null,
+        sim: d.simulation_avg > 0 ? Math.min(100, d.simulation_avg) : null,
+    }));
+    const hasQuiz = pts.some(p => p.quiz != null);
+    const hasSim = pts.some(p => p.sim != null);
+    if (pts.length === 0 || (!hasQuiz && !hasSim)) {
+        return <EmptyState icon="fas fa-chart-line" message="Pas encore assez de résultats pour tracer votre évolution. Passez quelques quiz !" />;
+    }
+    const Wd = 340, H = 170, L = 38, R = 12, T = 12, B = 28;
+    const iw = Wd - L - R, ih = H - T - B;
+    const x = i => L + (pts.length === 1 ? iw / 2 : (i / (pts.length - 1)) * iw);
+    const y = v => T + ih - (v / 100) * ih;
+    const series = (key) => pts.map((p, i) => p[key] != null ? [x(i), y(p[key])] : null).filter(Boolean);
+    const path = (arr) => arr.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+    const q = series('quiz'), s = series('sim');
+    const main = hasQuiz ? q : s;
+    const area = main.length > 1 ? `${path(main)} L${main[main.length - 1][0].toFixed(1)},${T + ih} L${main[0][0].toFixed(1)},${T + ih} Z` : null;
     return (
         <div>
-            {/* Legend */}
-            <div style={{ display: 'flex', gap: 20, marginBottom: 16, justifyContent: 'flex-end' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#6b7280' }}>
-                    <div style={{ width: 12, height: 12, borderRadius: 3, background: TEAL }}></div>
-                    Quiz
+            {hasQuiz && hasSim && (
+                <div style={{ display: 'flex', gap: 16, justifyContent: 'flex-end', fontSize: 12, color: C.muted, marginBottom: 4 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, height: 3, borderRadius: 2, background: C.green500 }} />Quiz</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, height: 0, borderTop: `2px dashed ${C.green900}` }} />Simulations</span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#6b7280' }}>
-                    <div style={{ width: 12, height: 12, borderRadius: 3, background: PURPLE }}></div>
-                    Simulations
-                </div>
-            </div>
-
-            {/* Chart area */}
-            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', height: 120 }}>
-                {data.map((d, i) => {
-                    const qH = max > 0 ? Math.max(4, ((d.quiz_avg || 0) / max) * 104) : 4;
-                    const sH = max > 0 ? Math.max(4, ((d.simulation_avg || 0) / max) * 104) : 4;
-                    return (
-                        <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                            <div style={{ display: 'flex', gap: 4, alignItems: 'flex-end', width: '100%', justifyContent: 'center' }}>
-                                {/* Quiz bar */}
-                                <div style={{ position: 'relative', flex: 1 }}>
-                                    {d.quiz_avg > 0 && (
-                                        <div style={{ fontSize: 9, color: TEAL, textAlign: 'center', fontWeight: 700, marginBottom: 2 }}>
-                                            {Math.round(d.quiz_avg)}
-                                        </div>
-                                    )}
-                                    <div style={{
-                                        width: '100%',
-                                        height: qH,
-                                        background: d.quiz_avg > 0
-                                            ? `linear-gradient(180deg, ${TEAL} 0%, #3da89e 100%)`
-                                            : '#f3f4f6',
-                                        borderRadius: '4px 4px 2px 2px',
-                                        transition: 'height 0.5s ease',
-                                    }} />
-                                </div>
-                                {/* Simulation bar */}
-                                <div style={{ position: 'relative', flex: 1 }}>
-                                    {d.simulation_avg > 0 && (
-                                        <div style={{ fontSize: 9, color: PURPLE, textAlign: 'center', fontWeight: 700, marginBottom: 2 }}>
-                                            {Math.round(d.simulation_avg)}
-                                        </div>
-                                    )}
-                                    <div style={{
-                                        width: '100%',
-                                        height: sH,
-                                        background: d.simulation_avg > 0
-                                            ? `linear-gradient(180deg, ${PURPLE} 0%, #6d28d9 100%)`
-                                            : '#f3f4f6',
-                                        borderRadius: '4px 4px 2px 2px',
-                                        transition: 'height 0.5s ease',
-                                    }} />
-                                </div>
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-
-            {/* Month labels */}
-            <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
-                {data.map((d, i) => (
-                    <div key={i} style={{ flex: 1, textAlign: 'center', fontSize: 11, color: '#9ca3af', fontWeight: 600 }}>
-                        {d.month || d.label || ''}
-                    </div>
+            )}
+            <svg viewBox={`0 0 ${Wd} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label="Évolution de vos scores moyens par mois">
+                <defs>
+                    <linearGradient id="pg-area" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={C.green500} stopOpacity=".28" />
+                        <stop offset="100%" stopColor={C.green500} stopOpacity="0" />
+                    </linearGradient>
+                </defs>
+                {[0, 50, 100].map(v => (
+                    <g key={v}>
+                        <line x1={L} x2={Wd - R} y1={y(v)} y2={y(v)} stroke={C.line} strokeDasharray={v ? '3 4' : ''} />
+                        <text x={L - 8} y={y(v) + 4} textAnchor="end" style={{ fontSize: 10, fill: C.muted }}>{v}%</text>
+                    </g>
                 ))}
-            </div>
+                {area && <path d={area} fill="url(#pg-area)" />}
+                {hasQuiz && hasSim && s.length > 1 && <path d={path(s)} fill="none" stroke={C.green900} strokeWidth="2" strokeDasharray="5 4" />}
+                {main.length > 1 && <path d={path(main)} fill="none" stroke={hasQuiz ? C.green500 : C.green900} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
+                {hasQuiz && hasSim && s.map((p, i) => <circle key={`s${i}`} cx={p[0]} cy={p[1]} r="3" fill="#fff" stroke={C.green900} strokeWidth="2" />)}
+                {main.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="4" fill={C.green700} stroke="#fff" strokeWidth="2" />)}
+                {pts.map((p, i) => (
+                    <text key={i} x={x(i)} y={H - 8} textAnchor="middle" style={{ fontSize: 10, fill: C.muted }}>{p.label}</text>
+                ))}
+            </svg>
+        </div>
+    );
+}
+
+function MiniStat({ icon, color, value, label, sub }) {
+    return (
+        <div className="pg-stat">
+            <i className={`fas ${icon}`} style={{ color }}></i>
+            <strong>{value}</strong>
+            <span>{label}</span>
+            {sub && <small>{sub}</small>}
         </div>
     );
 }
@@ -246,6 +276,7 @@ function MonthlyScoresChart({ data }) {
 // ── Tab 1: Vue d'ensemble ──────────────────────────────────────────────────────
 
 function OverviewTab() {
+    const myStats = useMyStats();
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
 
@@ -257,9 +288,9 @@ function OverviewTab() {
             .finally(() => setLoading(false));
     }, []);
 
-    if (loading) return <LoadingSpinner message="Chargement de votre tableau de bord..." />;
+    if (loading) return <LoadingSpinner message="Chargement de vos résultats..." />;
     if (!data) return (
-        <EmptyState icon="fas fa-chart-pie" message="Impossible de charger les donnees. Veuillez reessayer." />
+        <EmptyState icon="fas fa-chart-pie" message="Impossible de charger les données. Veuillez réessayer." />
     );
 
     const quizCount = data.quiz_count ?? 0;
@@ -275,184 +306,124 @@ function OverviewTab() {
     const weakest = data.weakest_category || null;
 
     const hasAnyActivity = quizCount > 0 || simCount > 0 || ficheCount > 0 || iaCount > 0;
+    // Moyenne réelle : quiz et simulations pondérés par leur nombre.
+    const scored = quizCount + simCount;
+    const average = scored > 0 ? (quizAvg * quizCount + simAvg * simCount) / scored : null;
+    const banner = average == null
+        ? 'Lancez votre premier quiz pour suivre vos progrès !'
+        : average >= 50 ? 'Continuez ainsi, vous êtes sur la bonne voie !' : 'Entraînez-vous encore, chaque quiz vous fait progresser !';
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div className="pg-top">
+                <div className="pg-col">
+                    {/* Moyenne */}
+                    <div className="pg-card pg-score">
+                        <ScoreRing value={average} />
+                        <div>
+                            <div className="pg-score-lbl">Votre moyenne</div>
+                            {average == null
+                                ? <div className="pg-score-sub">Pas encore de résultats</div>
+                                : <div className="pg-score-mention">{mention(average)}</div>}
+                            <div className="pg-score-sub">
+                                {scored > 0 ? `Sur ${scored} évaluation${scored > 1 ? 's' : ''}` : 'Quiz et simulations'}
+                                {streakDays > 0 && <> · <i className="fas fa-fire" style={{ color: AMBER }}></i> {streakDays} jour{streakDays > 1 ? 's' : ''} actif{streakDays > 1 ? 's' : ''} ce mois</>}
+                            </div>
+                        </div>
+                    </div>
 
-            {/* Stats Cards */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
-                <StatCard
-                    icon="fas fa-clipboard-check"
-                    label="Quiz realises"
-                    value={quizCount}
-                    sub={quizCount > 0 ? `Moy. ${Math.round(quizAvg)}/100` : 'Aucun encore'}
-                    color={TEAL}
-                    bg="#e8f8f5"
-                />
-                <StatCard
-                    icon="fas fa-flask"
-                    label="Simulations"
-                    value={simCount}
-                    sub={simCount > 0 ? `Moy. ${Math.round(simAvg)}/100` : 'Aucune encore'}
-                    color={PURPLE}
-                    bg="#f3f0ff"
-                />
-                <StatCard
-                    icon="fas fa-file-alt"
-                    label="Fiches de revision"
-                    value={ficheCount}
-                    sub={ficheCount > 0 ? 'Fiches consultees' : 'Aucune encore'}
-                    color={AMBER}
-                    bg="#fffbeb"
-                />
-                <StatCard
-                    icon="fas fa-robot"
-                    label="Messages IA"
-                    value={iaCount}
-                    sub={iaCount > 0 ? 'Questions posees' : 'Commencez maintenant'}
-                    color={BLUE}
-                    bg="#eff6ff"
-                />
+                    {/* 2 x 2 */}
+                    <div className="pg-stats">
+                        <MiniStat icon="fa-trophy" color={AMBER} value={quizCount} label="Quiz réalisés" sub={quizCount > 0 ? `Moy. ${Math.round(quizAvg)}/100` : null} />
+                        <MiniStat icon="fa-circle-check" color={C.green500} value={simCount} label="Simulations" sub={simCount > 0 ? `Moy. ${Math.round(simAvg)}/100` : null} />
+                        <MiniStat icon="fa-clock" color={C.green700} value={myStats ? formatDuration(myStats.time.total_seconds) : '—'} label="Temps passé"
+                            sub={myStats ? `${formatDuration(myStats.time.week_seconds)} cette semaine` : null} />
+                        <MiniStat icon="fa-star" color={AMBER} value={myStats ? `+${myStats.points.total}` : '—'} label="Points gagnés"
+                            sub={myStats ? myStats.points.level.name : null} />
+                    </div>
+                    <div style={{ marginTop: 14 }}><PointsPanel stats={myStats} /></div>
+                    {(ficheCount > 0 || iaCount > 0) && (
+                        <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap', fontSize: 13, color: C.muted }}>
+                            <span><i className="fas fa-note-sticky" style={{ color: C.green700 }}></i> {ficheCount} fiche{ficheCount > 1 ? 's' : ''} de révision</span>
+                            <span><i className="fas fa-robot" style={{ color: C.green700 }}></i> {iaCount} message{iaCount > 1 ? 's' : ''} à l'IA</span>
+                        </div>
+                    )}
+                </div>
+
+                <div className="pg-col">
+                    <div className="pg-card" style={{ padding: '16px 16px 10px' }}>
+                        <div className="pg-card-head">
+                            <h3>Évolution de vos résultats</h3>
+                            <span>6 derniers mois</span>
+                        </div>
+                        <EvolutionChart data={monthlyScores} />
+                    </div>
+                    <Link to="/evaluations" className="pg-banner">
+                        <span className="pg-banner-ic"><i className="fas fa-trophy"></i></span>
+                        <span style={{ flex: 1 }}>{banner}</span>
+                        <span className="pg-banner-go"><i className="fas fa-chevron-right"></i></span>
+                    </Link>
+                </div>
             </div>
 
-            {/* Activity Streak */}
-            {streakDays > 0 && (
-                <div style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    background: 'linear-gradient(135deg, #e8f8f5 0%, #d1fae5 100%)',
-                    border: '1px solid #a7f3d0',
-                    borderRadius: 12,
-                    padding: '12px 20px',
-                    alignSelf: 'flex-start',
-                }}>
-                    <i className="fas fa-fire" style={{ color: AMBER, fontSize: 20 }}></i>
-                    <span style={{ fontWeight: 700, color: NAVY, fontSize: 15 }}>
-                        <span style={{ color: TEAL, fontSize: 22 }}>{streakDays}</span> jours actifs ce mois
-                    </span>
-                </div>
-            )}
-
             {!hasAnyActivity && (
-                <div style={{
-                    background: 'white',
-                    borderRadius: 16,
-                    padding: '32px 28px',
-                    border: '1.5px dashed #e5e7eb',
-                    textAlign: 'center',
-                    color: '#9ca3af',
-                }}>
-                    <i className="fas fa-seedling" style={{ fontSize: 36, color: '#d1fae5', marginBottom: 14, display: 'block' }}></i>
-                    <div style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 6 }}>Vous debutez votre parcours !</div>
-                    <div style={{ fontSize: 13 }}>Completez des quiz, simulations et consultez des fiches pour voir vos statistiques apparaitre ici.</div>
+                <div className="pg-card" style={{ padding: '26px 22px', textAlign: 'center', border: `1.5px dashed ${C.mintBorder}` }}>
+                    <i className="fas fa-seedling" style={{ fontSize: 34, color: C.green300, marginBottom: 12, display: 'block' }}></i>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 6 }}>Vous débutez votre parcours !</div>
+                    <div style={{ fontSize: 13, color: C.muted }}>Complétez des quiz, simulations et consultez des fiches pour voir vos statistiques apparaître ici.</div>
                 </div>
             )}
 
-            {/* Charts Row */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-                {/* Weekly Activity */}
-                <div style={{ background: 'white', borderRadius: 16, padding: '24px 22px', border: '1px solid #f0f0f0', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
-                    <h3 style={{ fontSize: 15, fontWeight: 800, color: NAVY, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <i className="fas fa-chart-bar" style={{ color: TEAL, fontSize: 14 }}></i>
-                        Activite des 7 derniers jours
-                    </h3>
+            <div className="prog-grid2">
+                {/* Activité hebdomadaire */}
+                <div className="pg-card" style={{ padding: '18px 18px 16px' }}>
+                    <div className="pg-card-head"><h3>Activité des 7 derniers jours</h3></div>
                     <WeeklyBarChart data={weeklyActivity} />
                 </div>
 
-                {/* Monthly Scores */}
-                <div style={{ background: 'white', borderRadius: 16, padding: '24px 22px', border: '1px solid #f0f0f0', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
-                    <h3 style={{ fontSize: 15, fontWeight: 800, color: NAVY, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <i className="fas fa-chart-line" style={{ color: TEAL, fontSize: 14 }}></i>
-                        Scores des 6 derniers mois
-                    </h3>
-                    <MonthlyScoresChart data={monthlyScores} />
-                </div>
+                {/* Point fort / à améliorer */}
+                {(strongest || weakest) ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                        {strongest && (
+                            <div className="pg-card" style={{ padding: '16px 18px', background: `linear-gradient(135deg, ${C.mint} 0%, #fff 100%)` }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                                    <IconBubble icon="fa-trophy" size={42} />
+                                    <div>
+                                        <div style={{ fontSize: 11, fontWeight: 700, color: C.green700, letterSpacing: 0.5, textTransform: 'uppercase' }}>Point fort</div>
+                                        <div style={{ fontSize: 15, fontWeight: 800, color: NAVY }}>{strongest.name || strongest.category_name || 'N/A'}</div>
+                                    </div>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                    <div style={{ flex: 1 }}><ProgressBar value={strongest.avg_score ?? strongest.score ?? 0} color={C.green500} height={9} /></div>
+                                    <div style={{ fontSize: 17, fontWeight: 800, color: C.green700, minWidth: 48, textAlign: 'right' }}>
+                                        {Math.round(strongest.avg_score ?? strongest.score ?? 0)}<span style={{ fontSize: 12 }}>/100</span>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                        {weakest && (
+                            <div className="pg-card" style={{ padding: '16px 18px', background: 'linear-gradient(135deg, #FFF7E6 0%, #fff 100%)', borderColor: '#FBE3B0' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                                    <IconBubble icon="fa-bullseye" size={42} color={AMBER} />
+                                    <div>
+                                        <div style={{ fontSize: 11, fontWeight: 700, color: '#B7791F', letterSpacing: 0.5, textTransform: 'uppercase' }}>À améliorer</div>
+                                        <div style={{ fontSize: 15, fontWeight: 800, color: NAVY }}>{weakest.name || weakest.category_name || 'N/A'}</div>
+                                    </div>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                                    <div style={{ flex: 1 }}><ProgressBar value={weakest.avg_score ?? weakest.score ?? 0} color={AMBER} height={9} /></div>
+                                    <div style={{ fontSize: 17, fontWeight: 800, color: '#B7791F', minWidth: 48, textAlign: 'right' }}>
+                                        {Math.round(weakest.avg_score ?? weakest.score ?? 0)}<span style={{ fontSize: 12 }}>/100</span>
+                                    </div>
+                                </div>
+                                <Link to="/evaluations" style={{ background: C.green700, color: '#fff', borderRadius: 10, padding: '8px 16px', fontSize: 13, fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                    <i className="fas fa-dumbbell"></i> Améliorer
+                                </Link>
+                            </div>
+                        )}
+                    </div>
+                ) : <div />}
             </div>
-
-            {/* Strongest / Weakest */}
-            {(strongest || weakest) && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-                    {/* Strongest */}
-                    {strongest && (
-                        <div style={{
-                            background: 'linear-gradient(135deg, #d1fae5 0%, #ecfdf5 100%)',
-                            border: '1px solid #a7f3d0',
-                            borderRadius: 16,
-                            padding: '22px 22px',
-                        }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                                <div style={{
-                                    width: 44, height: 44, borderRadius: 12,
-                                    background: '#10b98120',
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    fontSize: 20, color: GREEN,
-                                }}>
-                                    <i className="fas fa-trophy"></i>
-                                </div>
-                                <div>
-                                    <div style={{ fontSize: 11, fontWeight: 700, color: GREEN, letterSpacing: 0.5, textTransform: 'uppercase' }}>Point fort</div>
-                                    <div style={{ fontSize: 16, fontWeight: 800, color: NAVY }}>{strongest.name || strongest.category_name || 'N/A'}</div>
-                                </div>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <div style={{ flex: 1 }}>
-                                    <ProgressBar value={strongest.avg_score ?? strongest.score ?? 0} color={GREEN} height={10} />
-                                </div>
-                                <div style={{ fontSize: 18, fontWeight: 800, color: GREEN, minWidth: 48, textAlign: 'right' }}>
-                                    {Math.round(strongest.avg_score ?? strongest.score ?? 0)}<span style={{ fontSize: 12 }}>/100</span>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Weakest */}
-                    {weakest && (
-                        <div style={{
-                            background: 'linear-gradient(135deg, #fff7ed 0%, #fef3c7 100%)',
-                            border: '1px solid #fcd34d',
-                            borderRadius: 16,
-                            padding: '22px 22px',
-                        }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                                <div style={{
-                                    width: 44, height: 44, borderRadius: 12,
-                                    background: '#f59e0b20',
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    fontSize: 20, color: AMBER,
-                                }}>
-                                    <i className="fas fa-bullseye"></i>
-                                </div>
-                                <div>
-                                    <div style={{ fontSize: 11, fontWeight: 700, color: AMBER, letterSpacing: 0.5, textTransform: 'uppercase' }}>A ameliorer</div>
-                                    <div style={{ fontSize: 16, fontWeight: 800, color: NAVY }}>{weakest.name || weakest.category_name || 'N/A'}</div>
-                                </div>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-                                <div style={{ flex: 1 }}>
-                                    <ProgressBar value={weakest.avg_score ?? weakest.score ?? 0} color={AMBER} height={10} />
-                                </div>
-                                <div style={{ fontSize: 18, fontWeight: 800, color: AMBER, minWidth: 48, textAlign: 'right' }}>
-                                    {Math.round(weakest.avg_score ?? weakest.score ?? 0)}<span style={{ fontSize: 12 }}>/100</span>
-                                </div>
-                            </div>
-                            <button
-                                onClick={() => window.location.href = '/evaluations'}
-                                style={{
-                                    background: AMBER, color: 'white',
-                                    border: 'none', borderRadius: 8,
-                                    padding: '8px 18px',
-                                    fontSize: 12, fontWeight: 700, cursor: 'pointer',
-                                    display: 'inline-flex', alignItems: 'center', gap: 6,
-                                }}
-                            >
-                                <i className="fas fa-dumbbell"></i>
-                                Ameliorer
-                            </button>
-                        </div>
-                    )}
-                </div>
-            )}
         </div>
     );
 }
@@ -471,22 +442,22 @@ function CategoriesTab() {
             .finally(() => setLoading(false));
     }, []);
 
-    if (loading) return <LoadingSpinner message="Chargement des categories..." />;
+    if (loading) return <LoadingSpinner message="Chargement des catégories..." />;
 
     const categories = Array.isArray(data) ? data : (data?.categories || []);
 
     if (!categories || categories.length === 0) return (
-        <div style={{ background: 'white', borderRadius: 16, padding: '48px 24px', border: '1px solid #f0f0f0', textAlign: 'center' }}>
+        <div style={{ background: 'white', borderRadius: 22, padding: '48px 24px', border: '1px solid #E3EAE7', textAlign: 'center' }}>
             <i className="fas fa-layer-group" style={{ fontSize: 40, color: '#e5e7eb', marginBottom: 16, display: 'block' }}></i>
-            <div style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 6 }}>Aucune categorie encore</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 6 }}>Aucune catégorie encore</div>
             <div style={{ fontSize: 13, color: '#9ca3af', maxWidth: 320, margin: '0 auto' }}>
-                Commencez a faire des quiz et simulations pour voir vos progres par categorie.
+                Commencez à faire des quiz et simulations pour voir vos progrès par catégorie.
             </div>
         </div>
     );
 
     return (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+        <div className="prog-grid2" style={{ gap: 20 }}>
             {categories.map((cat, idx) => {
                 const quizScore = cat.quiz_avg_score ?? cat.quiz_score ?? 0;
                 const simScore = cat.simulation_avg_score ?? cat.simulation_score ?? 0;
@@ -498,14 +469,14 @@ function CategoriesTab() {
                 return (
                     <div key={cat.id || idx} style={{
                         background: 'white',
-                        borderRadius: 16,
-                        border: '1px solid #f0f0f0',
+                        borderRadius: 22,
+                        border: '1px solid #E3EAE7',
                         boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
                         overflow: 'hidden',
                     }}>
                         {/* Card Header */}
                         <div style={{
-                            background: 'linear-gradient(135deg, #1B2A4A 0%, #243758 100%)',
+                            background: 'linear-gradient(135deg, #0B4D3B 0%, #0C6B4F 100%)',
                             padding: '16px 20px',
                             display: 'flex',
                             alignItems: 'center',
@@ -565,7 +536,7 @@ function CategoriesTab() {
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                                     <span style={{ fontSize: 12, fontWeight: 600, color: '#6b7280', display: 'flex', alignItems: 'center', gap: 6 }}>
                                         <i className="fas fa-file-alt" style={{ color: AMBER, fontSize: 11 }}></i>
-                                        Fiches de revision
+                                        Fiches de révision
                                     </span>
                                     <span style={{ fontSize: 12, fontWeight: 700, color: AMBER }}>{ficheCount} fiche{ficheCount !== 1 ? 's' : ''}</span>
                                 </div>
@@ -628,7 +599,7 @@ function AIAnalysisTab() {
                 {/* Animated brain */}
                 <div style={{
                     width: 80, height: 80, borderRadius: '50%',
-                    background: 'linear-gradient(135deg, #e8f8f5 0%, #d1fae5 100%)',
+                    background: 'linear-gradient(135deg, #E6F6EF 0%, #D3EFE2 100%)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     margin: '0 auto 20px',
                     border: `2px solid ${TEAL}40`,
@@ -640,7 +611,7 @@ function AIAnalysisTab() {
                     L'IA analyse vos performances...
                 </div>
                 <div style={{ fontSize: 13, color: '#9ca3af', maxWidth: 320, margin: '0 auto 20px' }}>
-                    Cela peut prendre 10 a 20 secondes. Nous analysons vos quiz, simulations et activites.
+                    Cela peut prendre 10 à 20 secondes. Nous analysons vos quiz, simulations et activités.
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'center', gap: 6 }}>
                     {[0, 1, 2].map(i => (
@@ -653,8 +624,8 @@ function AIAnalysisTab() {
                 </div>
                 <style>{`
                     @keyframes ai-pulse {
-                        0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(91,188,180,0.3); }
-                        50% { transform: scale(1.05); box-shadow: 0 0 0 12px rgba(91,188,180,0); }
+                        0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(20,160,111,.3); }
+                        50% { transform: scale(1.05); box-shadow: 0 0 0 12px rgba(20,160,111,0); }
                     }
                     @keyframes typing-bounce {
                         0%, 100% { transform: translateY(0); opacity: 0.4; }
@@ -671,7 +642,7 @@ function AIAnalysisTab() {
                 <i className="fas fa-exclamation-triangle" style={{ fontSize: 36, color: AMBER, marginBottom: 14, display: 'block' }}></i>
                 <div style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 6 }}>Analyse indisponible</div>
                 <div style={{ fontSize: 13, color: '#9ca3af', marginBottom: 20 }}>
-                    Impossible de generer l'analyse. Completez d'abord quelques quiz et simulations.
+                    Impossible de générer l'analyse. Complétez d'abord quelques quiz et simulations.
                 </div>
                 <button onClick={fetchAnalysis} style={{
                     background: TEAL, color: 'white', border: 'none', borderRadius: 10,
@@ -679,7 +650,7 @@ function AIAnalysisTab() {
                     display: 'inline-flex', alignItems: 'center', gap: 8,
                 }}>
                     <i className="fas fa-redo"></i>
-                    Reessayer
+                    Réessayer
                 </button>
             </div>
         );
@@ -696,9 +667,9 @@ function AIAnalysisTab() {
             {/* Motivation box */}
             {motivation && (
                 <div style={{
-                    background: 'linear-gradient(135deg, #e8f8f5 0%, #d1fae5 100%)',
+                    background: 'linear-gradient(135deg, #E6F6EF 0%, #D3EFE2 100%)',
                     border: `1.5px solid ${TEAL}60`,
-                    borderRadius: 16,
+                    borderRadius: 22,
                     padding: '20px 24px',
                     display: 'flex',
                     gap: 14,
@@ -714,21 +685,21 @@ function AIAnalysisTab() {
                     </div>
                     <div>
                         <div style={{ fontSize: 11, fontWeight: 700, color: TEAL, letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 4 }}>
-                            Message personnalise
+                            Message personnalisé
                         </div>
                         <p style={{ fontSize: 14, color: NAVY, lineHeight: 1.6, margin: 0 }}>{motivation}</p>
                     </div>
                 </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+            <div className="prog-grid2" style={{ gap: 20 }}>
                 {/* Points forts */}
                 {strengths.length > 0 && (
                     <div style={{
                         background: 'white',
-                        borderRadius: 16,
+                        borderRadius: 22,
                         padding: '22px 22px',
-                        border: '1px solid #f0f0f0',
+                        border: '1px solid #E3EAE7',
                         boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
                     }}>
                         <h3 style={{ fontSize: 15, fontWeight: 800, color: NAVY, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -761,16 +732,16 @@ function AIAnalysisTab() {
                 {weaknesses.length > 0 && (
                     <div style={{
                         background: 'white',
-                        borderRadius: 16,
+                        borderRadius: 22,
                         padding: '22px 22px',
-                        border: '1px solid #f0f0f0',
+                        border: '1px solid #E3EAE7',
                         boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
                     }}>
                         <h3 style={{ fontSize: 15, fontWeight: 800, color: NAVY, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
                             <div style={{ width: 30, height: 30, borderRadius: 8, background: '#fff7ed', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: AMBER }}>
                                 <i className="fas fa-exclamation-triangle"></i>
                             </div>
-                            Points a ameliorer
+                            Points à améliorer
                         </h3>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                             {(Array.isArray(weaknesses) ? weaknesses : []).slice(0, 3).map((w, i) => (
@@ -797,23 +768,23 @@ function AIAnalysisTab() {
             {recommendations.length > 0 && (
                 <div style={{
                     background: 'white',
-                    borderRadius: 16,
+                    borderRadius: 22,
                     padding: '22px 22px',
-                    border: '1px solid #f0f0f0',
+                    border: '1px solid #E3EAE7',
                     boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
                 }}>
                     <h3 style={{ fontSize: 15, fontWeight: 800, color: NAVY, marginBottom: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <div style={{ width: 30, height: 30, borderRadius: 8, background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: BLUE }}>
+                        <div style={{ width: 30, height: 30, borderRadius: 8, background: C.mint, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: BLUE }}>
                             <i className="fas fa-lightbulb"></i>
                         </div>
-                        Recommandations personnalisees
+                        Recommandations personnalisées
                     </h3>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                         {(Array.isArray(recommendations) ? recommendations : []).slice(0, 5).map((rec, i) => (
                             <div key={i} style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
                                 <div style={{
                                     width: 28, height: 28, borderRadius: '50%',
-                                    background: 'linear-gradient(135deg, #5BBCB4 0%, #1B2A4A 100%)',
+                                    background: 'linear-gradient(135deg, #14A06F 0%, #0B4D3B 100%)',
                                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                                     fontSize: 12, color: 'white', fontWeight: 800, flexShrink: 0, marginTop: 1,
                                 }}>
@@ -874,27 +845,27 @@ function TimelineTab() {
             .finally(() => setLoading(false));
     }, []);
 
-    if (loading) return <LoadingSpinner message="Chargement de l'activite recente..." />;
+    if (loading) return <LoadingSpinner message="Chargement de l'activité récente..." />;
 
     const items = Array.isArray(data) ? data : (data?.items || data?.timeline || []);
 
     if (!items || items.length === 0) {
         return (
-            <div style={{ background: 'white', borderRadius: 16, padding: '56px 24px', border: '1px solid #f0f0f0', textAlign: 'center' }}>
+            <div style={{ background: 'white', borderRadius: 22, padding: '56px 24px', border: '1px solid #E3EAE7', textAlign: 'center' }}>
                 <i className="fas fa-history" style={{ fontSize: 40, color: '#e5e7eb', marginBottom: 16, display: 'block' }}></i>
-                <div style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 6 }}>Aucune activite recente</div>
+                <div style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 6 }}>Aucune activité récente</div>
                 <div style={{ fontSize: 13, color: '#9ca3af', maxWidth: 300, margin: '0 auto' }}>
-                    Completez un quiz, une simulation ou consultez une fiche pour voir votre activite ici.
+                    Complétez un quiz, une simulation ou consultez une fiche pour voir votre activité ici.
                 </div>
             </div>
         );
     }
 
     return (
-        <div style={{ background: 'white', borderRadius: 16, padding: '28px 28px', border: '1px solid #f0f0f0', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
+        <div style={{ background: 'white', borderRadius: 22, padding: '28px 28px', border: '1px solid #E3EAE7', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
             <h3 style={{ fontSize: 15, fontWeight: 800, color: NAVY, marginBottom: 24, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <i className="fas fa-history" style={{ color: TEAL }}></i>
-                Historique d'activite
+                Historique d'activité
             </h3>
             <div style={{ position: 'relative' }}>
                 {/* Vertical line */}
@@ -913,7 +884,7 @@ function TimelineTab() {
                         const color = typeColor(item.type);
                         const label = typeLabel(item.type);
                         const score = item.score ?? item.result ?? null;
-                        const title = item.title || item.name || item.subject || 'Activite';
+                        const title = item.title || item.name || item.subject || 'Activité';
                         const category = item.category_name || item.category || '';
                         const date = item.created_at || item.date || item.completed_at || '';
                         const isLast = i === items.length - 1;
@@ -943,7 +914,7 @@ function TimelineTab() {
                                     background: '#f8fafb',
                                     borderRadius: 12,
                                     padding: '14px 18px',
-                                    border: '1px solid #f0f0f0',
+                                    border: '1px solid #E3EAE7',
                                 }}>
                                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
                                         <div style={{ flex: 1, minWidth: 0 }}>
@@ -1010,9 +981,9 @@ function TimelineTab() {
 
 const TABS = [
     { key: 'overview', label: 'Vue d\'ensemble', icon: 'fas fa-chart-pie' },
-    { key: 'categories', label: 'Par categorie', icon: 'fas fa-layer-group' },
+    { key: 'categories', label: 'Par catégorie', icon: 'fas fa-layer-group' },
     { key: 'ai', label: 'Analyse IA', icon: 'fas fa-brain' },
-    { key: 'timeline', label: 'Activite recente', icon: 'fas fa-history' },
+    { key: 'timeline', label: 'Activité récente', icon: 'fas fa-history' },
 ];
 
 export default function Progress() {
@@ -1020,82 +991,34 @@ export default function Progress() {
     const [activeTab, setActiveTab] = useState('overview');
 
     return (
-        <div style={{ background: '#F8FAFB', minHeight: '100vh', paddingBottom: 60, fontFamily: 'inherit' }}>
+        <PageShell max={1000}>
+            <style>{progressCSS}</style>
+            <PageTop
+                title="Mes Résultats"
+                right={
+                    <Link to="/planification" aria-label="Planification" title="Planification"
+                        style={{ width: 40, height: 40, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: C.text, fontSize: 19 }}>
+                        <i className="far fa-calendar"></i>
+                    </Link>
+                }
+            />
 
-            {/* ── HEADER ── */}
-            <section style={{ background: 'linear-gradient(135deg, #1B2A4A 0%, #243758 60%, #2d4470 100%)', padding: '48px 0 52px' }}>
-                <div style={{ ...W }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-                        <div style={{
-                            width: 56, height: 56, borderRadius: 16,
-                            background: `${TEAL}30`,
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            fontSize: 24, color: TEAL, flexShrink: 0,
-                            border: `1.5px solid ${TEAL}50`,
-                        }}>
-                            <i className="fas fa-chart-line"></i>
-                        </div>
-                        <div>
-                            <span style={{ color: TEAL, fontWeight: 700, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>
-                                Suivi personnalise
-                            </span>
-                            <h1 style={{ fontSize: 30, fontWeight: 800, color: 'white', margin: 0, lineHeight: 1.2 }}>
-                                Rapports de Progression
-                            </h1>
-                            <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 14, margin: '6px 0 0', maxWidth: 480 }}>
-                                Suivez vos performances et identifiez vos axes d'amelioration
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* ── TABS ── */}
-            <div style={{ background: 'white', borderBottom: '1px solid #f0f0f0', position: 'sticky', top: 0, zIndex: 10, boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
-                <div style={{ ...W }}>
-                    <div style={{ display: 'flex', gap: 0, overflowX: 'auto' }}>
-                        {TABS.map(tab => {
-                            const active = activeTab === tab.key;
-                            return (
-                                <button
-                                    key={tab.key}
-                                    onClick={() => setActiveTab(tab.key)}
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: 8,
-                                        padding: '16px 22px',
-                                        background: 'none',
-                                        border: 'none',
-                                        borderBottom: active ? `3px solid ${TEAL}` : '3px solid transparent',
-                                        color: active ? TEAL : '#6b7280',
-                                        fontWeight: active ? 700 : 500,
-                                        fontSize: 14,
-                                        cursor: 'pointer',
-                                        whiteSpace: 'nowrap',
-                                        transition: 'all .15s',
-                                        marginBottom: -1,
-                                    }}
-                                    onMouseEnter={e => { if (!active) { e.currentTarget.style.color = NAVY; } }}
-                                    onMouseLeave={e => { if (!active) { e.currentTarget.style.color = '#6b7280'; } }}
-                                >
-                                    <i className={tab.icon} style={{ fontSize: 13 }}></i>
-                                    {tab.label}
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
+            <div className="pg-tabs" role="tablist">
+                {TABS.map(tab => (
+                    <Chip key={tab.key} active={activeTab === tab.key} onClick={() => setActiveTab(tab.key)} role="tab" aria-selected={activeTab === tab.key}>
+                        <i className={tab.icon} style={{ fontSize: 13 }}></i>
+                        {tab.label}
+                    </Chip>
+                ))}
             </div>
 
-            {/* ── TAB CONTENT ── */}
-            <div style={{ ...W, marginTop: 32 }}>
+            <div style={{ marginTop: 16 }}>
                 {activeTab === 'overview' && <OverviewTab />}
                 {activeTab === 'categories' && <CategoriesTab />}
                 {activeTab === 'ai' && <AIAnalysisTab />}
                 {activeTab === 'timeline' && <TimelineTab />}
             </div>
-
-        </div>
+        </PageShell>
     );
 }
+
