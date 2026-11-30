@@ -79,7 +79,7 @@ export function MesCours() {
     const years = [...new Set(sems.map(yearOf))];
     const yr = cur ? yearOf(cur) : null;
     const inYear = cur ? sems.filter(x => yearOf(x) === yr).flatMap(x => groups.get(x) || []) : [];
-    const courses = inYear.filter(c => f === 'tous' || (c.types || []).includes(f));
+    const courses = inYear.filter(c => f === 'tous' || (f === 'texte' ? (c.types || []).some(type => ['text', 'course'].includes(type)) : (c.types || []).includes(f)));
 
     if (!cur) {
         return (
@@ -150,7 +150,7 @@ export function MesCours() {
                 })}
             </div>
             <div style={{ margin: '4px 0 10px' }}>
-                <Pills items={[['tous', 'Tous'], ['pdf', 'PDF'], ['video', 'Vidéo'], ['audio', 'Audio']]} value={f} onChange={setF} />
+                <Pills items={[['tous', 'Tous'], ['pdf', 'PDF'], ['texte', 'Cours texte']]} value={f} onChange={setF} />
             </div>
             {!inYear.length && <div style={{ textAlign: 'center', color: K.muted, padding: 20 }}>Les cours de cette année arrivent bientôt.</div>}
             {(() => { const list = courses; return (
@@ -316,16 +316,15 @@ export function Bibliotheque() {
                 {!items && <Loading />}
                 {items && !items.length && <div style={{ textAlign: 'center', color: K.muted, padding: 24 }}>Aucune ressource pour l'instant.</div>}
                 {items?.map(it => (
-                    <Box key={`${it.kind}-${it.id}`} onClick={() => open(it)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 14, cursor: 'pointer', textAlign: 'left', width: '100%' }}>
+                    <Box key={`${it.kind}-${it.id}`} role="button" tabIndex={0} onClick={() => open(it)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(it); } }} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 14, cursor: 'pointer', textAlign: 'left', width: '100%' }}>
                         <span style={{ width: 40, height: 46, borderRadius: 8, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 21,
-                            background: it.kind === 'fiche' ? K.greenSoft : '#FDECEC', color: it.kind === 'fiche' ? K.green : K.red }}>
-                            <i className={`fas ${it.kind === 'fiche' ? 'fa-note-sticky' : 'fa-file-pdf'}`} />
+                            background: it.kind === 'epreuve' ? '#FDECEC' : K.greenSoft, color: it.kind === 'epreuve' ? K.red : K.green }}>
+                            <i className={`fas ${it.kind === 'fiche' ? 'fa-note-sticky' : it.kind === 'epreuve' ? 'fa-file-pdf' : 'fa-book-open'}`} />
                         </span>
                         <span style={{ flex: 1, minWidth: 0 }}>
                             <b style={{ display: 'block', fontSize: 14.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.title}</b>
-                            <span style={{ fontSize: 12.5, color: K.muted }}>{it.kind === 'fiche' ? it.sub : `${it.sub} • ${formatSize(it.size)}`}</span>
+                            <span style={{ fontSize: 12.5, color: K.muted }}>{it.sub}{it.size > 0 ? ` • ${formatSize(it.size)}` : ''}</span>
                         </span>
-                        <i className={`fas ${it.kind === 'fiche' ? 'fa-chevron-right' : 'fa-download'}`} style={{ color: K.text, fontSize: 16 }} />
                     </Box>
                 ))}
             </div>

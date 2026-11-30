@@ -1,4 +1,15 @@
-
 <!doctype html>
-<html lang="fr"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
-<body><div id="app"></div><script type="module" src="/design-preview.jsx"></script></body></html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>INSAM-IA — application locale</title>
+    <script>
+        const route = window.location.hash.replace(/^#/, '') || '/';
+        window.location.replace('http://127.0.0.1:8000' + (route.startsWith('/') ? route : '/'));
+    </script>
+</head>
+<body>
+    <p>Ouverture de l’application locale… <a href="http://127.0.0.1:8000/">Ouvrir INSAM-IA</a></p>
+</body>
+</html>

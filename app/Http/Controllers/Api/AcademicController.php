@@ -7,6 +7,8 @@ use App\Models\Category;
 use App\Models\CourseProgress;
 use App\Models\Exam;
 use App\Models\KnowledgeDocument;
+use App\Models\RevisionCard;
+use App\Models\QuizResult;
 use App\Models\UniteEnseignement;
 use App\Services\AcademicAccess;
 use Illuminate\Http\Request;
@@ -15,11 +17,14 @@ class AcademicController extends Controller
 {
     public function options()
     {
-        $filieres = Category::orderBy('sort_order')->orderBy('name')->get()
-            ->map(fn (Category $category) => [
-                'name' => $category->name,
-                'specialites' => [['id' => $category->id, 'name' => $category->name]],
-            ]);
+        $filieres = Category::with('filiere:id,name')->orderBy('sort_order')->orderBy('name')->get()
+            ->groupBy(fn (Category $category) => $category->filiere?->name ?? $category->name)
+            ->map(fn ($categories, $name) => [
+                'name' => $name,
+                'specialites' => $categories->map(fn (Category $category) => [
+                    'id' => $category->id, 'name' => $category->name,
+                ])->values(),
+            ])->values();
 
         return response()->json(['filieres' => $filieres]);
     }
@@ -105,6 +110,11 @@ class AcademicController extends Controller
         $global = $total ? (int) round(array_sum(array_column($courses, 'progress')) / $total) : 0;
         $next = collect($courses)->first(fn ($c) => $c['progress'] < 100 && $c['document_id']);
         $user = $request->user();
+        $quizResults = QuizResult::where('user_id', $user->id)->get();
+        $quizCount = $quizResults->count();
+        $quizCorrect = $quizResults->sum('score');
+        $quizQuestions = $quizResults->sum('total');
+        $quizPercent = $quizQuestions ? (int) round($quizCorrect / $quizQuestions * 100) : 0;
 
         return response()->json([
             'global' => $global,
@@ -112,8 +122,8 @@ class AcademicController extends Controller
             'message' => $done.' cours terminés sur '.$total.'.',
             'cours' => ['pct' => $global, 'done' => $done, 'total' => $total],
             'exercices' => ['pct' => 0, 'done' => 0, 'total' => 0],
-            'quiz' => ['pct' => 0, 'done' => 0, 'total' => 0],
-            'recap' => ['cours_termines' => $done, 'exercices_reussis' => 0, 'score_moyen' => 0],
+            'quiz' => ['pct' => $quizPercent, 'done' => $quizCount, 'total' => $quizCount],
+            'recap' => ['cours_termines' => $done, 'exercices_reussis' => 0, 'score_moyen' => $quizPercent],
             'details' => collect($courses)->map(fn ($c) => ['title' => $c['nom'], 'sub' => 'Semestre '.$c['semestre'], 'pct' => $c['progress'], 'done' => $c['progress'] === 100, 'at' => null]),
             'evolution' => [['pct' => null], ['pct' => null], ['pct' => null], ['pct' => null]],
             'time_seconds' => 0,
@@ -141,6 +151,14 @@ class AcademicController extends Controller
                 'id' => $e->id, 'kind' => 'epreuve', 'title' => $e->title, 'sub' => $e->matiere ?? 'Épreuve',
                 'size' => 0, 'file_path' => $e->file_path,
             ]));
+        }
+
+        if (in_array($tab, ['tous', 'fiches'], true)) {
+            $items = $items->concat(RevisionCard::where('user_id', $request->user()->id)
+                ->where('status', 'completed')->latest()->get()->map(fn ($card) => [
+                    'id' => $card->id, 'kind' => 'fiche', 'title' => $card->title,
+                    'sub' => $card->source ?: 'Fiche de révision', 'size' => 0, 'file_path' => null,
+                ]));
         }
 
         return response()->json(['items' => $items->values()]);

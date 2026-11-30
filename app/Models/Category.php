@@ -3,10 +3,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Category extends Model
 {
-    protected $fillable = ['name', 'description', 'icon', 'image', 'api_slug', 'sort_order'];
+    protected $fillable = ['name', 'description', 'icon', 'image', 'api_slug', 'sort_order', 'filiere_id'];
+
+    public function filiere(): BelongsTo { return $this->belongsTo(Filiere::class); }
 
     public function videos(): HasMany { return $this->hasMany(Video::class); }
     public function roadmapSteps(): HasMany { return $this->hasMany(RoadmapStep::class); }

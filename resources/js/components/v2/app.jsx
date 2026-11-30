@@ -198,10 +198,9 @@ export function SideMenu({ open, onClose }) {
 
 const TABS = [
     { to: '/dashboard', label: 'Accueil', icon: 'fa-house' },
-    { to: '/mes-cours', label: 'Mes Cours', icon: 'fa-book-open' },
-    { to: '/progression', label: 'Progression', icon: 'fa-chart-column' },
-    { to: '/quiz', label: 'Quiz', icon: 'fa-circle-question' },
-    { to: '/profil', label: 'Mon Espace', icon: 'fa-user' },
+    { to: '/revision', label: 'Révision', icon: 'fa-brain' },
+    { to: '/parcours/examens', label: 'Examens', icon: 'fa-file-circle-check' },
+    { to: '/parcours/plus', label: 'Plus', icon: 'fa-ellipsis' },
 ];
 
 export function AppTabs() {
@@ -220,7 +219,7 @@ export function AppTabs() {
             `}</style>
             <nav className="at">
                 {TABS.map(t => (
-                    <Link key={t.to} to={t.to} className={pathname === t.to || (t.to !== '/dashboard' && pathname.startsWith(t.to + '/')) ? 'on' : ''}>
+                    <Link key={t.to} to={t.to} className={pathname === t.to || (t.to === '/parcours/plus' && ['/mes-cours', '/progression', '/profil', '/fiches', '/bibliotheque'].some(path => pathname.startsWith(path))) || (t.to !== '/dashboard' && pathname.startsWith(t.to + '/')) ? 'on' : ''}>
                         <i className={`fas ${t.icon}`} />{t.label}
                     </Link>
                 ))}

@@ -640,10 +640,13 @@ export function ExamChoice() {
 }
 
 export function ParcoursPlus() {
+    const { user } = useAuth();
     const items = [
-        ['/parcours/progression', 'fa-chart-column', 'Ma progression'], ['/quiz', 'fa-circle-question', 'Quiz'], ['/fiches', 'fa-layer-group', 'Fiches de révision'],
-        ['/bibliotheque', 'fa-book', 'Bibliothèque'], ['/assistant', 'fa-robot', 'Assistant IA'], ['/session-bts', 'fa-award', 'Session examen BTS'],
-        ['/inscription-academique', 'fa-user-graduate', 'Modifier mon parcours'], ['/profil', 'fa-user', 'Mon espace'], ['/dashboard', 'fa-house', "Retour à l'accueil du site"],
+        ['/parcours/progression', 'fa-chart-column', 'Ma progression'], ['/mes-cours', 'fa-book-open', 'Mes cours'],
+        ['/quiz', 'fa-circle-question', 'Quiz'], ['/fiches', 'fa-layer-group', 'Fiches de révision'],
+        ['/bibliotheque', 'fa-book', 'Bibliothèque'], ['/assistant', 'fa-robot', 'Aide et assistance'],
+        ...(/^BTS2$|^HND2$/i.test(user?.niveau || '') ? [['/session-bts', 'fa-award', 'Session examen BTS']] : []),
+        ['/inscription-academique', 'fa-user-graduate', 'Modifier mon parcours'], ['/profil', 'fa-user', 'Mon profil'],
     ];
     return (
         <Shell>

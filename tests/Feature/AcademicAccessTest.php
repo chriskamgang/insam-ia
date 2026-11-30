@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\CourseProgress;
+use App\Models\Ecole;
+use App\Models\Filiere;
 use App\Models\KnowledgeDocument;
+use App\Models\RevisionCard;
 use App\Models\UniteEnseignement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -76,5 +79,38 @@ class AcademicAccessTest extends TestCase
         }
 
         $this->putJson('/api/academic', $payload)->assertOk()->assertJsonPath('user.niveau', 'BTS2');
+    }
+
+    public function test_library_filters_return_only_the_requested_real_resources(): void
+    {
+        [$category] = $this->catalogue();
+        $user = User::factory()->create(['category_id' => $category->id, 'niveau' => 'BTS1', 'role' => 'student']);
+        Sanctum::actingAs($user);
+        RevisionCard::create([
+            'user_id' => $user->id, 'category_id' => $category->id,
+            'title' => 'Ma fiche', 'content' => 'Contenu', 'status' => 'completed',
+        ]);
+
+        $fiches = $this->getJson('/api/academic/library?tab=fiches')->assertOk()->json('items');
+        $this->assertCount(1, $fiches);
+        $this->assertSame('fiche', $fiches[0]['kind']);
+
+        $cours = $this->getJson('/api/academic/library?tab=cours')->assertOk()->json('items');
+        $this->assertCount(2, $cours);
+        $this->assertSame(['cours', 'cours'], array_column($cours, 'kind'));
+    }
+
+    public function test_academic_options_group_specialties_under_their_filiere(): void
+    {
+        $ecole = Ecole::create(['name' => 'Institut']);
+        $filiere = Filiere::create(['ecole_id' => $ecole->id, 'name' => 'Informatique']);
+        Category::create(['name' => 'Développement web', 'icon' => 'fas fa-code', 'filiere_id' => $filiere->id]);
+        Category::create(['name' => 'Cybersécurité', 'icon' => 'fas fa-shield', 'filiere_id' => $filiere->id]);
+        Sanctum::actingAs(User::factory()->create());
+
+        $options = $this->getJson('/api/academic/options')->assertOk()->json('filieres');
+        $this->assertCount(1, $options);
+        $this->assertSame('Informatique', $options[0]['name']);
+        $this->assertSame(['Cybersécurité', 'Développement web'], array_column($options[0]['specialites'], 'name'));
     }
 }
