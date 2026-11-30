@@ -12,10 +12,16 @@ class KnowledgeDocument extends Model
         'content',
         'type',
         'category_id',
+        'ue_id',
     ];
 
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function ue(): BelongsTo
+    {
+        return $this->belongsTo(UniteEnseignement::class, 'ue_id');
     }
 }

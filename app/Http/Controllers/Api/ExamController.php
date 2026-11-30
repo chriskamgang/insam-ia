@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Exam;
 use App\Models\KnowledgeDocument;
 use App\Services\AiService;
+use App\Services\AcademicAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -13,7 +14,15 @@ class ExamController extends Controller
 {
     public function index(Request $request)
     {
+        $user = $request->user();
         $query = Exam::with('category:id,name');
+        if ($user->role !== 'admin') {
+            $semesters = AcademicAccess::semesters($user->niveau);
+            $query->where(fn ($q) => $q->where('uploaded_by', $user->id)
+                ->orWhere(fn ($own) => $own->where('category_id', $user->category_id)
+                    ->where(fn ($academic) => $academic->whereHas('ue', fn ($ue) => $ue->whereIn('semestre', $semesters))
+                        ->orWhereHas('unitesEnseignement', fn ($ue) => $ue->whereIn('semestre', $semesters)))));
+        }
 
         if ($request->filled('category_id')) {
             $query->where('category_id', $request->category_id);
@@ -43,6 +52,7 @@ class ExamController extends Controller
     public function show($id)
     {
         $exam = Exam::with('category:id,name')->findOrFail($id);
+        abort_unless(AcademicAccess::canAccessExam(request()->user(), $exam), 403);
 
         return response()->json(['exam' => $exam]);
     }
@@ -50,6 +60,7 @@ class ExamController extends Controller
     public function download($id)
     {
         $exam = Exam::findOrFail($id);
+        abort_unless(AcademicAccess::canAccessExam(request()->user(), $exam), 403);
 
         if (!$exam->file_path || !Storage::exists($exam->file_path)) {
             return response()->json(['message' => 'Fichier introuvable.'], 404);
@@ -116,6 +127,7 @@ class ExamController extends Controller
     public function aiCorrection($id)
     {
         $exam = Exam::with('category:id,name')->findOrFail($id);
+        abort_unless(AcademicAccess::canAccessExam(request()->user(), $exam), 403);
 
         // Check if we already have a cached correction
         if ($exam->correction_path && Storage::exists($exam->correction_path)) {

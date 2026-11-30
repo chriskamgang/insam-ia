@@ -130,9 +130,12 @@ export function ParcoursHome() {
             <Hello user={user} acc={acc} />
             {!user?.category_id ? <NeedSignup /> : (
                 <>
-                    <GlobalRing g={prog?.global ?? 0} />
-                    <div style={{ marginTop: 12 }}><Tiles prog={prog} /></div>
-                    <div style={{ marginTop: 14 }}><GreenButton onClick={() => navigate('/parcours/semestres')}>Accéder à mon parcours <i className="fas fa-arrow-right" /></GreenButton></div>
+                    <div className="pc-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 1fr) 2fr', gap: 20, alignItems: 'stretch' }}>
+                        <GlobalRing g={prog?.global ?? 0} />
+                        <Tiles prog={prog} />
+                    </div>
+                    <div style={{ marginTop: 20 }}><GreenButton onClick={() => navigate('/parcours/semestres')}>Accéder à mon parcours <i className="fas fa-arrow-right" /></GreenButton></div>
+                    <style>{'@media (max-width: 700px) { .pc-grid { grid-template-columns: 1fr !important; } }'}</style>
                 </>
             )}
         </Shell>
@@ -151,7 +154,7 @@ export function ParcoursSemestres() {
         all.forEach(c => { const k = semOf(c); if (!m.has(k)) m.set(k, []); m.get(k).push(c); });
         return m;
     }, [all]);
-    const sems = [...new Set([...acc.sems, ...groups.keys()])].sort((a, b) => a - b);
+    const sems = acc.sems;
     return (
         <Shell>
             <AppTitle title="Mes Semestres" sub="Votre parcours académique" onBack={() => navigate('/parcours')} />
@@ -159,7 +162,7 @@ export function ParcoursSemestres() {
             {courses && !all.length && <NeedSignup />}
             {courses && all.length > 0 && (
                 <>
-                    <div style={{ display: 'grid', gap: 10 }}>
+                    <div className="student-grid">
                         {sems.map(x => {
                             const list = groups.get(x) || [];
                             const pct = list.length ? Math.round(list.reduce((t, c) => t + c.progress, 0) / list.length) : 0;
@@ -221,9 +224,10 @@ export function ParcoursCours() {
     const { courses } = useParcours();
     const acc = levelAccess(user, courses?.max_level || 2);
     const all = courses?.courses || [];
-    const years = [...new Set([...acc.sems, ...all.map(semOf)].map(s => Math.ceil(s / 2)))].sort((a, b) => a - b);
-    const yr = Number(params.get('annee')) || years[years.length - 1] || 1;
-    const list = all.filter(c => Math.ceil(semOf(c) / 2) === yr);
+    const years = [...new Set(acc.sems.map(s => Math.ceil(s / 2)))].sort((a, b) => a - b);
+    const requestedYear = Number(params.get('annee'));
+    const yr = years.includes(requestedYear) ? requestedYear : years[years.length - 1] || 1;
+    const list = all.filter(c => acc.sems.includes(semOf(c)) && Math.ceil(semOf(c) / 2) === yr);
     return (
         <Shell>
             <AppTitle title="Mes Cours" sub="Choisissez une matière" onBack={() => navigate('/parcours/semestres')} />
@@ -243,7 +247,7 @@ export function ParcoursCours() {
             {!courses && <Loading />}
             {courses && !all.length && <NeedSignup />}
             {courses && all.length > 0 && !list.length && <div style={{ textAlign: 'center', color: K.muted, padding: 20 }}>Les cours de ces semestres arrivent bientôt.</div>}
-            <div style={{ display: 'grid', gap: 10 }}>
+            <div className="student-grid">
                 {list.map(c => {
                     const [icon, color] = matIcon(c.nom);
                     const ok = !!c.document_id;
@@ -302,7 +306,7 @@ const programme = (ch) => {
 function useDoc(docId) {
     const [doc, setDoc] = useState(null);
     useEffect(() => {
-        api.get(`/api/public/documents/${docId}`).then(r => setDoc(r.data.document || r.data.data || r.data)).catch(() => setDoc(false));
+        api.get(`/api/academic/documents/${docId}`).then(r => setDoc(r.data.document || r.data.data || r.data)).catch(() => setDoc(false));
     }, [docId]);
     return doc;
 }
@@ -316,6 +320,15 @@ export function ParcoursLecon() {
     const n = Math.min(Number(params.get('c')) || 0, Math.max(chs.length - 1, 0));
     const ch = chs[n];
     const [tab, setTab] = useState('resume');
+    const [completed, setCompleted] = useState(false);
+    const [savingCompletion, setSavingCompletion] = useState(false);
+    const [completionError, setCompletionError] = useState('');
+    const ueId = params.get('ue');
+    useEffect(() => {
+        if (!ueId) return;
+        api.get('/api/course-progress/check-completed', { params: { ue_id: ueId } })
+            .then(r => setCompleted(!!r.data.completed)).catch(() => setCompleted(false));
+    }, [ueId]);
     const key = `insam-notes-${docId}-${n}`;
     const [notes, setNotes] = useState('');
     useEffect(() => { setNotes(localStorage.getItem(key) || ''); setTab('resume'); }, [key]);
@@ -377,6 +390,21 @@ export function ParcoursLecon() {
                     <div style={{ marginTop: 14 }}>
                         <GreenButton onClick={() => navigate(`/parcours/exercices/${docId}?c=${n}${params.get('ue') ? `&ue=${params.get('ue')}` : ''}`)}>Commencer les exercices <i className="fas fa-arrow-right" /></GreenButton>
                     </div>
+                    {ueId && n === chs.length - 1 && (
+                        <div style={{ marginTop: 12 }}>
+                            <button disabled={completed || savingCompletion} onClick={async () => {
+                                setSavingCompletion(true); setCompletionError('');
+                                try {
+                                    await api.post('/api/course-progress/mark-completed', { ue_id: Number(ueId) });
+                                    setCompleted(true);
+                                } catch { setCompletionError('Impossible d’enregistrer la fin du cours.'); }
+                                finally { setSavingCompletion(false); }
+                            }} style={{ width: '100%', minHeight: 48, borderRadius: 14, border: `1px solid ${K.greenLine}`, background: completed ? K.greenSoft : '#fff', color: K.greenDark, fontWeight: 700, cursor: completed ? 'default' : 'pointer' }}>
+                                <i className={`fas ${completed ? 'fa-circle-check' : 'fa-check'}`} /> {completed ? 'Cours terminé' : savingCompletion ? 'Enregistrement…' : 'Marquer ce cours comme terminé'}
+                            </button>
+                            {completionError && <p role="alert" style={{ marginTop: 8, color: K.red, fontSize: 13 }}>{completionError}</p>}
+                        </div>
+                    )}
                 </>
             )}
         </Shell>
@@ -584,7 +612,7 @@ export function RevisionModes() {
     return (
         <Shell>
             <AppTitle title="Révision" sub="Choisissez un mode" />
-            <div style={{ display: 'grid', gap: 12 }}>
+            <div className="student-grid">
                 {modes.map(x => <Choice key={x.k} on={m === x.k} onClick={() => setM(x.k)} icon={x.icon} color={x.color} title={x.title} sub={x.sub} />)}
             </div>
             <div style={{ marginTop: 18 }}><GreenButton onClick={() => navigate(modes.find(x => x.k === m).to)}>Commencer <i className="fas fa-arrow-right" /></GreenButton></div>
@@ -600,7 +628,7 @@ export function ExamChoice() {
     return (
         <Shell>
             <AppTitle title="Examens" sub="Choisissez votre épreuve" />
-            <div style={{ display: 'grid', gap: 14 }}>
+            <div className="student-grid">
                 <Choice on={c === 'bts'} onClick={() => setC('bts')} icon="fa-trophy" color={K.gold} title="Examen BTS"
                     sub={`Épreuves officielles BTS${user?.filiere ? ` (${user.filiere})` : ''}`} badge="Recommandé" />
                 <Choice on={c === 'normal'} onClick={() => setC('normal')} icon="fa-file-lines" color={K.blue} title="Examen Normal"
@@ -612,15 +640,18 @@ export function ExamChoice() {
 }
 
 export function ParcoursPlus() {
+    const { user } = useAuth();
     const items = [
-        ['/parcours/progression', 'fa-chart-column', 'Ma progression'], ['/quiz', 'fa-circle-question', 'Quiz'], ['/fiches', 'fa-layer-group', 'Fiches de révision'],
-        ['/bibliotheque', 'fa-book', 'Bibliothèque'], ['/assistant', 'fa-robot', 'Assistant IA'], ['/session-bts', 'fa-award', 'Session examen BTS'],
-        ['/inscription-academique', 'fa-user-graduate', 'Modifier mon parcours'], ['/profil', 'fa-user', 'Mon espace'], ['/dashboard', 'fa-house', "Retour à l'accueil du site"],
+        ['/parcours/progression', 'fa-chart-column', 'Ma progression'], ['/mes-cours', 'fa-book-open', 'Mes cours'],
+        ['/quiz', 'fa-circle-question', 'Quiz'], ['/fiches', 'fa-layer-group', 'Fiches de révision'],
+        ['/bibliotheque', 'fa-book', 'Bibliothèque'], ['/assistant', 'fa-robot', 'Aide et assistance'],
+        ...(/^BTS2$|^HND2$/i.test(user?.niveau || '') ? [['/session-bts', 'fa-award', 'Session examen BTS']] : []),
+        ['/inscription-academique', 'fa-user-graduate', 'Modifier mon parcours'], ['/profil', 'fa-user', 'Mon profil'],
     ];
     return (
         <Shell>
             <AppTitle title="Plus" sub="Tous vos outils" />
-            <div style={{ display: 'grid', gap: 8 }}>
+            <div className="student-grid">
                 {items.map(([to, icon, t]) => (
                     <Link key={to} to={to} style={{ textDecoration: 'none', color: K.text }}>
                         <Box style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '13px 14px' }}>

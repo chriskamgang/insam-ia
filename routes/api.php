@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\MarketplaceController;
 use App\Http\Controllers\Api\CommunityController;
 use App\Http\Controllers\Api\CourseProgressController;
 use App\Http\Controllers\Api\RevisionPlanController;
+use App\Http\Controllers\Api\AcademicController;
 use Illuminate\Support\Facades\Route;
 
 // Auth
@@ -70,6 +71,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
     Route::put('/me', [AuthController::class, 'updateProfile']);
+
+    // Parcours académique et accès aux cours du niveau inscrit
+    Route::get('/academic/options', [AcademicController::class, 'options']);
+    Route::put('/academic', [AcademicController::class, 'update']);
+    Route::get('/academic/courses', [AcademicController::class, 'courses']);
+    Route::get('/academic/progression', [AcademicController::class, 'progression']);
+    Route::get('/academic/library', [AcademicController::class, 'library']);
+    Route::get('/academic/sujets', [AcademicController::class, 'sujets']);
+    Route::get('/academic/documents/{document}', [AcademicController::class, 'document']);
 
     // InsamTechs formations for user's filiere
     Route::get('/my-formations', [PublicController::class, 'myFormations']);

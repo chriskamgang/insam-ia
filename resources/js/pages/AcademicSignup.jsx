@@ -144,11 +144,9 @@ export default function AcademicSignup() {
     const specs = useMemo(() => (filieres.find(f => f.name === filiere)?.specialites || []), [filieres, filiere]);
     const match = (s) => !q || s.toLowerCase().includes(q.toLowerCase());
 
-    // BTS 1-2 (BTS 3 en sante), Licence (1 an), Master 1-2 ; deux semestres par niveau.
-    // Semestres numerotes a la suite : Licence S5-S6, Master 1 S7-S8, Master 2 S9.
-    // Acces cumulatif (maquettes 30/11/2026) : Niveau 1 = S1-S2, Niveau 2 = S1 a S4, Niveau 3 = S1 a S6.
-    const levels = theCycle === 'Licence' ? [[1, [5, 6]]]
-        : theCycle === 'Master' ? [[1, [7, 8]], [2, [7, 8, 9]]]
+    // Accès cumulatif : chaque niveau ajoute deux semestres.
+    const levels = theCycle === 'Licence' ? [[3, [1, 2, 3, 4, 5, 6]]]
+        : theCycle === 'Master' ? [[1, [1, 2, 3, 4, 5, 6, 7, 8]], [2, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]]]
         : isSante ? [[1, [1, 2]], [2, [1, 2, 3, 4]], [3, [1, 2, 3, 4, 5, 6]]] : [[1, [1, 2]], [2, [1, 2, 3, 4]]];
     const levelName = (a) => (theCycle === 'Licence' ? 'Licence' : theCycle === 'Master' ? `Master ${a}` : `${theCycle === 'HND' ? 'HND' : 'BTS'} ${a}`);
 
@@ -179,7 +177,7 @@ export default function AcademicSignup() {
     );
 
     return (
-        <AppShell>
+        <AppShell max={800}>
             <AppTitle title="Inscription académique" sub="Complétez votre parcours pour personnaliser votre expérience" onBack={back} />
             <Stepper step={step} />
 
@@ -338,7 +336,7 @@ export default function AcademicSignup() {
                             </button>
                         );
                     })}
-                    <Tip icon="fa-lightbulb" title="À savoir !">{theCycle === 'Licence' ? 'La Licence dure 1 an (semestres 5 et 6).' : theCycle === 'Master' ? 'Le Master dure 2 ans : Master 1 (S7 - S8) et Master 2 (S9).' : `Le ${theCycle} est organisé en ${isSante ? '3 niveaux (6 semestres)' : '2 niveaux (4 semestres)'}.`} Pour changer de cycle, revenez à l'étape 1.</Tip>
+                    <Tip icon="fa-lightbulb" title="À savoir !">{theCycle === 'Licence' ? 'La Licence donne accès aux cours des niveaux 1, 2 et 3 (semestres 1 à 6).' : theCycle === 'Master' ? 'Chaque niveau ajoute deux semestres après la Licence.' : `Le ${theCycle} est organisé en ${isSante ? '3 niveaux (6 semestres)' : '2 niveaux (4 semestres)'}.`} Pour changer de cycle, revenez à l'étape 1.</Tip>
                     <NavButtons label="Suivant" />
                     <div style={{ textAlign: 'center', marginTop: 22 }}>
                         <b style={{ fontSize: 17, color: K.greenDark }}>INSAM-IA</b>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\User;
+use App\Services\AcademicAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -19,7 +20,7 @@ class AuthController extends Controller
             'email' => 'required|email|unique:users',
             'telephone' => 'nullable|string|max:20',
             'filiere' => 'nullable|string|max:255',
-            'niveau' => 'nullable|string|max:10',
+            'niveau' => 'nullable|in:BTS1,BTS2,BTS3,HND1,HND2,HND3,LICENCE,L1,L2,L3,M1,M2',
             'password' => 'required|min:6|confirmed',
         ]);
 
@@ -78,8 +79,12 @@ class AuthController extends Controller
         $data = $request->validate([
             'name' => 'sometimes|string|max:255',
             'filiere' => 'nullable|string|max:255',
-            'niveau' => 'nullable|string|max:10',
+            'niveau' => 'nullable|in:BTS1,BTS2,BTS3,HND1,HND2,HND3,LICENCE,L1,L2,L3,M1,M2',
         ]);
+
+        if (array_key_exists('niveau', $data) && $data['niveau'] && !AcademicAccess::canChangeLevel($user, $data['niveau'])) {
+            return response()->json(['message' => 'Terminez les cours du niveau actuel avant de passer au niveau suivant.'], 403);
+        }
 
         if (isset($data['name'])) {
             $user->name = $data['name'];

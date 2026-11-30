@@ -10,19 +10,21 @@ use Illuminate\Http\Request;
 
 class QuizController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $quizzes = Quiz::with('category:id,name')
             ->where('is_published', true)
+            ->where('category_id', $request->user()->category_id)
             ->latest()
             ->get();
 
         return response()->json(['quizzes' => $quizzes]);
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
         $quiz = Quiz::with(['category:id,name', 'questions'])->findOrFail($id);
+        abort_unless($quiz->is_published && $quiz->category_id === $request->user()->category_id, 403);
 
         $quiz->questions->each(function ($question) {
             $question->makeHidden('correct_answer');
@@ -38,6 +40,7 @@ class QuizController extends Controller
         ]);
 
         $quiz = Quiz::with(['questions', 'category:id,name'])->findOrFail($id);
+        abort_unless($quiz->is_published && $quiz->category_id === $request->user()->category_id, 403);
 
         $answers = $request->answers;
         $score = 0;

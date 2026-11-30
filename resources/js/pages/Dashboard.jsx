@@ -36,9 +36,7 @@ const css = `
     box-shadow: 0 10px 22px rgba(12,107,79,.25); transition: transform .15s; }
 .db-btn:hover { transform: translateY(-1px); }
 .db-robot { width: 100%; max-width: 420px; justify-self: end; aspect-ratio: 194/220;
-    background: url('/images/home-robot.jpg') center / contain no-repeat;
-    -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000 70%, transparent 100%);
-            mask-image: radial-gradient(70% 70% at 50% 50%, #000 70%, transparent 100%); }
+    background: url('/images/insam-ai-companion.png') center / contain no-repeat; }
 
 /* Stats */
 .db-stats { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-radius: 22px; padding: 16px 8px;

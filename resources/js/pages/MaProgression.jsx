@@ -71,7 +71,7 @@ export default function MaProgression() {
                 </Ring>
             </div>
 
-            <div style={{ display: 'grid', gap: 10, marginTop: 14 }}>
+            <div className="student-grid" style={{ marginTop: 22 }}>
                 {ROWS.map(r => {
                     const x = d[r.k];
                     return (
