@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { isOverview } from './CourseRevision';
+import Markdown from '../components/v2/Markdown';
 import { AppShell, AppTitle, Box, Bar, Ring, GreenButton, GhostButton, Pills, Tip, K, levelAccess, semText } from '../components/v2/app';
 
 // Barre du bas habituelle du site (demande de Chris, 30/11/2026 : ne pas la changer).
@@ -553,40 +554,144 @@ function QuizRun({ title, sub, questions, err, onDone, onContinue, continueLabel
     );
 }
 
+/**
+ * Exercices d'un chapitre (03/12/2026, demande de Chris : « l'exercice ne doit pas etre comme un quiz »).
+ * De vrais exercices : enonce, indice, reponse redigee corrigee par l'IA (note /10), correction detaillee.
+ * Le Quiz (QCM) reste dans l'onglet Quiz de la page de cours.
+ */
 export function ParcoursExercices() {
     const { docId } = useParams();
     const [params] = useSearchParams();
     const navigate = useNavigate();
     const doc = useDoc(docId);
     const parsed = useMemo(() => chaptersOf(doc?.content, doc?.title), [doc]);
-    // Chapitre choisi sur la page de cours (par son titre) ; sinon par son rang.
     const wanted = params.get('t');
-    const chs = useMemo(() => (wanted && parsed.length && !parsed.some(c => c.title === wanted) ? [...parsed, { title: wanted, content: '' }] : parsed), [parsed, wanted]);
-    const byTitle = wanted ? chs.findIndex(c => c.title === wanted) : -1;
-    const n = byTitle >= 0 ? byTitle : Math.min(Number(params.get('c')) || 0, Math.max(chs.length - 1, 0));
-    const ch = chs[n];
+    const n = wanted ? Math.max(0, parsed.findIndex(c => c.title === wanted)) : Math.min(Number(params.get('c')) || 0, Math.max(parsed.length - 1, 0));
+    const chapter = wanted || parsed[n]?.title;
     const ue = params.get('ue');
-    const [qs, setQs] = useState(null);
+    const [list, setList] = useState(null);
     const [err, setErr] = useState('');
+    const [i, setI] = useState(0);
+    const [st, setSt] = useState({}); // index -> { answer, hint, corr, ai, note, self }
+    const [end, setEnd] = useState(null);
 
     useEffect(() => {
-        if (!ch) return;
-        setQs(null); setErr('');
-        api.post('/api/course-ai/quiz', { document_id: Number(docId), chapter_title: ch.title, chapter_content: ch.content.slice(0, 20000) })
-            .then(r => setQs((r.data.questions || []).slice(0, 10)))
+        if (!chapter) return;
+        setList(null); setErr(''); setI(0); setSt({}); setEnd(null);
+        api.post('/api/academic/exercises', { document_id: Number(docId), chapter_title: chapter })
+            .then(r => setList(r.data.exercises || []))
             .catch(e => setErr(e.response?.data?.message || 'Impossible de préparer les exercices pour le moment.'));
-    }, [docId, ch?.title]);
+    }, [docId, chapter]);
 
-    const done = (good, total) => {
-        api.post('/api/academic/quick-quiz/result', { title: `${doc?.title || 'Cours'} – ${ch.title}`.slice(0, 255), correct: good, total }).catch(() => {});
-        api.post('/api/academic/chapters/score', { document_id: Number(docId), chapter_title: ch.title.slice(0, 255), chapter_index: Number(params.get('c')) || n, correct: good, total }).catch(() => {});
+    const cur = st[i] || {};
+    const upd = (k, v) => setSt(s => ({ ...s, [i]: { ...(s[i] || {}), [k]: v } }));
+    const correct = async () => {
+        if (!cur.answer?.trim()) { toast.error('Écrivez d\'abord votre réponse.'); return; }
+        upd('loading', true);
+        try {
+            const r = await api.post('/api/academic/exercises/correct', { document_id: Number(docId), chapter_title: chapter, index: i, answer: cur.answer });
+            setSt(s => ({ ...s, [i]: { ...(s[i] || {}), loading: false, ai: r.data, note: r.data.note, corr: true } }));
+        } catch (e) {
+            upd('loading', false);
+            toast.error(e.response?.data?.message || 'Correction automatique indisponible : comparez avec la correction.');
+            upd('corr', true);
+        }
     };
-    const subject = doc ? `${doc.title}${ch ? ` – ${ch.title}` : ''}` : '';
+    const finish = () => {
+        const notes = list.map((_, k) => st[k]?.note).filter(v => v != null);
+        const total = list.length * 10;
+        const got = notes.reduce((a, b) => a + b, 0);
+        setEnd({ got, total, done: notes.length });
+        api.post('/api/academic/chapters/score', { document_id: Number(docId), chapter_title: chapter.slice(0, 255), chapter_index: Number(params.get('c')) || n, correct: Math.round(got), total }).catch(() => {});
+    };
+    const back = () => navigate(ue ? `/parcours/ue/${ue}` : `/cours/${docId}/revision`);
+    const sub = doc ? `${doc.title}${chapter ? ` – ${chapter.replace(/^[^\p{L}\p{N}]+/u, '')}` : ''}` : '';
+
+    if (end) {
+        const pct = Math.round(100 * end.got / end.total);
+        return (
+            <Shell>
+                <AppTitle title="Résultat des exercices" sub={sub} />
+                <div style={{ textAlign: 'center' }}>
+                    <Ring pct={pct} size={160} stroke={14} color={pct >= 50 ? K.green : '#F97316'}>
+                        <b style={{ display: 'block', fontSize: 30, color: K.navy }}>{Math.round(end.got * 20 / end.total * 10) / 10}/20</b>
+                        <span style={{ fontSize: 13 }}>{pct}%</span>
+                    </Ring>
+                </div>
+                <Box style={{ padding: 14, marginTop: 14, textAlign: 'center', background: K.greenSoft, borderColor: K.greenLine }}>
+                    {end.done < list.length ? `${list.length - end.done} exercice(s) sans note comptent 0. ` : ''}
+                    {pct >= 70 ? 'Très bon travail : passez au chapitre suivant.' : 'Relisez la correction des exercices ratés, puis réessayez.'}
+                </Box>
+                <div style={{ display: 'grid', gap: 10, marginTop: 14 }}>
+                    <GreenButton onClick={() => { setEnd(null); setI(0); }}>Revoir mes exercices <i className="fas fa-arrow-right" /></GreenButton>
+                    <GreenButton onClick={back}>{ue ? 'Retour aux chapitres' : 'Retour au cours'} <i className="fas fa-arrow-right" /></GreenButton>
+                </div>
+            </Shell>
+        );
+    }
+
+    const ex = list?.[i];
+    const btn = (bg, fg = '#fff') => ({ height: 40, padding: '0 14px', borderRadius: 10, border: bg === '#fff' ? `1.5px solid ${K.line}` : 0, background: bg, color: fg, fontWeight: 700, fontSize: 13.5, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8 });
     return (
-        <QuizRun title="Exercices" sub={subject} questions={qs} err={err} onDone={done}
-            tip={(pct) => (pct >= 90 ? `Bravo ! Vous maîtrisez « ${ch?.title} ». Passez à la suite.` : `Revoyez « ${ch?.title} » pour améliorer encore votre score.`)}
-            continueLabel={ue ? 'Retour aux chapitres' : 'Continuer'}
-            onContinue={() => navigate(ue ? `/parcours/ue/${ue}` : `/cours/${docId}/revision`)} />
+        <Shell>
+            <AppTitle title="Exercices" sub={sub} onBack={back} />
+            {err && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>{err}<Back /></Box>}
+            {!err && !list && <Loading text="Préparation des exercices (la première fois, quelques secondes)…" />}
+            {ex && (
+                <>
+                    <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
+                        {list.map((_, k) => (
+                            <button key={k} onClick={() => setI(k)} style={{ flex: 1, height: 36, borderRadius: 10, cursor: 'pointer', fontWeight: 700, fontSize: 13,
+                                border: `1.5px solid ${k === i ? K.green : K.line}`, background: st[k]?.note != null ? K.greenSoft : k === i ? '#fff' : '#F5F7F9', color: K.text }}>
+                                Ex. {k + 1}{st[k]?.note != null ? ` • ${st[k].note}/10` : ''}
+                            </button>
+                        ))}
+                    </div>
+                    <Box style={{ padding: 16 }}>
+                        <b style={{ display: 'block', fontSize: 15, color: K.green, marginBottom: 6 }}>Exercice {i + 1} / {list.length} — Énoncé</b>
+                        <Markdown text={ex.enonce} />
+                    </Box>
+                    {cur.hint && ex.indice && <div style={{ marginTop: 10 }}><Tip icon="fa-lightbulb" tone="yellow" title="Indice"><Markdown text={ex.indice} /></Tip></div>}
+                    <Box style={{ padding: 14, marginTop: 10 }}>
+                        <b style={{ fontSize: 14 }}>Votre réponse</b>
+                        <small style={{ display: 'block', color: K.muted, marginBottom: 6 }}>Rédigez votre démarche et vos résultats (vous pouvez aussi travailler sur papier, puis voir la correction).</small>
+                        <textarea value={cur.answer || ''} onChange={e => upd('answer', e.target.value)} rows={6} placeholder="Ma démarche… Mon résultat…"
+                            style={{ width: '100%', borderRadius: 12, border: `1px solid ${K.line}`, padding: 12, fontSize: 14, fontFamily: 'inherit', resize: 'vertical', boxSizing: 'border-box' }} />
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+                            <button onClick={correct} disabled={cur.loading} style={btn(K.green)}><i className={`fas ${cur.loading ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles'}`} /> {cur.loading ? 'Correction…' : 'Faire corriger ma réponse'}</button>
+                            {ex.indice && !cur.hint && <button onClick={() => upd('hint', true)} style={btn('#fff', K.text)}><i className="fas fa-lightbulb" style={{ color: '#C98A00' }} /> Indice</button>}
+                            <button onClick={() => upd('corr', !cur.corr)} style={btn('#fff', K.text)}><i className="fas fa-eye" style={{ color: K.blue }} /> {cur.corr ? 'Masquer la correction' : 'Voir la correction'}</button>
+                        </div>
+                    </Box>
+                    {cur.ai && (
+                        <Box style={{ padding: 14, marginTop: 10, background: cur.ai.note >= 5 ? K.greenSoft : '#FDECEC', borderColor: cur.ai.note >= 5 ? K.greenLine : '#F6C9C9' }}>
+                            <b style={{ display: 'block', fontSize: 16, marginBottom: 6 }}>Note : {cur.ai.note} / 10</b>
+                            <Markdown text={cur.ai.commentaire} />
+                        </Box>
+                    )}
+                    {cur.corr && (
+                        <Box style={{ padding: 16, marginTop: 10, borderColor: '#D6E4FD' }}>
+                            <b style={{ display: 'block', fontSize: 15, color: K.blue, marginBottom: 6 }}>Correction détaillée</b>
+                            <Markdown text={ex.correction} />
+                            {cur.note == null && (
+                                <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${K.line}` }}>
+                                    <small style={{ display: 'block', color: K.muted, marginBottom: 8 }}>Sans correction automatique, notez-vous honnêtement :</small>
+                                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                        {[[10, 'Réussi'], [5, 'À moitié'], [0, 'Raté']].map(([v, l]) => <button key={v} onClick={() => upd('note', v)} style={btn(v === 10 ? K.green : v === 5 ? '#F59E0B' : '#DC2626')}>{l}</button>)}
+                                    </div>
+                                </div>
+                            )}
+                        </Box>
+                    )}
+                    <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
+                        {i > 0 && <button onClick={() => setI(i - 1)} style={{ ...btn('#fff', K.text), height: 50, flex: 1, justifyContent: 'center' }}><i className="fas fa-arrow-left" /> Précédent</button>}
+                        {i + 1 < list.length
+                            ? <GreenButton style={{ flex: 2 }} onClick={() => setI(i + 1)}>Exercice suivant <i className="fas fa-arrow-right" /></GreenButton>
+                            : <GreenButton style={{ flex: 2 }} onClick={finish}>Terminer les exercices <i className="fas fa-check" /></GreenButton>}
+                    </div>
+                </>
+            )}
+        </Shell>
     );
 }
 
