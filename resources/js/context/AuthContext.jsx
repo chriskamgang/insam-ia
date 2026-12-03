@@ -8,11 +8,12 @@ export function AuthProvider({ children }) {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const token = localStorage.getItem('token');
+        const token = localStorage.getItem('token') || sessionStorage.getItem('token');
         if (token) {
             api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
             api.get('/api/me').then(r => setUser(r.data.user)).catch(() => {
                 localStorage.removeItem('token');
+                sessionStorage.removeItem('token');
                 delete api.defaults.headers.common['Authorization'];
             }).finally(() => setLoading(false));
         } else {
@@ -20,9 +21,11 @@ export function AuthProvider({ children }) {
         }
     }, []);
 
-    const login = async (email, password) => {
+    const login = async (email, password, remember = true) => {
         const { data } = await api.post('/api/login', { email, password });
-        localStorage.setItem('token', data.token);
+        localStorage.removeItem('token');
+        sessionStorage.removeItem('token');
+        (remember ? localStorage : sessionStorage).setItem('token', data.token);
         api.defaults.headers.common['Authorization'] = `Bearer ${data.token}`;
         setUser(data.user);
         return data;
@@ -31,6 +34,7 @@ export function AuthProvider({ children }) {
     const register = async (payload) => {
         const { data } = await api.post('/api/register', payload);
         localStorage.setItem('token', data.token);
+        sessionStorage.removeItem('token');
         api.defaults.headers.common['Authorization'] = `Bearer ${data.token}`;
         setUser(data.user);
         return data;
@@ -39,6 +43,7 @@ export function AuthProvider({ children }) {
     const logout = async () => {
         try { await api.post('/api/logout'); } catch {}
         localStorage.removeItem('token');
+        sessionStorage.removeItem('token');
         delete api.defaults.headers.common['Authorization'];
         setUser(null);
     };

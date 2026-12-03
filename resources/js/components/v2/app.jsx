@@ -67,7 +67,7 @@ export function AppLogo({ size = 40 }) {
 
 function Brand() {
     return (
-        <Link to="/dashboard" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
+        <Link className="app-brand" to="/dashboard" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', minWidth: 0 }}>
             <AppLogo size={40} />
             <span>
                 <span style={{ display: 'block', fontWeight: 800, fontSize: 19, color: K.text, letterSpacing: -.2, lineHeight: 1.1 }}>INSAM-IA</span>
@@ -207,13 +207,13 @@ export function AppTabs() {
     return (
         <>
             <style>{`
-                .at { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: none; background: #fff; border-top: 1px solid ${K.line};
+                .at { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: none; background: rgba(255,255,255,.97); border-top: 1px solid ${K.line};
                     padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgba(20,40,60,.06); }
-                .at a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0 2px; text-decoration: none; color: #6B7681; font-size: 11px; font-weight: 600; position: relative; }
+                .at a { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 48px; padding: 4px 0 2px; text-decoration: none; color: #6B7681; font-size: 11px; font-weight: 600; position: relative; }
                 .at a i { font-size: 19px; }
                 .at a.on { color: ${K.green}; }
                 .at a.on::before { content: ''; position: absolute; top: -7px; width: 46px; height: 3px; border-radius: 3px; background: ${K.green}; }
-                .at-space { display: none; height: 84px; }
+                .at-space { display: none; height: calc(76px + env(safe-area-inset-bottom)); }
                 @media (max-width: 1020px) { .at { display: flex; } .at-space { display: block; } }
             `}</style>
             <nav className="at">
@@ -238,6 +238,7 @@ export function AppHeader() {
     return (
         <>
             <style>{`
+                .app-header-inner { max-width: 1240px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 12px; }
                 .app-desktop-nav { display: flex; align-items: center; gap: 18px; margin-left: auto; }
                 .app-desktop-nav a, .app-desktop-nav summary { color: ${K.text}; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
                 .app-desktop-nav a:hover, .app-desktop-nav summary:hover { color: ${K.green}; }
@@ -253,9 +254,18 @@ export function AppHeader() {
                 .app-mobile-search { display: none; color: ${K.text}; font-size: 19px; padding: 6px; }
                 .app-menu-button { display: none; }
                 @media (max-width: 1020px) { .app-desktop-nav, .app-header-search { display: none; } .app-mobile-search { display: block; margin-left: auto; } .app-menu-button { display: block; } }
+                @media (max-width: 560px) {
+                    .app-header-inner { padding: 8px 12px; gap: 8px; }
+                    .app-brand > span:last-child > span:last-child { display: none !important; }
+                    .app-brand > span:last-child > span:first-child { font-size: 17px !important; }
+                    .app-brand > span:first-child { width: 36px !important; height: 36px !important; }
+                    .app-mobile-search { padding: 10px; }
+                    .at { padding-left: max(4px, env(safe-area-inset-left)); padding-right: max(4px, env(safe-area-inset-right)); }
+                    .at a { font-size: 10.5px; }
+                }
             `}</style>
             <header style={{ position: 'sticky', top: 0, zIndex: 50, background: 'rgba(255,255,255,.96)', backdropFilter: 'blur(8px)', borderBottom: `1px solid ${K.line}` }}>
-                <div style={{ maxWidth: 1240, margin: '0 auto', padding: '10px 20px', display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div className="app-header-inner">
                     <Brand />
                     <nav className="app-desktop-nav" aria-label="Navigation principale">
                         <Link to="/dashboard">Accueil</Link>
@@ -312,8 +322,8 @@ export function AppShell({ children, tabs = true, max = 1040 }) {
     return (
         <div className="student-shell" style={{ minHeight: '100vh', background: K.bg, color: K.text, fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
             <style>{`
-                .student-shell { background: radial-gradient(900px 420px at 0% 0%, #E9F6F0 0%, transparent 70%), #F6F8FA !important; }
-                .student-shell main.student-main { width: 100%; padding: 4px 28px 64px; }
+                .student-shell { background: radial-gradient(900px 420px at 0% 0%, #E9F6F0 0%, transparent 70%), #F6F8FA !important; overflow-x: clip; }
+                .student-shell main.student-main { width: 100%; min-width: 0; padding: 4px 28px 64px; }
                 .student-shell .student-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
                 .student-shell .student-grid > * { min-width: 0; }
                 .student-shell .student-overview-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; align-items: start; gap: 20px; }
@@ -322,7 +332,24 @@ export function AppShell({ children, tabs = true, max = 1040 }) {
                 .student-shell .student-card { box-shadow: 0 8px 28px rgba(20,40,60,.045); transition: border-color .18s, box-shadow .18s, transform .18s; }
                 .student-shell .student-card[style*="cursor: pointer"]:hover { border-color: ${K.greenLine} !important; box-shadow: 0 14px 32px rgba(20,40,60,.10); transform: translateY(-2px); }
                 .student-shell .student-card:focus-within { border-color: ${K.green}; }
-                @media (max-width: 860px) { .student-shell main.student-main { padding: 0 16px 24px; } .student-page-title { padding: 16px 0 14px !important; } .student-shell .student-grid { grid-template-columns: 1fr; gap: 10px; } .student-shell .student-overview-layout { grid-template-columns: 1fr; gap: 14px; } .student-shell .student-overview-aside { position: static; } }
+                @media (min-width: 561px) and (max-width: 1020px) {
+                    .student-shell main.student-main { padding: 8px 22px 24px; }
+                    .student-shell .student-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+                    .student-shell .student-overview-layout { grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; }
+                    .student-shell .student-overview-aside { position: static; }
+                }
+                @media (max-width: 560px) {
+                    .student-shell main.student-main { padding: 0 14px 18px; }
+                    .student-page-title { padding: 16px 0 14px !important; gap: 10px !important; }
+                    .student-page-title h1 { font-size: clamp(22px, 7vw, 28px) !important; }
+                    .student-page-title p { font-size: 13px !important; }
+                    .student-shell .student-grid, .student-shell .student-overview-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+                    .student-shell .student-overview-aside { position: static; }
+                    .student-shell .student-card { border-radius: 15px !important; }
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    .student-shell *, .at *, .sm { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+                }
             `}</style>
             <AppHeader />
             <main className="student-main" style={{ maxWidth: max, margin: '0 auto' }}>{children}</main>

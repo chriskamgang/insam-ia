@@ -168,16 +168,16 @@ export function ParcoursSemestres() {
         <Shell>
             <AppTitle title="Mes Semestres" sub="Votre parcours académique" onBack={() => navigate('/parcours')} />
             {!courses && <Loading />}
-            {courses && !all.length && <NeedSignup />}
-            {courses && all.length > 0 && (
+            {courses && !user?.category_id && <NeedSignup />}
+            {courses && user?.category_id && (
                 <>
                     <div className="student-grid">
                         {sems.map(x => {
                             const list = groups.get(x) || [];
                             const pct = list.length ? Math.round(list.reduce((t, c) => t + c.progress, 0) / list.length) : 0;
-                            const done = list.length > 0 && pct >= 100;
+                                    const done = list.length > 0 && pct >= 100;
                             return (
-                                <Box key={x} onClick={() => navigate(`/parcours/cours?annee=${Math.ceil(x / 2)}`)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', cursor: 'pointer',
+                                <Box key={x} onClick={() => navigate(`/parcours/cours?annee=${Math.ceil(x / 2)}&semestre=${x}`)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', cursor: 'pointer',
                                     background: done ? K.greenSoft : '#fff', borderColor: done ? K.greenLine : K.line }}>
                                     <span style={{ width: 38, height: 38, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 800,
                                         background: done ? K.green : '#fff', color: done ? '#fff' : K.green, border: done ? 0 : `2px solid ${K.greenLine}` }}>
@@ -190,7 +190,7 @@ export function ParcoursSemestres() {
                                         </span>
                                         <span style={{ display: 'block', margin: '6px 0 4px' }}><Bar pct={pct} color={K.green} /></span>
                                         <small style={{ color: done ? K.green : K.muted, fontWeight: 600 }}>
-                                            {done ? <><i className="fas fa-circle-check" /> Terminé</> : !list.length ? 'Bientôt disponible' : pct > 0 ? 'En cours' : 'À commencer'}
+                                            {done ? <><i className="fas fa-circle-check" /> Terminé</> : !list.length ? 'Programme à compléter' : pct > 0 ? 'En cours' : 'À commencer'}
                                         </small>
                                     </span>
                                     <i className="fas fa-chevron-right" style={{ color: K.muted }} />
@@ -236,7 +236,10 @@ export function ParcoursCours() {
     const years = [...new Set(acc.sems.map(s => Math.ceil(s / 2)))].sort((a, b) => a - b);
     const requestedYear = Number(params.get('annee'));
     const yr = years.includes(requestedYear) ? requestedYear : years[years.length - 1] || 1;
-    const list = all.filter(c => acc.sems.includes(semOf(c)) && Math.ceil(semOf(c) / 2) === yr);
+    const yearSemesters = acc.sems.filter(s => Math.ceil(s / 2) === yr);
+    const requestedSemester = Number(params.get('semestre'));
+    const selectedSemester = yearSemesters.includes(requestedSemester) ? requestedSemester : yearSemesters[0];
+    const list = all.filter(c => acc.sems.includes(semOf(c)) && semOf(c) === selectedSemester);
     return (
         <Shell>
             <AppTitle title="Mes Cours" sub="Choisissez une matière" onBack={() => navigate('/parcours/semestres')} />
@@ -245,17 +248,20 @@ export function ParcoursCours() {
                     {years.map(y => {
                         const on = y === yr;
                         return (
-                            <button key={y} onClick={() => setParams({ annee: y })} style={{ flex: 1, padding: '12px 10px', borderRadius: 999, cursor: 'pointer', fontWeight: 700, fontSize: 14,
+                            <button key={y} onClick={() => setParams({ annee: y, semestre: (y - 1) * 2 + 1 })} style={{ flex: 1, padding: '12px 10px', borderRadius: 999, cursor: 'pointer', fontWeight: 700, fontSize: 14,
                                 border: on ? 0 : `1px solid ${K.line}`, background: on ? `linear-gradient(90deg, ${K.greenDark}, ${K.green})` : '#fff', color: on ? '#fff' : K.text }}>
-                                Semestre {2 * y - 1}-{2 * y}
+                                Année {y}
                             </button>
                         );
                     })}
                 </div>
             )}
+            {yearSemesters.length > 1 && <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+                {yearSemesters.map(semester => <button key={semester} onClick={() => setParams({ annee: yr, semestre: semester })} aria-pressed={semester === selectedSemester} style={{ flex: 1, padding: '10px 12px', borderRadius: 12, cursor: 'pointer', fontWeight: 700, border: `1px solid ${semester === selectedSemester ? K.green : K.line}`, background: semester === selectedSemester ? K.greenSoft : '#fff', color: semester === selectedSemester ? K.greenDark : K.text }}>Semestre {semester}</button>)}
+            </div>}
             {!courses && <Loading />}
-            {courses && !all.length && <NeedSignup />}
-            {courses && all.length > 0 && !list.length && <div style={{ textAlign: 'center', color: K.muted, padding: 20 }}>Les cours de ces semestres arrivent bientôt.</div>}
+            {courses && !user?.category_id && <NeedSignup />}
+            {courses && user?.category_id && !list.length && <div style={{ textAlign: 'center', color: K.muted, padding: 20 }}>Aucun cours n’est encore publié pour cette année. Le programme sera affiché ici dès qu’il sera ajouté.</div>}
             <div className="student-grid">
                 {list.map(c => {
                     const [icon, color] = matIcon(c.nom);
@@ -623,14 +629,16 @@ function Choice({ on, onClick, icon, color, title, sub, badge }) {
 }
 
 export function RevisionModes() {
+    const { user } = useAuth();
     const navigate = useNavigate();
-    const [m, setM] = useState('generale');
+    const isLicence = /^L/i.test(user?.niveau || '');
     const modes = [
-        { k: 'generale', icon: 'fa-graduation-cap', color: K.navy, title: 'Révision Générale', sub: 'Tout le programme', to: '/revision' },
-        { k: 'matiere', icon: 'fa-book-open', color: K.blue, title: 'Révision par Matière', sub: 'Choisissez une matière', to: '/parcours/cours' },
-        { k: 'chapitre', icon: 'fa-bullseye', color: '#DC2626', title: 'Révision par Chapitre', sub: 'Renforcer une notion', to: '/fiches' },
-        { k: 'bts', icon: 'fa-trophy', color: K.gold, title: 'Révision BTS', sub: 'Sujets et corrigés BTS', to: '/session-bts/sujets' },
+        { k: 'generale', icon: 'fa-graduation-cap', color: K.navy, title: 'Révision générale', sub: `Revoir les cours accessibles : ${levelAccess(user).sems.length} semestres`, to: '/mes-cours' },
+        { k: 'matiere', icon: 'fa-book-open', color: K.blue, title: 'Révision par matière', sub: 'Choisir une matière et reprendre son cours', to: '/mes-cours' },
+        { k: 'personnalisee', icon: 'fa-bullseye', color: '#DC2626', title: 'Revoir mes fiches', sub: 'Retrouver vos fiches enregistrées', to: '/fiches/mes-fiches' },
+        ...(!isLicence && levelAccess(user).n >= 2 ? [{ k: 'diplome', icon: 'fa-trophy', color: K.gold, title: 'Préparation BTS', sub: 'Sujets et épreuves BTS adaptés au parcours', to: '/session-bts/sujets' }] : []),
     ];
+    const [m, setM] = useState(modes[0].k);
     return (
         <Shell>
             <AppTitle title="Révision" sub="Choisissez un mode" />
@@ -645,18 +653,20 @@ export function RevisionModes() {
 export function ExamChoice() {
     const { user } = useAuth();
     const navigate = useNavigate();
-    const [c, setC] = useState('bts');
-    const go = { bts: '/session-bts', normal: '/simulation' };
+    const isLicence = /^L/i.test(user?.niveau || '');
+    const isBtsLevel = /^(BTS|HND)2$/i.test(user?.niveau || '');
+    const choices = [
+        { id: 'normal', icon: 'fa-file-lines', color: K.blue, title: 'Évaluation de cours', sub: 'Un quiz sur les matières de vos semestres accessibles', to: '/quiz' },
+        ...(isLicence ? [{ id: 'diplome', icon: 'fa-graduation-cap', color: K.gold, title: 'Préparation Licence', sub: 'Réviser le programme de Licence avec les quiz accessibles', to: '/quiz' }] : isBtsLevel ? [{ id: 'diplome', icon: 'fa-trophy', color: K.gold, title: 'Préparation BTS', sub: 'Consulter les sujets et épreuves BTS de votre parcours', to: '/session-bts' }] : []),
+    ];
+    const [selected, setSelected] = useState('normal');
     return (
         <Shell>
             <AppTitle title="Examens" sub="Choisissez votre épreuve" />
             <div className="student-grid">
-                <Choice on={c === 'bts'} onClick={() => setC('bts')} icon="fa-trophy" color={K.gold} title="Examen BTS"
-                    sub={`Épreuves officielles BTS${user?.filiere ? ` (${user.filiere})` : ''}`} badge="Recommandé" />
-                <Choice on={c === 'normal'} onClick={() => setC('normal')} icon="fa-file-lines" color={K.blue} title="Examen Normal"
-                    sub="Évaluation classique sur vos cours" />
+                {choices.map(choice => <Choice key={choice.id} on={selected === choice.id} onClick={() => setSelected(choice.id)} icon={choice.icon} color={choice.color} title={choice.title} sub={`${choice.sub}${user?.filiere ? ` • ${user.filiere}` : ''}`} />)}
             </div>
-            <div style={{ marginTop: 20 }}><GreenButton onClick={() => navigate(go[c])}>Commencer <i className="fas fa-arrow-right" /></GreenButton></div>
+            <div style={{ marginTop: 20 }}><GreenButton onClick={() => navigate(choices.find(choice => choice.id === selected).to)}>Continuer <i className="fas fa-arrow-right" /></GreenButton></div>
         </Shell>
     );
 }
