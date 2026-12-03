@@ -82,7 +82,7 @@ export default function Register() {
                 .rg-page { min-height: 100vh; display: flex; justify-content: center; background: #fff; font-family: 'Inter', 'Segoe UI', sans-serif; color: ${C.text}; position: relative; overflow: hidden; }
                 .rg-page::before { content: ''; position: absolute; inset: 0; pointer-events: none;
                     background: radial-gradient(60% 35% at 100% 0%, ${C.mint} 0%, transparent 70%), radial-gradient(50% 30% at 0% 100%, ${C.mint} 0%, transparent 70%); }
-                .rg-wrap { position: relative; width: 100%; max-width: 480px; padding: 28px 22px 24px; }
+                .rg-wrap { position: relative; width: 100%; max-width: 600px; padding: 28px 22px 24px; }
                 .rg-brand { display: flex; align-items: center; gap: 14px; text-decoration: none; }
                 .rg-name { font-size: 30px; font-weight: 800; color: ${C.green900}; line-height: 1; }
                 .rg-tag { font-size: 13px; color: ${C.body}; margin-top: 5px; }
@@ -98,7 +98,8 @@ export default function Register() {
                 .rg-in::placeholder { color: #6B7774; }
                 .rg-in:focus { border-color: ${C.green500}; background: #fff; }
                 select.rg-in { cursor: pointer; }
-                .rg-eye { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); background: none; border: 0; cursor: pointer; color: #2D3A37; font-size: 16px; }
+                .rg-eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: 0; width: 44px; height: 44px; border-radius: 10px; cursor: pointer; color: #2D3A37; font-size: 16px; }
+                .rg-in:focus-visible, .rg-eye:focus-visible, .rg-btn:focus-visible, .rg-login:focus-visible { outline: 3px solid #77C9A8; outline-offset: 2px; }
                 .rg-btn { width: 100%; height: 56px; border: 0; border-radius: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px;
                     font-size: 18px; font-weight: 700; color: #fff; background: ${GRADIENT}; box-shadow: 0 10px 22px rgba(12,107,79,.28); margin-top: 6px; }
                 .rg-btn:disabled { opacity: .7; cursor: wait; }
@@ -107,9 +108,22 @@ export default function Register() {
                 .rg-login i { color: ${C.green700}; }
                 .rg-login span { flex: 1; }
                 .rg-login strong { color: ${C.green900}; }
+                @media (max-width: 620px) { .rg-wrap { max-width: 500px; padding: 22px 20px calc(24px + env(safe-area-inset-bottom)); } }
                 .rg-foot { display: flex; align-items: center; gap: 12px; margin-top: 22px; font-size: 13px; color: #44514E; }
                 .rg-foot::before, .rg-foot::after { content: ''; flex: 1; height: 1px; background: #CFD9D5; }
-                @media (max-width: 400px) { .rg-row { grid-template-columns: 1fr; gap: 0; } }
+                @media (max-width: 460px) {
+                    .rg-wrap { padding: 18px 16px calc(22px + env(safe-area-inset-bottom)); }
+                    .rg-brand > span:first-child { width: 52px !important; height: 52px !important; }
+                    .rg-name { font-size: 26px; }
+                    .rg-tag { font-size: 11.5px; }
+                    .rg-title { font-size: 25px; margin-top: 22px; }
+                    .rg-card { padding: 18px 15px; border-radius: 22px; }
+                    .rg-row { grid-template-columns: 1fr; gap: 0; }
+                    .rg-in { height: 50px; font-size: 16px; }
+                    .rg-login { gap: 10px; padding: 12px; font-size: 13px; }
+                    .rg-login span { min-width: 0; }
+                    .rg-foot { font-size: 11px; gap: 8px; }
+                }
             `}</style>
 
             <div className="rg-wrap">
@@ -128,8 +142,8 @@ export default function Register() {
                 <div className="rg-card">
                     <form onSubmit={handleSubmit}>
                         <div className="rg-row">
-                            <Field icon="fa-user"><input className="rg-in" placeholder="Nom" value={form.nom} onChange={set('nom')} required autoComplete="family-name" /></Field>
-                            <Field icon="fa-user"><input className="rg-in" placeholder="Prénom" value={form.prenom} onChange={set('prenom')} required autoComplete="given-name" /></Field>
+                            <Field icon="fa-user"><input className="rg-in" placeholder="Nom" aria-label="Nom" value={form.nom} onChange={set('nom')} required autoComplete="family-name" /></Field>
+                            <Field icon="fa-user"><input className="rg-in" placeholder="Prénom" aria-label="Prénom" value={form.prenom} onChange={set('prenom')} required autoComplete="given-name" /></Field>
                         </div>
                         <Field icon="fa-envelope"><input className="rg-in" type="email" placeholder="Votre adresse email" value={form.email} onChange={set('email')} required autoComplete="email" /></Field>
                         <Field icon="fa-phone"><input className="rg-in" type="tel" placeholder="Téléphone (+237 6XX XXX XXX)" value={form.telephone} onChange={set('telephone')} autoComplete="tel" /></Field>
@@ -151,12 +165,12 @@ export default function Register() {
                         </Field>
                         <Field icon="fa-lock">
                             <input className="rg-in" type={showPassword ? 'text' : 'password'} placeholder="Mot de passe (min. 6 caractères)" value={form.password} onChange={set('password')} required autoComplete="new-password" />
-                            <button type="button" className="rg-eye" onClick={() => setShowPassword(v => !v)} tabIndex={-1} aria-label="Afficher le mot de passe">
+                            <button type="button" className="rg-eye" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>
                                 <i className={`far ${showPassword ? 'fa-eye' : 'fa-eye-slash'}`} />
                             </button>
                         </Field>
                         <Field icon="fa-lock">
-                            <input className="rg-in" type={showPassword ? 'text' : 'password'} placeholder="Confirmez le mot de passe" value={form.password_confirmation} onChange={set('password_confirmation')} required autoComplete="new-password" />
+                            <input className="rg-in" type={showPassword ? 'text' : 'password'} placeholder="Confirmez le mot de passe" aria-label="Confirmez le mot de passe" value={form.password_confirmation} onChange={set('password_confirmation')} required autoComplete="new-password" />
                         </Field>
                         <button type="submit" className="rg-btn" disabled={loading}>
                             <i className="fas fa-user-plus" /> {loading ? 'Création…' : 'Créer mon compte'}

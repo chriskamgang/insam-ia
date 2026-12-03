@@ -67,27 +67,6 @@ const Icon = {
             <path d="m9 6 6 6-6 6" />
         </svg>
     ),
-    Google: () => (
-        <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true">
-            <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
-            <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
-            <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
-            <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
-        </svg>
-    ),
-    Microsoft: () => (
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#F25022" d="M2 2h9.5v9.5H2z" />
-            <path fill="#7FBA00" d="M12.5 2H22v9.5h-9.5z" />
-            <path fill="#00A4EF" d="M2 12.5h9.5V22H2z" />
-            <path fill="#FFB900" d="M12.5 12.5H22V22h-9.5z" />
-        </svg>
-    ),
-    GitHub: () => (
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="#111" aria-hidden="true">
-            <path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" />
-        </svg>
-    ),
 };
 
 export default function Login() {
@@ -102,7 +81,7 @@ export default function Login() {
         e.preventDefault();
         setLoading(true);
         try {
-            await login(form.email, form.password);
+            await login(form.email, form.password, rememberMe);
             toast.success('Bienvenue !');
             navigate('/dashboard');
         } catch (err) {
@@ -111,9 +90,6 @@ export default function Login() {
             setLoading(false);
         }
     };
-
-    // Pas encore de connexion Google / Microsoft / GitHub cote serveur.
-    const socialSoon = (name) => toast(`Connexion avec ${name} bientôt disponible`, { icon: 'ℹ️' });
 
     return (
         <div className="lg-page">
@@ -130,6 +106,19 @@ export default function Login() {
                         radial-gradient(50% 30% at 0% 100%, ${C.mint} 0%, transparent 70%);
                 }
                 .lg-wrap { position: relative; width: 100%; max-width: 440px; padding: 28px 22px 20px; }
+                @media (min-width: 761px) {
+                    .lg-wrap { max-width: 960px; padding: 38px 30px 28px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, .92fr); column-gap: 42px; align-content: center; }
+                    .lg-brand, .lg-foot, .lg-legal { grid-column: 1 / -1; }
+                    .lg-hero { grid-column: 1; grid-row: 2 / span 2; align-self: center; min-height: 300px; margin: 12px 0 0; }
+                    .lg-hero-text { width: 76%; }
+                    .lg-title { font-size: clamp(32px, 4vw, 48px); }
+                    .lg-hero-img { width: 64%; height: 300px; }
+                    .lg-wave { left: 0; }
+                    .lg-card { grid-column: 2; grid-row: 2; align-self: end; }
+                    .lg-register { grid-column: 2; grid-row: 3; align-self: start; }
+                    .lg-foot { margin-top: 30px; }
+                    .lg-corner { width: 180px; height: 135px; }
+                }
                 .lg-brand { display: flex; align-items: center; gap: 16px; }
                 .lg-logo {
                     width: 70px; height: 70px; border-radius: 18px; flex-shrink: 0;
@@ -170,11 +159,13 @@ export default function Login() {
                 }
                 .lg-input::placeholder { color: #6B7774; }
                 .lg-input:focus { border-color: ${C.green500}; background: #fff; }
-                .lg-eye { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); background: none; border: 0; padding: 0; cursor: pointer; display: flex; }
+                .lg-eye { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: 0; width: 44px; height: 44px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+                .lg-eye:hover { background: ${C.mint}; }
                 .lg-row { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 20px; }
                 .lg-check { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; user-select: none; }
                 .lg-check input { width: 20px; height: 20px; accent-color: ${C.green700}; cursor: pointer; margin: 0; }
                 .lg-forgot { font-size: 14px; font-weight: 600; color: ${C.green700}; text-decoration: underline; text-underline-offset: 3px; }
+                .lg-recovery { max-width: 58%; text-align: right; font-size: 12px; line-height: 1.4; color: ${C.muted}; }
                 .lg-btn {
                     width: 100%; height: 56px; border: 0; border-radius: 16px; cursor: pointer;
                     display: flex; align-items: center; justify-content: center; gap: 12px;
@@ -184,14 +175,9 @@ export default function Login() {
                 }
                 .lg-btn:hover { transform: translateY(-1px); }
                 .lg-btn:disabled { opacity: .7; cursor: wait; transform: none; }
+                .lg-btn:focus-visible, .lg-eye:focus-visible, .lg-register:focus-visible, .lg-input:focus-visible { outline: 3px solid #77C9A8; outline-offset: 2px; }
                 .lg-or { display: flex; align-items: center; gap: 12px; margin: 20px 0 14px; font-size: 13px; color: #44514E; }
                 .lg-or::before, .lg-or::after { content: ''; flex: 1; height: 1px; background: #D8E0DD; }
-                .lg-social { display: flex; justify-content: center; gap: 20px; }
-                .lg-social button {
-                    width: 46px; height: 46px; border-radius: 50%; border: 1px solid #E5EAE8; background: #fff;
-                    display: flex; align-items: center; justify-content: center; cursor: pointer;
-                    box-shadow: 0 2px 6px rgba(0,0,0,.06);
-                }
                 .lg-register {
                     display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 13px 18px;
                     border-radius: 18px; background: ${C.mint}; border: 1.5px solid ${C.mintBorder};
@@ -202,10 +188,44 @@ export default function Login() {
                 .lg-foot { display: flex; align-items: center; gap: 12px; margin-top: 22px; font-size: 13px; color: #44514E; }
                 .lg-foot::before, .lg-foot::after { content: ''; flex: 1; height: 1px; background: #CFD9D5; }
                 .lg-corner { position: absolute; right: 0; bottom: 0; pointer-events: none; }
+                @media (max-width: 760px) {
+                    .lg-page { padding-left: max(0px, env(safe-area-inset-left)); padding-right: max(0px, env(safe-area-inset-right)); }
+                    .lg-wrap { max-width: 500px; padding: 22px 20px calc(24px + env(safe-area-inset-bottom)); }
+                    .lg-hero { min-height: 168px; margin: 16px -20px 0 0; }
+                    .lg-hero-img { height: 176px; }
+                    .lg-card { padding: 20px 18px; border-radius: 22px; }
+                    .lg-corner { width: 76px; height: 58px; opacity: .55; }
+                }
+                @media (max-width: 460px) {
+                    .lg-wrap { padding: 18px 16px calc(22px + env(safe-area-inset-bottom)); }
+                    .lg-logo { width: 56px; height: 56px; border-radius: 15px; }
+                    .lg-logo svg { width: 42px; height: 42px; }
+                    .lg-sep { height: 46px; }
+                    .lg-name { font-size: 27px; }
+                    .lg-tag { font-size: 12px; }
+                    .lg-hero { min-height: 155px; margin: 12px -16px 0 0; }
+                    .lg-hero-text { width: 66%; }
+                    .lg-title { font-size: 26px; }
+                    .lg-sub { font-size: 13px; }
+                    .lg-hero-img { width: 48%; height: 158px; }
+                    .lg-card { padding: 18px 15px; margin-top: 2px; }
+                    .lg-card-head { gap: 11px; margin-bottom: 14px; }
+                    .lg-card-title { font-size: 19px; }
+                    .lg-card-sub { font-size: 12.5px; }
+                    .lg-input { height: 50px; font-size: 16px; }
+                    .lg-row { align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+                    .lg-recovery { max-width: 100%; text-align: left; }
+                    .lg-register { gap: 10px; padding: 12px; font-size: 13px; }
+                    .lg-register span { white-space: normal; }
+                    .lg-foot { font-size: 11px; gap: 8px; }
+                }
                 @media (max-width: 380px) {
                     .lg-name { font-size: 29px; }
                     .lg-title { font-size: 25px; }
-                    .lg-swoosh { margin-left: 112px; }
+                    .lg-swoosh { margin-left: 94px; }
+                    .lg-brand { gap: 10px; }
+                    .lg-row { margin-bottom: 15px; }
+                    .lg-check { font-size: 13px; }
                 }
             `}</style>
 
@@ -254,6 +274,7 @@ export default function Login() {
                                 className="lg-input"
                                 type="email"
                                 required
+                                aria-label="Adresse e-mail"
                                 autoComplete="email"
                                 placeholder="Votre adresse email"
                                 value={form.email}
@@ -267,6 +288,7 @@ export default function Login() {
                                 className="lg-input"
                                 type={showPassword ? 'text' : 'password'}
                                 required
+                                aria-label="Mot de passe"
                                 autoComplete="current-password"
                                 placeholder="Votre mot de passe"
                                 value={form.password}
@@ -277,7 +299,6 @@ export default function Login() {
                                 className="lg-eye"
                                 onClick={() => setShowPassword(v => !v)}
                                 aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                                tabIndex={-1}
                             >
                                 <Icon.Eye off={!showPassword} />
                             </button>
@@ -288,7 +309,7 @@ export default function Login() {
                                 <input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)} />
                                 Se souvenir de moi
                             </label>
-                            <Link to="/forgot-password" className="lg-forgot">Mot de passe oublié ?</Link>
+                            <span className="lg-recovery">Besoin de réinitialiser votre mot de passe ? Contactez l’administration INSAM.</span>
                         </div>
 
                         <button type="submit" className="lg-btn" disabled={loading}>
@@ -297,12 +318,6 @@ export default function Login() {
                         </button>
                     </form>
 
-                    <div className="lg-or">ou se connecter avec</div>
-                    <div className="lg-social">
-                        <button type="button" aria-label="Google" onClick={() => socialSoon('Google')}><Icon.Google /></button>
-                        <button type="button" aria-label="Microsoft" onClick={() => socialSoon('Microsoft')}><Icon.Microsoft /></button>
-                        <button type="button" aria-label="GitHub" onClick={() => socialSoon('GitHub')}><Icon.GitHub /></button>
-                    </div>
                 </div>
 
                 {/* Inscription */}
@@ -313,7 +328,7 @@ export default function Login() {
                 </Link>
 
                 <div className="lg-foot">© {new Date().getFullYear()} INSAM-IA. Tous droits réservés.</div>
-                <div style={{ textAlign: 'center', marginTop: 8, fontSize: 12.5 }}>
+                <div className="lg-legal" style={{ textAlign: 'center', marginTop: 8, fontSize: 12.5 }}>
                     <Link to="/confidentialite" style={{ color: '#0C6B4F' }}>Confidentialité</Link>
                     <span style={{ color: '#9AA5A2' }}>{'  •  '}</span>
                     <Link to="/conditions" style={{ color: '#0C6B4F' }}>Conditions d'utilisation</Link>
