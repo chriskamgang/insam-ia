@@ -804,6 +804,7 @@ export function ParcoursUe() {
     const docId = ue?.document_id;
     // Matiere sans document : le cours est redige par l'IA a partir du syllabus (2 a 4 minutes, une seule fois).
     const [prep, setPrep] = useState(null);
+    const [round, setRound] = useState(0);
     useEffect(() => {
         if (!ue || docId || !ue.syllabus) return;
         let stop = false;
@@ -815,7 +816,7 @@ export function ParcoursUe() {
         }).catch(e => !stop && setPrep(e.response?.data?.status || 'echec'));
         ask();
         return () => { stop = true; };
-    }, [ue?.id, docId]);
+    }, [ue?.id, docId, round]);
     const [info, setInfo] = useState(null);
     useEffect(() => {
         if (!docId) return;
@@ -857,7 +858,7 @@ export function ParcoursUe() {
                         {prep === 'echec' ? 'Réessayez dans quelques minutes.' : "Le cours complet est rédigé à partir du programme officiel de la matière : chapitres détaillés, exemples et exercices corrigés. Cela prend 2 à 4 minutes, une seule fois. Vous pouvez rester sur cette page ou revenir plus tard."}
                     </p>
                     {prep !== 'echec' && <div style={{ marginTop: 12 }}><Loading text={prep === 'en_cours' ? 'Rédaction en cours…' : 'En attente…'} /></div>}
-                    {prep === 'echec' && <div style={{ marginTop: 12 }}><GreenButton onClick={() => { setPrep(null); api.post(`/api/academic/ue/${ueId}/preparer`, { retry: 1 }).then(() => reload()).catch(() => setPrep('echec')); }}>Réessayer</GreenButton></div>}
+                    {prep === 'echec' && <div style={{ marginTop: 12 }}><GreenButton onClick={() => { setPrep(null); api.post(`/api/academic/ue/${ueId}/preparer`, { retry: 1 }).then(() => setRound(x => x + 1)).catch(() => setPrep('echec')); }}>Réessayer</GreenButton></div>}
                 </Box>
             )}
             {info && (
