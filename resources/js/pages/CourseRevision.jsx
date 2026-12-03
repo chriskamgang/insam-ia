@@ -189,6 +189,11 @@ const crCSS = `
 // lecture seule, pas d'exercices ni de quiz (demande de Chris, 03/12/2026).
 export const isOverview = (t = '') => !/chapitre/i.test(t) && /vue d.ensemble|objectifs?|sommaire|plan du cours|pr[ée]requis|^\s*introduction\s*$/i.test(t);
 
+// Pas de nom d'enseignant dans le cours affiche (demande de Chris, 03/12/2026) : les supports importes
+// portent parfois « Mme X » dans le titre ou une ligne « Enseignante : … ».
+const stripTeacher = (md = '') => md.replace(/^[ \t>*_-]*(?:\*\*|__)?\s*(?:enseignant|enseignante|professeur|formateur|formatrice)s?\s*(?:\*\*|__)?\s*:.*$/gimu, '').replace(/\n{3,}/g, '\n\n');
+const cleanDocTitle = (t = '') => t.replace(/\s*[/•-]*\s*(?:[a-z]{2,4}\s?\d{3}\s*\/\s*)?(?:Mme|Mlle|M\.|Mr|Dr|Pr)\.?\s+\S+.*$/iu, '').replace(/\s*\/\s*[A-ZÀ-Ý-]{3,}\s*$/u, '').replace(/\s{2,}[A-ZÀ-Ý-]{3,}\s*$/u, '').replace(/^[•\s]+/u, '').trim() || t;
+
 export default function CourseRevision() {
     const { docId } = useParams();
     const [params] = useSearchParams();
@@ -311,7 +316,8 @@ export default function CourseRevision() {
         setDocLoading(true);
         api.get(`/api/academic/documents/${docId}`)
             .then(res => {
-                const doc = res.data.document || res.data.data || res.data;
+                const raw = res.data.document || res.data.data || res.data;
+                const doc = raw ? { ...raw, title: res.data.ue_nom || cleanDocTitle(raw.title), content: raw.content ? stripTeacher(raw.content) : raw.content } : raw;
                 setCourseDoc(doc);
                 // Auto-generate full course from syllabus if no PDF
                 if (doc && !doc.file_path && doc.content) {
@@ -813,7 +819,7 @@ ${markdownToHtml(verifyReport || '')}
                 filiere: ueName,
                 refresh,
             });
-            setGeneratedCourse(res.data.summary || '');
+            setGeneratedCourse(stripTeacher(res.data.summary || ''));
         } catch (err) {
             toast.error(err.response?.data?.message || 'La génération du cours a échoué.');
             setGeneratedCourse(null);
