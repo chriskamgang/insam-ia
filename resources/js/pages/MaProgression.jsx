@@ -6,7 +6,7 @@ import { AppShell, AppTitle, Box, Bar, Ring, K, levelAccess, semText } from '../
 import { useAuth } from '../context/AuthContext';
 
 const ROWS = [
-    { k: 'cours', title: 'Cours', icon: 'fa-book-open', color: K.blue, bg: '#E9F0FE', pill: '#DCE7FD', sub: (d) => `${d.total} leçon${d.total > 1 ? 's' : ''} au total`, to: '/mes-cours' },
+    { k: 'cours', title: 'Cours', icon: 'fa-book-open', color: K.blue, bg: '#E9F0FE', pill: '#DCE7FD', sub: (d) => `${d.chapitres_lus ?? 0} chapitre${(d.chapitres_lus ?? 0) > 1 ? 's' : ''} lu${(d.chapitres_lus ?? 0) > 1 ? 's' : ''} • ${d.done} / ${d.total} cours terminés`, to: '/parcours/semestres' },
     { k: 'exercices', title: 'Exercices', icon: 'fa-file-circle-check', color: '#10B981', bg: '#E5F7EF', pill: '#D3F2E4', sub: () => 'Exercices pratiques', to: '/quiz' },
     { k: 'quiz', title: 'Quiz', icon: 'fa-gamepad', color: K.purple, bg: '#F0EAFE', pill: '#E7DDFD', sub: () => 'Quiz et évaluations', to: '/quiz' },
 ];
@@ -16,26 +16,27 @@ const hours = (s) => {
     return h ? `${h}h ${String(m).padStart(2, '0')}min` : `${m} min`;
 };
 
+/** Evolution en batons : score moyen par semaine (6 dernieres semaines). */
 function Evolution({ points }) {
-    const vals = points.map(p => p.pct);
-    const known = vals.filter(v => v !== null);
-    if (!known.length) return <div style={{ fontSize: 13, color: K.muted, padding: '18px 0' }}>Faites un quiz pour voir votre courbe d'évolution.</div>;
-    // Les semaines sans quiz reprennent la valeur precedente.
-    let last = known[0];
-    const filled = vals.map(v => (v === null ? last : (last = v)));
-    const W = 300, H = 90;
-    const xy = filled.map((v, i) => [10 + i * ((W - 20) / (filled.length - 1)), H - 10 - (v / 100) * (H - 20)]);
-    const d = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-    const end = xy[xy.length - 1];
+    if (!points.some(p => p.pct !== null)) return <div style={{ fontSize: 13, color: K.muted, padding: '18px 0' }}>Faites un quiz pour voir votre évolution.</div>;
+    return <Batons items={points.map((p, i) => ({ key: i, label: i === points.length - 1 ? 'Cette sem.' : `S-${points.length - 1 - i}`, pct: p.pct ?? 0, empty: p.pct === null }))} height={110} />;
+}
+
+/** Graphique en batons (une colonne par element). */
+function Batons({ items, height = 140, onClick }) {
     return (
-        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 110 }}>
-            {[0.25, 0.5, 0.75].map(f => <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="#EEF2F4" />)}
-            <path d={`${d} L${end[0]},${H} L${xy[0][0]},${H} Z`} fill="rgba(14,122,79,.10)" />
-            <path d={d} fill="none" stroke={K.green} strokeWidth="2.5" />
-            {xy.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="3.5" fill={K.green} />)}
-            <rect x={end[0] - 34} y={Math.max(0, end[1] - 26)} width="34" height="18" rx="9" fill={K.green} />
-            <text x={end[0] - 17} y={Math.max(0, end[1] - 26) + 13} textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff">{filled[filled.length - 1]}%</text>
-        </svg>
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: height + 46, padding: '14px 2px 2px', overflowX: 'auto' }}>
+            {items.map(x => (
+                <div key={x.key} onClick={onClick ? () => onClick(x) : undefined} title={x.title || x.label}
+                    style={{ flex: '1 0 34px', maxWidth: 64, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: onClick ? 'pointer' : 'default' }}>
+                    <small style={{ fontSize: 11, fontWeight: 700, color: x.empty ? K.muted : K.text }}>{x.empty ? '–' : `${x.pct}%`}</small>
+                    <div style={{ width: '100%', height, borderRadius: 8, background: '#EEF2F5', display: 'flex', alignItems: 'flex-end', overflow: 'hidden' }}>
+                        <div style={{ width: '100%', height: `${Math.max(x.pct > 0 ? 4 : 0, x.pct)}%`, borderRadius: 8, background: x.pct >= 100 ? K.green : x.pct >= 50 ? '#10B981' : K.blue, transition: 'height .6s' }} />
+                    </div>
+                    <small style={{ fontSize: 10.5, color: K.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{x.label}</small>
+                </div>
+            ))}
+        </div>
     );
 }
 
@@ -93,6 +94,15 @@ export default function MaProgression() {
                     );
                 })}
             </div>
+
+            {d.par_cours?.length > 0 && (
+                <Box style={{ padding: 16, marginTop: 14 }}>
+                    <b style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16 }}><i className="fas fa-chart-column" style={{ color: K.blue }} /> Progression par cours</b>
+                    <small style={{ color: K.muted }}>Chapitres lus dans chaque cours</small>
+                    <Batons items={d.par_cours.map(c => ({ key: c.id, id: c.id, label: c.code || c.nom, title: `${c.nom} : ${c.chapters_done}/${c.chapters || '?'} chapitres`, pct: c.progress }))}
+                        onClick={(x) => navigate(`/parcours/ue/${x.id}`)} />
+                </Box>
+            )}
 
             <Box style={{ padding: 16, marginTop: 14 }}>
                 <b style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16 }}><i className="fas fa-chart-simple" style={{ color: K.blue }} /> Récapitulatif</b>
