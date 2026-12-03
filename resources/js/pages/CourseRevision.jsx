@@ -182,6 +182,10 @@ const crCSS = `
 }
 `;
 
+// Sections qui ne sont pas des chapitres (vue d'ensemble, objectifs, introduction, conclusion…) :
+// lecture seule, pas d'exercices ni de quiz (demande de Chris, 03/12/2026).
+export const isOverview = (t = '') => !/chapitre/i.test(t) && /vue d.ensemble|objectifs?|sommaire|plan du cours|pr[ée]requis|^\s*introduction\s*$/i.test(t);
+
 export default function CourseRevision() {
     const { docId } = useParams();
     const [params] = useSearchParams();
@@ -334,7 +338,7 @@ export default function CourseRevision() {
         const ch = chapters[idx];
         if (ch?.title && user?.category_id) {
             api.post('/api/academic/chapters/read', { document_id: Number(docId), chapter_title: ch.title.slice(0, 255), chapter_index: idx, total: chapters.length })
-                .then(r => toast.success(r.data.course_completed ? 'Bravo ! Vous avez terminé tout ce cours.' : 'Chapitre terminé. Place aux exercices !'))
+                .then(r => { if (r.data.course_completed) toast.success('Bravo ! Vous avez terminé tout ce cours.'); else if (!isOverview(ch.title)) toast.success('Chapitre terminé. Place aux exercices !'); })
                 .catch(() => {});
         }
     };
@@ -1262,6 +1266,7 @@ ${markdownToHtml(verifyReport || '')}
                         done={!!chaptersLu[activeChapterIdx]}
                         onMark={() => markChapterLu(activeChapterIdx)}
                         onQuiz={openExercises}
+                        overview={isOverview(current?.title)}
                         onNext={isLast ? null : () => setActiveChapterIdx(i => Math.min(chapters.length - 1, i + 1))}
                     />
                     {chapters.length > 1 && (
@@ -1697,7 +1702,18 @@ function SlidePlayer({ slides, slideIndex, setSlideIndex, slideAutoplay, setSlid
     );
 }
 
-function LuEtComprisButton({ done, onMark, onQuiz, onNext }) {
+function LuEtComprisButton({ done, onMark, onQuiz, onNext, overview }) {
+    // Vue d'ensemble / objectifs : pas d'exercices, on passe directement au chapitre suivant.
+    if (overview) {
+        return (
+            <div style={{ padding: '20px 22px', borderRadius: 22, background: C.mint50, border: `1.5px solid ${C.mintBorder}`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center' }}>
+                <p style={{ fontSize: 14, color: C.muted, margin: 0 }}>Cette partie présente le cours : pas d'exercices ici.</p>
+                {onNext
+                    ? <button className="cr-btn primary" onClick={() => { if (!done) onMark(); onNext(); }}>Commencer le chapitre suivant <i className="fas fa-arrow-right" /></button>
+                    : !done && <button className="cr-btn primary" onClick={onMark}><i className="fas fa-circle-check" /> J'ai lu</button>}
+            </div>
+        );
+    }
     return (
         <div style={{
             padding: '24px 22px', borderRadius: 22,

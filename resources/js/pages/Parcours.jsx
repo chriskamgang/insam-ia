@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
+import { isOverview } from './CourseRevision';
 import { AppShell, AppTitle, Box, Bar, Ring, GreenButton, GhostButton, Pills, Tip, K, levelAccess, semText } from '../components/v2/app';
 
 // Barre du bas habituelle du site (demande de Chris, 30/11/2026 : ne pas la changer).
@@ -682,6 +683,12 @@ const Lock = ({ children }) => (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: K.muted, fontWeight: 600 }}><i className="fas fa-lock" /> {children}</span>
 );
 
+/** Titre lisible : sans emoji ni numerotation du generateur (« 📖 2. CHAPITRE 1 : X » -> « Chapitre 1 : X »). */
+const cleanTitle = (t = '') => {
+    const x = t.replace(/^[^\p{L}\p{N}]+/u, '').replace(/^\d+\s*[.)-]\s*/, '').trim();
+    return x === x.toUpperCase() ? x.charAt(0) + x.slice(1).toLowerCase() : x;
+};
+
 /** Chapitres d'une matiere : Termine / Lire / A faire (verrouille), puis acces au cours et aux exercices. */
 export function ParcoursUe() {
     const { ueId } = useParams();
@@ -750,8 +757,8 @@ export function ParcoursUe() {
                                         <span style={{ width: 34, height: 34, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800,
                                             background: read ? K.green : '#fff', color: read ? '#fff' : K.navy, border: read ? 0 : `2px solid ${K.line}` }}>{read ? <i className="fas fa-check" /> : i + 1}</span>
                                         <span style={{ flex: 1, minWidth: 0 }}>
-                                            <b style={{ display: 'block', fontSize: 14.5, color: K.navy }}>{/^chapitre/i.test(t) || t === 'Introduction' ? t : `Chapitre ${i + 1} : ${t}`}</b>
-                                            {read && <small style={{ color: K.green, fontWeight: 600 }}><i className="fas fa-circle-check" /> Terminé{p.best_score != null ? ` • Exercices : ${p.best_score}%` : ' • Exercices à faire'}</small>}
+                                            <b style={{ display: 'block', fontSize: 14.5, color: K.navy }}>{cleanTitle(t)}</b>
+                                            {read && <small style={{ color: K.green, fontWeight: 600 }}><i className="fas fa-circle-check" /> {isOverview(t) ? 'Lu' : `Terminé${p.best_score != null ? ` • Exercices : ${p.best_score}%` : ' • Exercices à faire'}`}</small>}
                                         </span>
                                         {next && <span style={{ padding: '6px 14px', borderRadius: 10, background: '#F59E0B', color: '#fff', fontWeight: 700, fontSize: 13 }}>Lire</span>}
                                         {locked && <Lock>À faire</Lock>}
