@@ -201,7 +201,10 @@ export default function CourseRevision() {
     const mainRef = useRef(null);
     const prevChapterIdx = useRef(0);
 
-    const ueName = params.get('ue') || '';
+    // ?ue= : identifiant de l'UE (parcours) ou, sur les anciennes adresses, son nom.
+    const ueParam = params.get('ue') || '';
+    const ueId = /^\d+$/.test(ueParam) ? Number(ueParam) : null;
+    const ueName = ueId ? '' : ueParam;
     const title = params.get('title') || ueName || 'Cours';
     const filePath = params.get('file') || '';
     const categoryId = params.get('cat') || '';
@@ -246,7 +249,7 @@ export default function CourseRevision() {
     });
 
     // Active chapter index for navigation
-    const [activeChapterIdx, setActiveChapterIdx] = useState(0);
+    const [activeChapterIdx, setActiveChapterIdx] = useState(() => Math.max(0, Number(params.get('c')) || 0));
 
     // Category videos for Video tab
     const [categoryVideos, setCategoryVideos] = useState([]);
@@ -326,6 +329,13 @@ export default function CourseRevision() {
         // If all chapters done → mark whole doc as lu
         if (chapters.length > 0 && Object.keys(updated).length >= chapters.length) {
             markLuEtCompris();
+        }
+        // « Terminer ce chapitre » : enregistre en base (programme de revision, 03/12/2026).
+        const ch = chapters[idx];
+        if (ch?.title && user?.category_id) {
+            api.post('/api/academic/chapters/read', { document_id: Number(docId), chapter_title: ch.title.slice(0, 255), chapter_index: idx, total: chapters.length })
+                .then(r => toast.success(r.data.course_completed ? 'Bravo ! Vous avez terminé tout ce cours.' : 'Chapitre terminé. Place aux exercices !'))
+                .catch(() => {});
         }
     };
 
@@ -618,6 +628,26 @@ ${markdownToHtml(verifyReport || '')}
     }, [courseDoc, title]);
 
     const chapters = parseChapters(generatedCourse || courseDoc?.content || '');
+
+    // Lecture par chapitre enregistree en base : la page envoie sa liste de chapitres
+    // (celle que voit l'etudiant) puis recupere les chapitres deja termines.
+    const chapterTitles = chapters.map(c => c.title).join('\n');
+    const contentReady = !!courseDoc && !docLoading && !courseGenerating && (!!courseDoc.file_path || !!generatedCourse || !courseDoc.content);
+    useEffect(() => {
+        if (!contentReady || !chapters.length || !user?.category_id) return;
+        const titles = chapters.map(c => c.title.slice(0, 255));
+        api.post('/api/academic/chapters/sync', { document_id: Number(docId), titles }).catch(() => {});
+        api.get('/api/academic/chapters', { params: { document_id: Number(docId) } }).then(r => {
+            const read = new Set((r.data.progress || []).filter(p => p.read).map(p => p.title));
+            if (!read.size) return;
+            setChaptersLu(prev => {
+                const next = { ...prev };
+                titles.forEach((t, i) => { if (read.has(t)) next[i] = true; });
+                return next;
+            });
+        }).catch(() => {});
+        if (activeChapterIdx >= chapters.length) setActiveChapterIdx(0);
+    }, [contentReady, chapterTitles, docId]);
 
     // Sync selectedChapter with activeChapterIdx
     useEffect(() => {
@@ -1231,7 +1261,8 @@ ${markdownToHtml(verifyReport || '')}
                     <LuEtComprisButton
                         done={!!chaptersLu[activeChapterIdx]}
                         onMark={() => markChapterLu(activeChapterIdx)}
-                        onQuiz={generateQuiz}
+                        onQuiz={openExercises}
+                        onNext={isLast ? null : () => setActiveChapterIdx(i => Math.min(chapters.length - 1, i + 1))}
                     />
                     {chapters.length > 1 && (
                         <div className="cr-nav">
@@ -1666,7 +1697,7 @@ function SlidePlayer({ slides, slideIndex, setSlideIndex, slideAutoplay, setSlid
     );
 }
 
-function LuEtComprisButton({ done, onMark, onQuiz }) {
+function LuEtComprisButton({ done, onMark, onQuiz, onNext }) {
     return (
         <div style={{
             padding: '24px 22px', borderRadius: 22,
@@ -1680,28 +1711,26 @@ function LuEtComprisButton({ done, onMark, onQuiz }) {
                         <i className="fas fa-check" />
                     </div>
                     <div>
-                        <p style={{ fontSize: 16, fontWeight: 800, color: C.green900, margin: '0 0 4px' }}>Chapitre marqué comme lu !</p>
-                        <p style={{ fontSize: 13, color: C.green700, margin: 0 }}>Testez vos connaissances avec le quiz.</p>
+                        <p style={{ fontSize: 16, fontWeight: 800, color: C.green900, margin: '0 0 4px' }}>Chapitre terminé !</p>
+                        <p style={{ fontSize: 13, color: C.green700, margin: 0 }}>Faites maintenant les exercices de ce chapitre.</p>
                     </div>
-                    <button className="cr-btn primary" onClick={onQuiz}>
-                        <i className="fas fa-circle-question" /> Faire le quiz
-                    </button>
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+                        <button className="cr-btn primary" onClick={onQuiz}>
+                            <i className="fas fa-pen-to-square" /> Faire les exercices
+                        </button>
+                        {onNext && <button className="cr-btn" onClick={onNext}>Chapitre suivant <i className="fas fa-arrow-right" /></button>}
+                    </div>
                 </>
             ) : (
                 <>
                     <IconBubble icon="fa-book-open-reader" size={52} />
                     <div>
                         <p style={{ fontSize: 15, fontWeight: 800, color: C.text, margin: '0 0 4px' }}>Vous avez terminé la lecture ?</p>
-                        <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>Marquez ce chapitre comme lu pour suivre votre progression.</p>
+                        <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>Cliquez sur « Terminer ce chapitre » pour accéder aux exercices.</p>
                     </div>
-                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-                        <button className="cr-btn primary" onClick={onMark}>
-                            <i className="fas fa-circle-check" /> Lu et compris
-                        </button>
-                        <button className="cr-btn" onClick={onQuiz}>
-                            <i className="fas fa-circle-question" /> Quiz
-                        </button>
-                    </div>
+                    <button className="cr-btn primary" onClick={onMark}>
+                        <i className="fas fa-circle-check" /> Terminer ce chapitre
+                    </button>
                 </>
             )}
         </div>

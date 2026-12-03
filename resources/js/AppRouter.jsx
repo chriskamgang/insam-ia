@@ -1,4 +1,4 @@
-import { ExamChoice, RevisionModes, ParcoursHome, ParcoursSemestres, ParcoursCours, ParcoursLecon, LeconRedirect, ParcoursExercices, ParcoursProgression, ParcoursPlus } from './pages/Parcours';
+import { ExamChoice, RevisionModes, RevisionNormale, RevisionQuiz, ParcoursUe, ParcoursProgramme, ParcoursEvaluation, ParcoursMaintenance, ParcoursHome, ParcoursSemestres, ParcoursCours, ParcoursLecon, LeconRedirect, ParcoursExercices, ParcoursProgression, ParcoursPlus } from './pages/Parcours';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import Navbar from './components/Navbar';
@@ -48,7 +48,7 @@ function ProtectedRoute({ children }) {
 const NO_NAVBAR = ['/', '/login', '/register', '/dashboard', '/profil', '/bibliotheque', '/formations',
     '/assistant', '/evaluations', '/progression', '/mes-cours', '/confidentialite', '/conditions',
     // Maquettes de Shalom (27/11/2026)
-    '/inscription-academique', '/session-bts', '/session-bts/sujets', '/revision', '/fiches', '/quiz', '/quiz/rapide', '/resultats'];
+    '/inscription-academique', '/session-bts', '/session-bts/sujets', '/revision', '/revision/cours', '/fiches', '/quiz', '/quiz/rapide', '/resultats'];
 const hideNavbar = (pathname) =>
     NO_NAVBAR.includes(pathname) || pathname === '/bibliotheque/outils' || /^\/formations\/[^/]+$/.test(pathname) || /^\/cours\/[^/]+\/revision$/.test(pathname) || /^\/parcours(\/|$)/.test(pathname);
 
@@ -76,7 +76,9 @@ export default function AppRouter() {
                     <Route path="/sujets" element={<ProtectedRoute><Exams /></ProtectedRoute>} />
                     <Route path="/fiches" element={<ProtectedRoute><Fiches /></ProtectedRoute>} />
                     <Route path="/fiches/mes-fiches" element={<ProtectedRoute><RevisionCards /></ProtectedRoute>} />
-                    <Route path="/revision" element={<ProtectedRoute><Revision /></ProtectedRoute>} />
+                    {/* Onglet Révision du bas : programme de révision (maquette 03/12/2026) ; ancienne page en /revision/cours. */}
+                    <Route path="/revision" element={<ProtectedRoute><RevisionModes /></ProtectedRoute>} />
+                    <Route path="/revision/cours" element={<ProtectedRoute><Revision /></ProtectedRoute>} />
                     <Route path="/simulation" element={<ProtectedRoute><ExamSimulation /></ProtectedRoute>} />
                     <Route path="/progression" element={<ProtectedRoute><MaProgression /></ProtectedRoute>} />
                     <Route path="/resultats" element={<ProtectedRoute><Progress /></ProtectedRoute>} />
@@ -102,6 +104,12 @@ export default function AppRouter() {
                     <Route path="/parcours/exercices/:docId" element={<ProtectedRoute><ParcoursExercices /></ProtectedRoute>} />
                     <Route path="/parcours/progression" element={<ProtectedRoute><ParcoursProgression /></ProtectedRoute>} />
                     <Route path="/parcours/revision" element={<ProtectedRoute><RevisionModes /></ProtectedRoute>} />
+                    <Route path="/parcours/revision/normale" element={<ProtectedRoute><RevisionNormale /></ProtectedRoute>} />
+                    <Route path="/parcours/revision/quiz" element={<ProtectedRoute><RevisionQuiz /></ProtectedRoute>} />
+                    <Route path="/parcours/ue/:ueId" element={<ProtectedRoute><ParcoursUe /></ProtectedRoute>} />
+                    <Route path="/parcours/programme" element={<ProtectedRoute><ParcoursProgramme /></ProtectedRoute>} />
+                    <Route path="/parcours/evaluation" element={<ProtectedRoute><ParcoursEvaluation /></ProtectedRoute>} />
+                    <Route path="/parcours/maintenance" element={<ProtectedRoute><ParcoursMaintenance /></ProtectedRoute>} />
                     <Route path="/parcours/examens" element={<ProtectedRoute><ExamChoice /></ProtectedRoute>} />
                     <Route path="/parcours/plus" element={<ProtectedRoute><ParcoursPlus /></ProtectedRoute>} />
                     <Route path="/examens" element={<Navigate to="/parcours/examens" replace />} />

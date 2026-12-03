@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
-import { AppShell, AppTitle, Box, Bar, Ring, GreenButton, K, levelAccess, semText } from '../components/v2/app';
+import { AppShell, AppTitle, Box, Bar, Ring, GreenButton, GhostButton, Pills, Tip, K, levelAccess, semText } from '../components/v2/app';
 
 // Barre du bas habituelle du site (demande de Chris, 30/11/2026 : ne pas la changer).
 const Shell = ({ children }) => <AppShell>{children}</AppShell>;
@@ -53,22 +53,25 @@ function NeedSignup() {
 }
 
 /* ------------------------------ Accueil (carte + page) ------------------------------ */
-function Tiles({ prog }) {
-    const tiles = [
-        { t: 'Cours', v: prog ? `${prog.cours?.pct ?? 0}%` : '…', icon: 'fa-book-open', color: K.blue, to: '/parcours/cours' },
-        { t: 'Exercices', v: prog ? `${prog.exercices?.pct ?? 0}%` : '…', icon: 'fa-circle-check', color: K.green, to: '/parcours/cours' },
-        { t: 'Quiz', v: prog ? `${prog.quiz?.pct ?? 0}%` : '…', icon: 'fa-star', color: K.gold, to: '/quiz/rapide' },
-        { t: 'Préparation BTS', v: 'Sujets & corrigés', icon: 'fa-trophy', color: '#7C3AED', to: '/parcours/examens' },
-    ];
+/** Les 5 entrees de la maquette (03/12/2026) : Cours, Revision, Programme, Evaluation, Maintenance. */
+const TILES = [
+    { t: 'Cours', sub: 'Apprendre', icon: 'fa-book-open', color: K.blue, bg: '#EAF1FE', to: '/parcours/semestres' },
+    { t: 'Révision', sub: 'Réviser', icon: 'fa-rotate', color: K.green, bg: '#E7F6EE', to: '/parcours/revision' },
+    { t: 'Programme', sub: 'Consulter', icon: 'fa-calendar-days', color: K.purple, bg: '#F1ECFE', to: '/parcours/programme' },
+    { t: 'Évaluation', sub: 'Vérifier', icon: 'fa-trophy', color: '#D97706', bg: '#FFF6DD', to: '/parcours/evaluation' },
+    { t: 'Maintenance', sub: 'Gérer', icon: 'fa-gear', color: '#0D9488', bg: '#E3F6F4', to: '/parcours/maintenance' },
+];
+function Tiles() {
     return (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            {tiles.map(x => (
-                <Link key={x.t} to={x.to} style={{ textDecoration: 'none', color: K.text, border: `1px solid ${K.line}`, borderRadius: 16, padding: '12px 8px', textAlign: 'center', background: '#fff', boxShadow: '0 4px 14px rgba(20,40,60,.05)' }}>
+        <div className="pc-tiles" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 10 }}>
+            {TILES.map(x => (
+                <Link key={x.t} to={x.to} style={{ textDecoration: 'none', color: K.navy, border: `1px solid ${x.color}33`, borderRadius: 16, padding: '14px 6px', textAlign: 'center', background: x.bg, boxShadow: '0 4px 14px rgba(20,40,60,.05)' }}>
                     <i className={`fas ${x.icon}`} style={{ fontSize: 26, color: x.color }} />
-                    <span style={{ display: 'block', fontSize: 13, marginTop: 6, fontWeight: 600 }}>{x.t}</span>
-                    <b style={{ fontSize: 14 }}>{x.v}</b>
+                    <b style={{ display: 'block', fontSize: 13.5, marginTop: 8 }}>{x.t}</b>
+                    <small style={{ color: K.muted }}>{x.sub}</small>
                 </Link>
             ))}
+            <style>{'@media (max-width: 640px) { .pc-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }'}</style>
         </div>
     );
 }
@@ -104,21 +107,23 @@ function Hello({ user, acc }) {
     );
 }
 
+const Ready = () => (
+    <div style={{ textAlign: 'center', padding: '10px 12px', margin: '0 0 12px', borderRadius: 14, background: '#EAF1FE', color: K.navy, fontSize: 14 }}>
+        <b>Votre parcours est prêt.</b> Choisissez une option ci-dessous :
+    </div>
+);
+
 /** Carte de l'accueil general (dashboard) : bouton « Accéder à mon parcours ». */
 export function ParcoursCard() {
     const { user } = useAuth();
     const navigate = useNavigate();
-    const [prog, setProg] = useState(null);
-    useEffect(() => { api.get('/api/academic/progression').then(r => setProg(r.data)).catch(() => setProg(false)); }, []);
     if (!user?.category_id) return null;
     const acc = levelAccess(user);
     return (
         <section style={{ background: '#fff', border: `1px solid ${K.line}`, borderRadius: 22, padding: 18, margin: '18px 0' }}>
             <Hello user={user} acc={acc} />
-            <div className="pc-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(170px, 1fr) 2fr', gap: 14, alignItems: 'center' }}>
-                <GlobalRing g={prog?.global ?? 0} />
-                <Tiles prog={prog} />
-            </div>
+            <Ready />
+            <Tiles />
             <div style={{ marginTop: 14 }}>
                 <GreenButton onClick={() => navigate('/parcours/semestres')}>Accéder à mon parcours <i className="fas fa-arrow-right" /></GreenButton>
             </div>
@@ -139,9 +144,9 @@ export function ParcoursHome() {
             <Hello user={user} acc={acc} />
             {!user?.category_id ? <NeedSignup /> : (
                 <>
-                    <div className="pc-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 1fr) 2fr', gap: 20, alignItems: 'stretch' }}>
+                    <div className="pc-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 1fr) 2fr', gap: 20, alignItems: 'center' }}>
                         <GlobalRing g={prog?.global ?? 0} />
-                        <Tiles prog={prog} />
+                        <div><Ready /><Tiles /></div>
                     </div>
                     <div style={{ marginTop: 20 }}><GreenButton onClick={() => navigate('/parcours/semestres')}>Accéder à mon parcours <i className="fas fa-arrow-right" /></GreenButton></div>
                     <style>{'@media (max-width: 700px) { .pc-grid { grid-template-columns: 1fr !important; } }'}</style>
@@ -267,17 +272,20 @@ export function ParcoursCours() {
                     const [icon, color] = matIcon(c.nom);
                     const ok = !!c.document_id;
                     return (
-                        <Box key={c.id} onClick={() => ok && navigate(`/cours/${c.document_id}/revision?ue=${c.id}`)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', cursor: ok ? 'pointer' : 'default', opacity: ok ? 1 : .65 }}>
+                        <Box key={c.id} onClick={() => ok && navigate(`/parcours/ue/${c.id}`)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', cursor: ok ? 'pointer' : 'default', opacity: ok ? 1 : .65 }}>
                             <span style={{ width: 48, height: 48, borderRadius: 12, background: `${color}18`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>
                                 <i className={`fas ${icon}`} />
                             </span>
                             <span style={{ flex: 1, minWidth: 0 }}>
                                 <b style={{ display: 'block', fontSize: 15, color: K.navy, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.nom}</b>
+                                {ok && <span style={{ display: 'block', margin: '6px 0 4px' }}><Bar pct={c.progress} color={c.progress >= 100 ? K.green : K.blue} /></span>}
                                 <small style={{ color: K.muted }}>
-                                    {ok ? (c.chapters ? `${c.chapters} chapitre${c.chapters > 1 ? 's' : ''}` : `Semestre ${semOf(c)}`) : 'Bientôt disponible'}
-                                    {c.progress > 0 ? ` • ${c.progress}%` : ''}
+                                    {ok ? (c.chapters ? `${c.chapters_done || 0} / ${c.chapters} chapitre${c.chapters > 1 ? 's' : ''} • ` : '') + `Progression : ${c.progress}%` : 'Bientôt disponible'}
                                 </small>
                             </span>
+                            {ok && c.progress >= 100
+                                ? <span style={{ color: K.green, fontWeight: 700, fontSize: 12.5, whiteSpace: 'nowrap' }}><i className="fas fa-circle-check" /> Terminé</span>
+                                : ok && <span style={{ padding: '6px 12px', borderRadius: 10, background: c.progress > 0 ? '#FFF1DC' : K.blue, color: c.progress > 0 ? '#B45309' : '#fff', fontWeight: 700, fontSize: 12.5, whiteSpace: 'nowrap' }}>{c.progress > 0 ? 'Continuer' : 'Lire'}</span>}
                             <i className="fas fa-chevron-right" style={{ color: K.navy }} />
                         </Box>
                     );
@@ -436,57 +444,37 @@ export function ParcoursLecon() {
 }
 
 /* ------------------------------ Exercices + Resultat ------------------------------ */
-export function ParcoursExercices() {
-    const { docId } = useParams();
-    const [params] = useSearchParams();
-    const navigate = useNavigate();
-    const doc = useDoc(docId);
-    const parsed = useMemo(() => chaptersOf(doc?.content, doc?.title), [doc]);
-    // Chapitre choisi sur la page de cours (par son titre) ; sinon par son rang.
-    const wanted = params.get('t');
-    const chs = useMemo(() => (wanted && parsed.length && !parsed.some(c => c.title === wanted) ? [...parsed, { title: wanted, content: '' }] : parsed), [parsed, wanted]);
-    const byTitle = wanted ? chs.findIndex(c => c.title === wanted) : -1;
-    const n = byTitle >= 0 ? byTitle : Math.min(Number(params.get('c')) || 0, Math.max(chs.length - 1, 0));
-    const ch = chs[n];
-    const [qs, setQs] = useState(null);
-    const [err, setErr] = useState('');
+/**
+ * Lecteur de QCM commun (exercices de chapitre, revisions) : question par question, puis resultat
+ * avec correction. onDone(bonnes, total) est appele une fois a la fin.
+ */
+function QuizRun({ title, sub, questions, err, onDone, onContinue, continueLabel = 'Continuer', tip }) {
     const [i, setI] = useState(0);
     const [pick, setPick] = useState(null);
     const [answers, setAnswers] = useState([]);
     const [end, setEnd] = useState(null);
     const [showCorr, setShowCorr] = useState(false);
     const start = useRef(Date.now());
+    useEffect(() => { setI(0); setPick(null); setAnswers([]); setEnd(null); setShowCorr(false); start.current = Date.now(); }, [questions]);
+    const qs = questions;
 
-    useEffect(() => {
-        if (!ch) return;
-        setQs(null); setErr(''); setI(0); setPick(null); setAnswers([]); setEnd(null); setShowCorr(false);
-        api.post('/api/course-ai/quiz', { document_id: Number(docId), chapter_title: ch.title, chapter_content: ch.content.slice(0, 20000) })
-            .then(r => { setQs((r.data.questions || []).slice(0, 10)); start.current = Date.now(); })
-            .catch(e => setErr(e.response?.data?.message || 'Impossible de préparer les exercices pour le moment.'));
-    }, [docId, ch?.title]);
-
-    const finish = (all) => {
-        const good = all.filter((a, k) => a === qs[k].correct).length;
-        const secs = Math.round((Date.now() - start.current) / 1000);
-        setEnd({ good, bad: all.length - good, secs });
-        api.post('/api/academic/quick-quiz/result', { title: `${doc?.title || 'Cours'} – ${ch.title}`.slice(0, 255), correct: good, total: all.length }).catch(() => {});
-    };
     const next = () => {
         if (pick === null) return;
         const all = [...answers, pick];
         setAnswers(all); setPick(null);
-        if (i + 1 >= qs.length) finish(all); else setI(i + 1);
+        if (i + 1 < qs.length) { setI(i + 1); return; }
+        const good = all.filter((a, k) => a === qs[k].correct).length;
+        setEnd({ good, bad: all.length - good, secs: Math.round((Date.now() - start.current) / 1000) });
+        onDone?.(good, all.length);
     };
-    const subject = doc ? `${doc.title}${ch ? ` – ${ch.title === 'Introduction' ? 'Introduction' : `Chapitre ${chs[0]?.title === 'Introduction' ? n : n + 1}`}` : ''}` : '';
 
     if (end) {
         const pct = Math.round(100 * end.good / (end.good + end.bad));
         const word = pct >= 90 ? 'Excellent !' : pct >= 70 ? 'Très bien !' : pct >= 50 ? 'Bien !' : 'Courage !';
-        const m = Math.floor(end.secs / 60), s = end.secs % 60;
-        const hasNext = n < chs.length - 1;
+        const m = Math.floor(end.secs / 60), sec = end.secs % 60;
         return (
             <Shell>
-                <AppTitle title="Résultat" sub={`Exercice – ${doc?.title || ''}`} />
+                <AppTitle title="Résultat" sub={title} />
                 <div style={{ textAlign: 'center', position: 'relative' }}>
                     <div style={{ display: 'inline-block' }}>
                         <Ring pct={pct} size={170} stroke={14} color={pct >= 50 ? K.green : '#F97316'}>
@@ -495,20 +483,24 @@ export function ParcoursExercices() {
                         </Ring>
                     </div>
                     {pct >= 50 && <span style={{ display: 'inline-flex', width: 36, height: 36, borderRadius: '50%', background: K.green, color: '#fff', alignItems: 'center', justifyContent: 'center', border: '3px solid #fff', marginTop: -24, position: 'relative' }}><i className="fas fa-check" /></span>}
+                    <b style={{ display: 'block', fontSize: 15, color: K.navy, marginTop: 6 }}>Note : {Math.round(pct / 5 * 10) / 10} / 20</b>
                 </div>
                 <div style={{ display: 'grid', gap: 8, margin: '14px 24px' }}>
                     <span style={{ fontSize: 15 }}><i className="fas fa-circle-check" style={{ color: K.green, width: 24 }} /> {end.good} Bonne{end.good > 1 ? 's' : ''} réponse{end.good > 1 ? 's' : ''}</span>
                     <span style={{ fontSize: 15 }}><i className="fas fa-circle-xmark" style={{ color: '#DC2626', width: 24 }} /> {end.bad} Mauvaise{end.bad > 1 ? 's' : ''} réponse{end.bad > 1 ? 's' : ''}</span>
-                    <span style={{ fontSize: 15 }}><i className="far fa-clock" style={{ width: 24 }} /> Temps passé : {m ? `${m} min ${s ? `${s} s` : ''}` : `${s} s`}</span>
+                    <span style={{ fontSize: 15 }}><i className="far fa-clock" style={{ width: 24 }} /> Temps passé : {m ? `${m} min ${sec ? `${sec} s` : ''}` : `${sec} s`}</span>
                 </div>
-                <Box style={{ padding: 14, textAlign: 'center', background: K.greenSoft, borderColor: K.greenLine }}>
-                    <b style={{ display: 'block', marginBottom: 4 }}>Conseil :</b>
-                    <span style={{ fontSize: 13.5 }}>{pct >= 90 ? `Bravo ! Vous maîtrisez « ${ch.title} ». Passez à la suite.` : `Revoyez « ${ch.title} » pour améliorer encore votre score.`}</span>
-                </Box>
+                {tip && (
+                    <Box style={{ padding: 14, textAlign: 'center', background: K.greenSoft, borderColor: K.greenLine }}>
+                        <b style={{ display: 'block', marginBottom: 4 }}>Conseil :</b>
+                        <span style={{ fontSize: 13.5 }}>{tip(pct)}</span>
+                    </Box>
+                )}
                 {showCorr && (
                     <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
                         {qs.map((q, k) => (
                             <Box key={k} style={{ padding: 12 }}>
+                                {q.source && <small style={{ display: 'block', color: K.muted, marginBottom: 4 }}>{q.source}</small>}
                                 <b style={{ display: 'block', fontSize: 14 }}>{k + 1}. {q.question}</b>
                                 <div style={{ fontSize: 13, marginTop: 6, color: answers[k] === q.correct ? K.green : '#DC2626' }}>
                                     Votre réponse : {q.options[answers[k]] ?? '—'} {answers[k] === q.correct ? '✓' : '✗'}
@@ -520,8 +512,8 @@ export function ParcoursExercices() {
                     </div>
                 )}
                 <div style={{ display: 'grid', gap: 10, marginTop: 14 }}>
-                    <GreenButton onClick={() => setShowCorr(v => !v)}>{showCorr ? 'Masquer la correction' : 'Voir la correction'} <i className="fas fa-arrow-right" /></GreenButton>
-                    <GreenButton onClick={() => navigate(`/cours/${docId}/revision${params.get('ue') ? `?ue=${params.get('ue')}` : ''}`)}>Continuer <i className="fas fa-arrow-right" /></GreenButton>
+                    <GreenButton onClick={() => setShowCorr(v => !v)}>{showCorr ? 'Masquer la correction' : 'Revoir les réponses'} <i className="fas fa-arrow-right" /></GreenButton>
+                    <GreenButton onClick={onContinue}>{continueLabel} <i className="fas fa-arrow-right" /></GreenButton>
                 </div>
             </Shell>
         );
@@ -530,9 +522,9 @@ export function ParcoursExercices() {
     const q = qs?.[i];
     return (
         <Shell>
-            <AppTitle title="Exercices" sub={subject} />
+            <AppTitle title={title} sub={sub} />
             {err && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>{err}<Back /></Box>}
-            {!err && !q && <Loading text="Préparation des exercices…" />}
+            {!err && !q && <Loading text="Préparation des questions…" />}
             {q && (
                 <>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#EEF2F5', borderRadius: 12, padding: '8px 12px' }}>
@@ -540,6 +532,7 @@ export function ParcoursExercices() {
                         <b style={{ fontSize: 13 }}>Question {i + 1} / {qs.length}</b>
                     </div>
                     <Box style={{ padding: 16, margin: '12px 0' }}>
+                        {q.source && <small style={{ display: 'block', color: K.muted, marginBottom: 6 }}>{q.source}</small>}
                         <b style={{ fontSize: 16, lineHeight: 1.45 }}>{q.question}</b>
                     </Box>
                     <div style={{ display: 'grid', gap: 8 }}>
@@ -552,11 +545,48 @@ export function ParcoursExercices() {
                         ))}
                     </div>
                     <div style={{ marginTop: 16 }}>
-                        <GreenButton disabled={pick === null} onClick={next}>{i + 1 >= qs.length ? 'Terminer' : 'Suivant'} <i className="fas fa-arrow-right" /></GreenButton>
+                        <GreenButton disabled={pick === null} onClick={next}>{i + 1 >= qs.length ? 'Soumettre' : 'Suivant'} <i className="fas fa-arrow-right" /></GreenButton>
                     </div>
                 </>
             )}
         </Shell>
+    );
+}
+
+export function ParcoursExercices() {
+    const { docId } = useParams();
+    const [params] = useSearchParams();
+    const navigate = useNavigate();
+    const doc = useDoc(docId);
+    const parsed = useMemo(() => chaptersOf(doc?.content, doc?.title), [doc]);
+    // Chapitre choisi sur la page de cours (par son titre) ; sinon par son rang.
+    const wanted = params.get('t');
+    const chs = useMemo(() => (wanted && parsed.length && !parsed.some(c => c.title === wanted) ? [...parsed, { title: wanted, content: '' }] : parsed), [parsed, wanted]);
+    const byTitle = wanted ? chs.findIndex(c => c.title === wanted) : -1;
+    const n = byTitle >= 0 ? byTitle : Math.min(Number(params.get('c')) || 0, Math.max(chs.length - 1, 0));
+    const ch = chs[n];
+    const ue = params.get('ue');
+    const [qs, setQs] = useState(null);
+    const [err, setErr] = useState('');
+
+    useEffect(() => {
+        if (!ch) return;
+        setQs(null); setErr('');
+        api.post('/api/course-ai/quiz', { document_id: Number(docId), chapter_title: ch.title, chapter_content: ch.content.slice(0, 20000) })
+            .then(r => setQs((r.data.questions || []).slice(0, 10)))
+            .catch(e => setErr(e.response?.data?.message || 'Impossible de préparer les exercices pour le moment.'));
+    }, [docId, ch?.title]);
+
+    const done = (good, total) => {
+        api.post('/api/academic/quick-quiz/result', { title: `${doc?.title || 'Cours'} – ${ch.title}`.slice(0, 255), correct: good, total }).catch(() => {});
+        api.post('/api/academic/chapters/score', { document_id: Number(docId), chapter_title: ch.title.slice(0, 255), chapter_index: Number(params.get('c')) || n, correct: good, total }).catch(() => {});
+    };
+    const subject = doc ? `${doc.title}${ch ? ` – ${ch.title}` : ''}` : '';
+    return (
+        <QuizRun title="Exercices" sub={subject} questions={qs} err={err} onDone={done}
+            tip={(pct) => (pct >= 90 ? `Bravo ! Vous maîtrisez « ${ch?.title} ». Passez à la suite.` : `Revoyez « ${ch?.title} » pour améliorer encore votre score.`)}
+            continueLabel={ue ? 'Retour aux chapitres' : 'Continuer'}
+            onContinue={() => navigate(ue ? `/parcours/ue/${ue}` : `/cours/${docId}/revision`)} />
     );
 }
 
@@ -628,24 +658,414 @@ function Choice({ on, onClick, icon, color, title, sub, badge }) {
     );
 }
 
-export function RevisionModes() {
-    const { user } = useAuth();
+/* ------------------------- Programme de revision (maquettes du 03/12/2026) ------------------------- */
+// Regles : lire d'abord le cours (chapitre par chapitre), puis exercices ; on ne revise que ce qu'on a lu ;
+// la revision generale (composition complete) s'ouvre a 60 % des cours lus.
+
+function useRevision() {
+    const [rev, setRev] = useState(null);
+    useEffect(() => { api.get('/api/academic/revision').then(r => setRev(r.data)).catch(() => setRev(false)); }, []);
+    return rev;
+}
+
+const STATUS = {
+    faible: ['À retravailler', '#DC2626', '#FDECEC'],
+    a_tester: ['À tester', K.blue, '#EAF1FE'],
+    moyen: ['À consolider', '#B45309', '#FFF1DC'],
+    maitrise: ['Maîtrisé', K.green, K.greenSoft],
+};
+const Chip = ({ s }) => {
+    const [l, fg, bg] = STATUS[s] || STATUS.a_tester;
+    return <span style={{ padding: '3px 10px', borderRadius: 999, background: bg, color: fg, fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap' }}>{l}</span>;
+};
+const Lock = ({ children }) => (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: K.muted, fontWeight: 600 }}><i className="fas fa-lock" /> {children}</span>
+);
+
+/** Chapitres d'une matiere : Termine / Lire / A faire (verrouille), puis acces au cours et aux exercices. */
+export function ParcoursUe() {
+    const { ueId } = useParams();
     const navigate = useNavigate();
-    const isLicence = /^L/i.test(user?.niveau || '');
-    const modes = [
-        { k: 'generale', icon: 'fa-graduation-cap', color: K.navy, title: 'Révision générale', sub: `Revoir les cours accessibles : ${levelAccess(user).sems.length} semestres`, to: '/mes-cours' },
-        { k: 'matiere', icon: 'fa-book-open', color: K.blue, title: 'Révision par matière', sub: 'Choisir une matière et reprendre son cours', to: '/mes-cours' },
-        { k: 'personnalisee', icon: 'fa-bullseye', color: '#DC2626', title: 'Revoir mes fiches', sub: 'Retrouver vos fiches enregistrées', to: '/fiches/mes-fiches' },
-        ...(!isLicence && levelAccess(user).n >= 2 ? [{ k: 'diplome', icon: 'fa-trophy', color: K.gold, title: 'Préparation BTS', sub: 'Sujets et épreuves BTS adaptés au parcours', to: '/session-bts/sujets' }] : []),
-    ];
-    const [m, setM] = useState(modes[0].k);
+    const { courses } = useParcours();
+    const ue = (courses?.courses || []).find(c => String(c.id) === String(ueId));
+    const docId = ue?.document_id;
+    const [info, setInfo] = useState(null);
+    useEffect(() => {
+        if (!docId) return;
+        (async () => {
+            try {
+                const r = await api.get('/api/academic/chapters', { params: { document_id: docId } });
+                let titles = r.data.titles;
+                let unknown = false;
+                if (!titles) {
+                    // Cours jamais ouvert : les chapitres d'un PDF se lisent dans le document ;
+                    // un cours genere n'a sa liste qu'apres la premiere ouverture.
+                    const d = await api.get(`/api/academic/documents/${docId}`);
+                    const doc = d.data.document || d.data;
+                    if (doc?.file_path || !doc?.content) titles = chaptersOf(doc?.content, doc?.title).map(c => c.title);
+                    else unknown = true;
+                }
+                setInfo({ titles: titles || [], unknown, progress: r.data.progress || [] });
+            } catch { setInfo({ titles: [], unknown: true, progress: [] }); }
+        })();
+    }, [docId]);
+
+    const byTitle = new Map((info?.progress || []).map(p => [p.title, p]));
+    const firstUnread = info ? info.titles.findIndex(t => !byTitle.get(t)?.read) : -1;
+    const readCount = info ? info.titles.filter(t => byTitle.get(t)?.read).length : 0;
+    const pct = info?.titles.length ? Math.round(100 * readCount / info.titles.length) : 0;
+    const open = (i) => navigate(`/cours/${docId}/revision?ue=${ueId}&c=${i}`);
+
     return (
         <Shell>
-            <AppTitle title="Révision" sub="Choisissez un mode" />
+            <AppTitle title={ue?.nom || 'Cours'} sub={ue ? `Semestre ${semOf(ue)}${ue.code ? ` • ${ue.code}` : ''}` : ''} onBack={() => navigate(ue ? `/parcours/cours?annee=${Math.ceil(semOf(ue) / 2)}&semestre=${semOf(ue)}` : '/parcours/semestres')} />
+            {(!courses || (docId && !info)) && <Loading />}
+            {courses && !ue && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>Cette matière ne fait pas partie de votre parcours.<Back to="/parcours/semestres" /></Box>}
+            {ue && !docId && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>Le cours de cette matière sera bientôt disponible.<Back /></Box>}
+            {info && (
+                <>
+                    {!info.unknown && (
+                        <Box style={{ padding: 14, marginBottom: 12 }}>
+                            <span style={{ display: 'flex', fontSize: 14, marginBottom: 6 }}><b style={{ flex: 1 }}>Progression du cours</b><b>{pct}%</b></span>
+                            <Bar pct={pct} color={K.green} />
+                            <small style={{ color: K.muted }}>{readCount} / {info.titles.length} chapitre{info.titles.length > 1 ? 's' : ''} terminé{readCount > 1 ? 's' : ''}</small>
+                        </Box>
+                    )}
+                    {info.unknown ? (
+                        <Box style={{ padding: 18, textAlign: 'center' }}>
+                            <i className="fas fa-book-open-reader" style={{ fontSize: 32, color: K.green }} />
+                            <p style={{ fontSize: 14, color: K.muted }}>Le cours détaillé se prépare à la première ouverture. Commencez par le chapitre 1.</p>
+                            <GreenButton onClick={() => open(0)}>Commencer le cours <i className="fas fa-arrow-right" /></GreenButton>
+                        </Box>
+                    ) : (
+                        <div style={{ display: 'grid', gap: 8 }}>
+                            {info.titles.map((t, i) => {
+                                const p = byTitle.get(t);
+                                const read = !!p?.read;
+                                const next = i === firstUnread;
+                                const locked = !read && !next;
+                                return (
+                                    <Box key={i} onClick={() => !locked && open(i)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', cursor: locked ? 'default' : 'pointer', opacity: locked ? .7 : 1,
+                                        background: read ? K.greenSoft : '#fff', borderColor: read ? K.greenLine : next ? '#F5C77E' : K.line }}>
+                                        <span style={{ width: 34, height: 34, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800,
+                                            background: read ? K.green : '#fff', color: read ? '#fff' : K.navy, border: read ? 0 : `2px solid ${K.line}` }}>{read ? <i className="fas fa-check" /> : i + 1}</span>
+                                        <span style={{ flex: 1, minWidth: 0 }}>
+                                            <b style={{ display: 'block', fontSize: 14.5, color: K.navy }}>{/^chapitre/i.test(t) || t === 'Introduction' ? t : `Chapitre ${i + 1} : ${t}`}</b>
+                                            {read && <small style={{ color: K.green, fontWeight: 600 }}><i className="fas fa-circle-check" /> Terminé{p.best_score != null ? ` • Exercices : ${p.best_score}%` : ' • Exercices à faire'}</small>}
+                                        </span>
+                                        {next && <span style={{ padding: '6px 14px', borderRadius: 10, background: '#F59E0B', color: '#fff', fontWeight: 700, fontSize: 13 }}>Lire</span>}
+                                        {locked && <Lock>À faire</Lock>}
+                                        {read && <i className="fas fa-chevron-right" style={{ color: K.muted }} />}
+                                    </Box>
+                                );
+                            })}
+                        </div>
+                    )}
+                    <div style={{ marginTop: 12 }}>
+                        <Tip icon="fa-circle-info" tone="blue">Après chaque chapitre, cliquez sur « Terminer ce chapitre » pour accéder aux exercices.</Tip>
+                    </div>
+                    {readCount > 0 && <div style={{ marginTop: 12 }}><GreenButton onClick={() => navigate(`/parcours/revision/quiz?mode=normale&ue=${ueId}`)}><i className="fas fa-rotate" /> Réviser ce que j'ai lu</GreenButton></div>}
+                </>
+            )}
+        </Shell>
+    );
+}
+
+/** Choix du type de revision (maquette : normale, type BTS, generale). */
+export function RevisionModes() {
+    const navigate = useNavigate();
+    const rev = useRevision();
+    const n = rev?.lues?.length || 0;
+    const card = (key, icon, color, bg, title, sub, extra, onClick, locked) => (
+        <Box key={key} onClick={locked ? undefined : onClick} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 14px', cursor: locked ? 'default' : 'pointer', borderColor: `${color}40` }}>
+            <span style={{ width: 58, height: 58, borderRadius: '50%', background: bg, color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, flexShrink: 0 }}><i className={`fas ${icon}`} /></span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+                <b style={{ display: 'block', fontSize: 16, color: K.navy }}>{title}</b>
+                <span style={{ display: 'block', fontSize: 13, color: K.muted, margin: '2px 0 6px' }}>{sub}</span>
+                {extra}
+            </span>
+            {!locked && <i className="fas fa-chevron-right" style={{ color }} />}
+        </Box>
+    );
+    return (
+        <Shell>
+            <AppTitle title="Révision" sub="Consolidez vos acquis" onBack={() => navigate('/parcours')} />
+            {rev === null && <Loading />}
+            {rev === false && <NeedSignup />}
+            {rev && (
+                <div style={{ display: 'grid', gap: 12 }}>
+                    {card('normale', 'fa-book-open', K.green, K.greenSoft, 'Révision normale', 'Révisez uniquement les chapitres déjà lus.',
+                        n ? <small style={{ color: K.green, fontWeight: 700 }}>{n} matière{n > 1 ? 's' : ''} à réviser</small> : <Lock>Terminez d'abord un chapitre</Lock>,
+                        () => navigate('/parcours/revision/normale'), false)}
+                    {card('bts', 'fa-trophy', K.purple, '#F1ECFE', 'Révision type BTS', 'Entraînez-vous sur les sujets BTS de votre spécialité.',
+                        rev.bts ? null : <Lock>Disponible à partir du Niveau 2 (BTS)</Lock>, () => navigate('/session-bts/sujets'), !rev.bts)}
+                    {card('generale', 'fa-star', '#EA580C', '#FFF1E6', 'Révision générale', "Préparez-vous à l'examen (composition complète).",
+                        rev.generale_ouverte
+                            ? <small style={{ color: K.green, fontWeight: 700 }}><i className="fas fa-lock-open" /> Ouverte : {rev.pct_lu} % des cours lus</small>
+                            : <span style={{ display: 'block' }}><Lock>S'ouvre à {rev.seuil} % des cours lus (vous : {rev.pct_lu} %)</Lock><span style={{ display: 'block', marginTop: 6 }}><Bar pct={100 * rev.pct_lu / rev.seuil} color="#EA580C" /></span></span>,
+                        () => navigate('/parcours/revision/quiz?mode=generale'), !rev.generale_ouverte)}
+                    <Tip icon="fa-lightbulb" tone="yellow" title="Règles importantes">
+                        Lisez d'abord les cours, puis faites les exercices. Vous ne pouvez réviser que ce que vous avez déjà lu. L'accès à l'examen dépend de votre progression.
+                    </Tip>
+                    <Link to="/fiches/mes-fiches" style={{ textAlign: 'center', color: K.green, fontWeight: 700, fontSize: 14 }}><i className="fas fa-layer-group" /> Mes fiches de révision</Link>
+                </div>
+            )}
+        </Shell>
+    );
+}
+
+/** Revision normale : les matieres deja lues, les plus faibles d'abord. */
+export function RevisionNormale() {
+    const navigate = useNavigate();
+    const rev = useRevision();
+    const list = rev?.lues || [];
+    return (
+        <Shell>
+            <AppTitle title="Révision normale" sub="Uniquement ce que vous avez déjà lu" onBack={() => navigate('/parcours/revision')} />
+            {rev === null && <Loading />}
+            {rev && !list.length && (
+                <Box style={{ padding: 22, textAlign: 'center' }}>
+                    <i className="fas fa-book-open" style={{ fontSize: 32, color: K.green }} />
+                    <p style={{ color: K.muted, fontSize: 14 }}>Vous n'avez encore terminé aucun chapitre. Lisez un chapitre puis cliquez sur « Terminer ce chapitre » : il apparaîtra ici.</p>
+                    <GreenButton onClick={() => navigate('/parcours/semestres')}>Aller à mes cours <i className="fas fa-arrow-right" /></GreenButton>
+                </Box>
+            )}
             <div className="student-grid">
-                {modes.map(x => <Choice key={x.k} on={m === x.k} onClick={() => setM(x.k)} icon={x.icon} color={x.color} title={x.title} sub={x.sub} />)}
+                {list.map(u => (
+                    <Box key={u.id} style={{ padding: 14 }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <b style={{ flex: 1, fontSize: 15, color: K.navy }}>{u.nom}</b>
+                            <Chip s={u.status} />
+                        </span>
+                        <small style={{ display: 'block', color: K.muted, margin: '4px 0 8px' }}>
+                            {u.chapters_read} / {u.chapters_total || '?'} chapitre{u.chapters_read > 1 ? 's' : ''} lu{u.chapters_read > 1 ? 's' : ''}
+                            {u.avg_score != null ? ` • Moyenne exercices : ${u.avg_score}%` : ' • Exercices pas encore faits'}
+                        </small>
+                        <div style={{ display: 'flex', gap: 8 }}>
+                            <GreenButton style={{ height: 42, fontSize: 14 }} onClick={() => navigate(`/parcours/revision/quiz?mode=normale&ue=${u.id}`)}>Réviser <i className="fas fa-arrow-right" /></GreenButton>
+                            <GhostButton style={{ height: 42, fontSize: 14 }} onClick={() => navigate(`/parcours/ue/${u.id}`)}>Relire</GhostButton>
+                        </div>
+                    </Box>
+                ))}
             </div>
-            <div style={{ marginTop: 18 }}><GreenButton onClick={() => navigate(modes.find(x => x.k === m).to)}>Commencer <i className="fas fa-arrow-right" /></GreenButton></div>
+        </Shell>
+    );
+}
+
+/** Quiz de revision (normale : une matiere ; generale : composition complete). */
+export function RevisionQuiz() {
+    const [params] = useSearchParams();
+    const navigate = useNavigate();
+    const mode = params.get('mode') === 'generale' ? 'generale' : 'normale';
+    const ue = params.get('ue');
+    const [data, setData] = useState(null);
+    const [err, setErr] = useState('');
+    useEffect(() => {
+        api.post('/api/academic/revision/quiz', { mode, ue_id: ue ? Number(ue) : null })
+            .then(r => setData(r.data))
+            .catch(e => setErr(e.response?.data?.message || 'Impossible de préparer la révision pour le moment.'));
+    }, [mode, ue]);
+    const done = (good, total) => {
+        api.post('/api/academic/revision/result', { mode, ue_id: ue ? Number(ue) : null, title: data?.title, correct: good, total }).catch(() => {});
+    };
+    return (
+        <QuizRun title={mode === 'generale' ? 'Révision générale' : 'Révision'} sub={data ? `${data.title} • ${data.questions.length} questions` : ''}
+            questions={data?.questions || null} err={err} onDone={done}
+            tip={(pct) => (pct >= 70 ? 'Très bon niveau sur ce que vous avez lu. Continuez avec les chapitres suivants.' : 'Relisez les chapitres où vous vous êtes trompé (indiqués dans la correction), puis refaites la révision.')}
+            continueLabel="Retour à la révision" onContinue={() => navigate(mode === 'generale' ? '/parcours/revision' : '/parcours/revision/normale')} />
+    );
+}
+
+/* ---------------------------------- Programme ---------------------------------- */
+export function ParcoursProgramme() {
+    const { user } = useAuth();
+    const navigate = useNavigate();
+    const { courses } = useParcours();
+    const [tab, setTab] = useState('semestres');
+    const acc = levelAccess(user, courses?.max_level || 2);
+    const all = courses?.courses || [];
+    const nextSems = acc.next ? Array.from({ length: (acc.n + 1) === 5 ? 9 : 2 * (acc.n + 1) }, (_, i) => i + 1).filter(x => !acc.sems.includes(x)) : [];
+    const pctOf = (x) => { const l = all.filter(c => semOf(c) === x); return l.length ? Math.round(l.reduce((t, c) => t + c.progress, 0) / l.length) : 0; };
+    return (
+        <Shell>
+            <AppTitle title="Programme" sub="Votre parcours de formation" onBack={() => navigate('/parcours')} />
+            {!user?.category_id ? <NeedSignup /> : (
+                <>
+                    <Box style={{ padding: 14, display: 'grid', gap: 10 }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                            <i className="fas fa-graduation-cap" style={{ fontSize: 22, color: K.blue, width: 26 }} />
+                            <span style={{ flex: 1 }}><small style={{ color: K.muted }}>Ma spécialité</small><b style={{ display: 'block', color: K.navy }}>{user?.filiere || '—'}</b></span>
+                            <Link to="/inscription-academique" title="Modifier" style={{ color: K.blue }}><i className="fas fa-pen-to-square" /></Link>
+                        </span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                            <i className="fas fa-chart-simple" style={{ fontSize: 22, color: K.purple, width: 26 }} />
+                            <span><small style={{ color: K.muted }}>Mon niveau</small><b style={{ display: 'block', color: K.navy }}>{acc.label}</b></span>
+                        </span>
+                    </Box>
+                    <div style={{ margin: '14px 0' }}><Pills items={[['semestres', 'Semestres'], ['matieres', 'Matières']]} value={tab} onChange={setTab} /></div>
+                    {!courses && <Loading />}
+                    {courses && tab === 'semestres' && (
+                        <>
+                            <b style={{ display: 'block', fontSize: 15, marginBottom: 8 }}>Mes semestres accessibles</b>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
+                                {acc.sems.map(x => (
+                                    <Box key={x} onClick={() => navigate(`/parcours/cours?annee=${Math.ceil(x / 2)}&semestre=${x}`)} style={{ padding: 12, cursor: 'pointer', background: K.greenSoft, borderColor: K.greenLine }}>
+                                        <b style={{ display: 'block', color: K.navy }}>Semestre {x}</b>
+                                        <small style={{ color: K.green, fontWeight: 700 }}><i className="fas fa-check" /> Accès • {pctOf(x)}%</small>
+                                    </Box>
+                                ))}
+                                {nextSems.map(x => (
+                                    <Box key={x} style={{ padding: 12, opacity: .7 }}>
+                                        <b style={{ display: 'block', color: K.navy }}>Semestre {x}</b>
+                                        <Lock>Niveau {acc.n + 1}</Lock>
+                                    </Box>
+                                ))}
+                            </div>
+                            {acc.next && <div style={{ marginTop: 12 }}><Tip icon="fa-circle-info" tone="blue">Terminez tous les cours de votre niveau pour passer automatiquement au Niveau {acc.n + 1}.</Tip></div>}
+                        </>
+                    )}
+                    {courses && tab === 'matieres' && acc.sems.map(x => {
+                        const l = all.filter(c => semOf(c) === x);
+                        if (!l.length) return null;
+                        return (
+                            <div key={x} style={{ marginBottom: 12 }}>
+                                <b style={{ display: 'block', fontSize: 14, margin: '6px 2px' }}>Semestre {x}</b>
+                                <Box style={{ padding: 6 }}>
+                                    {l.map(c => (
+                                        <div key={c.id} onClick={() => c.document_id && navigate(`/parcours/ue/${c.id}`)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px', cursor: c.document_id ? 'pointer' : 'default', borderBottom: `1px solid ${K.line}` }}>
+                                            <span style={{ flex: 1, fontSize: 14 }}>{c.nom}</span>
+                                            {c.document_id ? <b style={{ fontSize: 13, color: c.progress >= 100 ? K.green : K.navy }}>{c.progress}%</b> : <small style={{ color: K.muted }}>Bientôt</small>}
+                                        </div>
+                                    ))}
+                                </Box>
+                            </div>
+                        );
+                    })}
+                    <div style={{ marginTop: 14 }}><GreenButton onClick={() => navigate('/parcours/semestres')}>Voir mes cours <i className="fas fa-arrow-right" /></GreenButton></div>
+                </>
+            )}
+        </Shell>
+    );
+}
+
+/* ---------------------------------- Evaluation & Mon suivi ---------------------------------- */
+export function ParcoursEvaluation() {
+    const navigate = useNavigate();
+    const [tab, setTab] = useState('global');
+    const [ev, setEv] = useState(null);
+    useEffect(() => { api.get('/api/academic/evaluations').then(r => setEv(r.data)).catch(() => setEv(false)); }, []);
+    const s = ev?.suivi;
+    const pc = (a, b) => (b ? Math.round(100 * a / b) : 0);
+    const list = ev ? (ev[tab] || []) : [];
+    const date = (d) => (d ? new Date(d).toLocaleDateString('fr-FR') : '');
+    return (
+        <Shell>
+            <AppTitle title="Évaluation" sub="Mes résultats en un coup d'œil" onBack={() => navigate('/parcours')} />
+            <Pills items={[['global', 'Global'], ['cours', 'Cours'], ['bts', 'BTS'], ['examen', 'Examen']]} value={tab} onChange={setTab} />
+            <div style={{ height: 12 }} />
+            {ev === null && <Loading />}
+            {ev === false && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>Impossible de charger vos résultats.</Box>}
+            {s && tab === 'global' && (
+                <>
+                    <b style={{ display: 'block', fontSize: 15, marginBottom: 8 }}>Votre tableau de bord</b>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                        {[
+                            ['fa-book-open', K.blue, 'Cours terminés', `${s.cours_termines} / ${s.cours_total}`],
+                            ['fa-chart-line', '#EA580C', 'Progression générale', `${s.progression}%`],
+                            ['fa-trophy', K.gold, 'Réussite moyenne', s.reussite != null ? `${s.reussite}%` : '—'],
+                            ['fa-star', K.purple, 'Niveau de préparation', s.preparation],
+                        ].map(([icon, color, l, v]) => (
+                            <Box key={l} style={{ padding: 14 }}>
+                                <i className={`fas ${icon}`} style={{ fontSize: 22, color }} />
+                                <small style={{ display: 'block', color: K.muted, marginTop: 6 }}>{l}</small>
+                                <b style={{ fontSize: 20, color: K.navy }}>{v}</b>
+                            </Box>
+                        ))}
+                    </div>
+                    <Box style={{ display: 'flex', justifyContent: 'space-around', padding: 16, marginTop: 12 }}>
+                        {[['Cours', pc(s.cours_termines, s.cours_total), K.blue], ['Leçons', pc(s.chapitres_lus, s.chapitres_total), '#EA580C'], ['Réussite', s.reussite || 0, K.green]].map(([l, v, c]) => (
+                            <span key={l} style={{ textAlign: 'center' }}>
+                                <Ring pct={v} size={84} stroke={9} color={c}><b style={{ fontSize: 17, color: K.navy }}>{v}%</b></Ring>
+                                <small style={{ display: 'block', marginTop: 4, color: K.muted }}>{l}</small>
+                            </span>
+                        ))}
+                    </Box>
+                    <div style={{ marginTop: 12 }}>
+                        {s.pret
+                            ? <Tip icon="fa-circle-check" tone="green" title="Vous êtes prêt à passer l'examen !">Continuez à réviser pour garder votre niveau.</Tip>
+                            : <Tip icon="fa-route" tone="blue" title="Pas encore prêt pour l'examen">
+                                {s.generale_ouverte ? 'Faites la révision générale et visez au moins 60 % de réussite moyenne.' : `Lisez au moins ${s.seuil} % de vos cours (vous : ${s.progression} %) pour ouvrir la révision générale.`}
+                              </Tip>}
+                    </div>
+                </>
+            )}
+            {ev && tab !== 'global' && (
+                list.length ? (
+                    <div style={{ display: 'grid', gap: 8 }}>
+                        {list.map((r, k) => (
+                            <Box key={k} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px' }}>
+                                <i className={`fas ${tab === 'cours' ? 'fa-book-open' : tab === 'bts' ? 'fa-trophy' : 'fa-file-circle-check'}`} style={{ fontSize: 20, color: tab === 'bts' ? K.purple : tab === 'examen' ? K.gold : K.blue, width: 24 }} />
+                                <span style={{ flex: 1, minWidth: 0 }}>
+                                    <b style={{ display: 'block', fontSize: 14, color: K.navy, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</b>
+                                    <small style={{ color: K.muted }}>{r.kind}{r.at ? ` • ${date(r.at)}` : ''}</small>
+                                </span>
+                                <span style={{ padding: '4px 10px', borderRadius: 10, background: r.pct >= 50 ? K.greenSoft : '#FDECEC', color: r.pct >= 50 ? K.green : '#DC2626', fontWeight: 800, fontSize: 14 }}>{r.note}/20</span>
+                            </Box>
+                        ))}
+                    </div>
+                ) : (
+                    <Box style={{ padding: 20, textAlign: 'center', color: K.muted, fontSize: 14 }}>
+                        {tab === 'cours' ? 'Aucun exercice fait pour le moment. Terminez un chapitre puis faites ses exercices.'
+                            : tab === 'bts' ? 'Aucun sujet BTS traité pour le moment.'
+                            : "Aucune révision générale pour le moment. Elle s'ouvre à 60 % des cours lus."}
+                    </Box>
+                )
+            )}
+        </Shell>
+    );
+}
+
+/* ---------------------------------- Maintenance ---------------------------------- */
+export function ParcoursMaintenance() {
+    const navigate = useNavigate();
+    const tiles = [
+        ['/assistant', 'fa-headset', K.blue, 'Assistance', 'Aide et support'],
+        ['/conditions', 'fa-circle-info', K.purple, 'À propos', 'Informations'],
+        ['/profil', 'fa-gear', '#0D9488', 'Paramètres', 'Préférences'],
+        ['/profil', 'fa-shield-halved', K.green, 'Sécurité', 'Mon compte'],
+    ];
+    const items = [
+        ['/profil', 'fa-user', 'Mon profil'], ['/inscription-academique', 'fa-user-graduate', 'Modifier mon parcours'],
+        ['/assistant', 'fa-circle-question', 'Aide & Support'], ['/confidentialite', 'fa-lock', 'Confidentialité'],
+    ];
+    return (
+        <Shell>
+            <AppTitle title="Maintenance" sub="Assistance et paramètres" onBack={() => navigate('/parcours')} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                {tiles.map(([to, icon, color, t, sub]) => (
+                    <Link key={t} to={to} style={{ textDecoration: 'none' }}>
+                        <Box style={{ padding: 16, textAlign: 'center' }}>
+                            <i className={`fas ${icon}`} style={{ fontSize: 26, color }} />
+                            <b style={{ display: 'block', color: K.navy, marginTop: 8 }}>{t}</b>
+                            <small style={{ color: K.muted }}>{sub}</small>
+                        </Box>
+                    </Link>
+                ))}
+            </div>
+            <Box style={{ padding: 6, marginTop: 12 }}>
+                {items.map(([to, icon, t]) => (
+                    <Link key={t} to={to} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 10px', textDecoration: 'none', color: K.text, borderBottom: `1px solid ${K.line}` }}>
+                        <i className={`fas ${icon}`} style={{ color: K.green, width: 20 }} />
+                        <b style={{ flex: 1, fontSize: 14 }}>{t}</b>
+                        <i className="fas fa-chevron-right" style={{ color: K.muted }} />
+                    </Link>
+                ))}
+            </Box>
+            <Box style={{ padding: 16, marginTop: 12, textAlign: 'center', background: '#EAF1FE', borderColor: '#D6E4FD' }}>
+                <b style={{ display: 'block', color: K.navy }}><i className="fas fa-circle-info" /> Besoin d'aide ?</b>
+                <small style={{ display: 'block', color: K.muted, margin: '4px 0 10px' }}>Posez votre question à l'assistant INSAM-IA.</small>
+                <GreenButton onClick={() => navigate('/assistant')}><i className="fas fa-paper-plane" /> Contacter le support</GreenButton>
+            </Box>
         </Shell>
     );
 }
@@ -674,11 +1094,13 @@ export function ExamChoice() {
 export function ParcoursPlus() {
     const { user } = useAuth();
     const items = [
+        ['/parcours/programme', 'fa-calendar-days', 'Programme'], ['/parcours/evaluation', 'fa-trophy', 'Évaluation et suivi'],
         ['/parcours/progression', 'fa-chart-column', 'Ma progression'], ['/mes-cours', 'fa-book-open', 'Mes cours'],
         ['/quiz', 'fa-circle-question', 'Quiz'], ['/fiches', 'fa-layer-group', 'Fiches de révision'],
         ['/bibliotheque', 'fa-book', 'Bibliothèque'], ['/assistant', 'fa-robot', 'Aide et assistance'],
         ...(/^BTS2$|^HND2$/i.test(user?.niveau || '') ? [['/session-bts', 'fa-award', 'Session examen BTS']] : []),
         ['/inscription-academique', 'fa-user-graduate', 'Modifier mon parcours'], ['/profil', 'fa-user', 'Mon profil'],
+        ['/parcours/maintenance', 'fa-gear', 'Maintenance'],
     ];
     return (
         <Shell>
