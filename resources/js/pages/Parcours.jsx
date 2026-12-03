@@ -28,6 +28,7 @@ function useParcours() {
     const { setUser } = useAuth();
     const [prog, setProg] = useState(null);
     const [courses, setCourses] = useState(null);
+    const [tick, setTick] = useState(0);
     useEffect(() => {
         api.get('/api/academic/progression').then(r => setProg(r.data)).catch(() => setProg(false));
         api.get('/api/academic/courses').then(r => {
@@ -38,8 +39,8 @@ function useParcours() {
                 toast.success('Bravo ! Vous passez au niveau supérieur : de nouveaux semestres sont ouverts.');
             }
         }).catch(() => setCourses({ courses: [], global: 0 }));
-    }, []);
-    return { prog, courses };
+    }, [tick]);
+    return { prog, courses, reload: () => setTick(t => t + 1) };
 }
 const semOf = (c) => (c.semestre > 2 ? c.semestre : ((c.annee || 1) - 1) * 2 + (c.semestre || 1));
 const levelLine = (user, acc) => acc.label;
@@ -271,7 +272,7 @@ export function ParcoursCours() {
             <div className="student-grid">
                 {list.map(c => {
                     const [icon, color] = matIcon(c.nom);
-                    const ok = !!c.document_id;
+                    const ok = !!c.document_id || !!c.syllabus;
                     return (
                         <Box key={c.id} onClick={() => ok && navigate(`/parcours/ue/${c.id}`)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', cursor: ok ? 'pointer' : 'default', opacity: ok ? 1 : .65 }}>
                             <span style={{ width: 48, height: 48, borderRadius: 12, background: `${color}18`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>
@@ -281,7 +282,8 @@ export function ParcoursCours() {
                                 <b style={{ display: 'block', fontSize: 15, color: K.navy, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.nom}</b>
                                 {ok && <span style={{ display: 'block', margin: '6px 0 4px' }}><Bar pct={c.progress} color={c.progress >= 100 ? K.green : K.blue} /></span>}
                                 <small style={{ color: K.muted }}>
-                                    {ok ? (c.chapters ? `${c.chapters_done || 0} / ${c.chapters} chapitre${c.chapters > 1 ? 's' : ''} • ` : '') + `Progression : ${c.progress}%` : 'Bientôt disponible'}
+                                    {c.document_id ? (c.chapters ? `${c.chapters_done || 0} / ${c.chapters} chapitre${c.chapters > 1 ? 's' : ''} • ` : '') + `Progression : ${c.progress}%`
+                                        : c.syllabus ? (['en_attente', 'en_cours'].includes(c.preparation) ? 'Cours en préparation…' : 'Cours rédigé à partir du programme officiel') : 'Programme pas encore disponible'}
                                 </small>
                             </span>
                             {ok && c.progress >= 100
@@ -797,9 +799,23 @@ const cleanTitle = (t = '') => {
 export function ParcoursUe() {
     const { ueId } = useParams();
     const navigate = useNavigate();
-    const { courses } = useParcours();
+    const { courses, reload } = useParcours();
     const ue = (courses?.courses || []).find(c => String(c.id) === String(ueId));
     const docId = ue?.document_id;
+    // Matiere sans document : le cours est redige par l'IA a partir du syllabus (2 a 4 minutes, une seule fois).
+    const [prep, setPrep] = useState(null);
+    useEffect(() => {
+        if (!ue || docId || !ue.syllabus) return;
+        let stop = false;
+        const ask = () => api.post(`/api/academic/ue/${ueId}/preparer`).then(r => {
+            if (stop) return;
+            setPrep(r.data.status);
+            if (r.data.status === 'pret') reload();
+            else if (!['indisponible', 'echec'].includes(r.data.status)) setTimeout(ask, 15000);
+        }).catch(e => !stop && setPrep(e.response?.data?.status || 'echec'));
+        ask();
+        return () => { stop = true; };
+    }, [ue?.id, docId]);
     const [info, setInfo] = useState(null);
     useEffect(() => {
         if (!docId) return;
@@ -832,7 +848,18 @@ export function ParcoursUe() {
             <AppTitle title={ue?.nom || 'Cours'} sub={ue ? `Semestre ${semOf(ue)}${ue.code ? ` • ${ue.code}` : ''}` : ''} onBack={() => navigate(ue ? `/parcours/cours?annee=${Math.ceil(semOf(ue) / 2)}&semestre=${semOf(ue)}` : '/parcours/semestres')} />
             {(!courses || (docId && !info)) && <Loading />}
             {courses && !ue && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>Cette matière ne fait pas partie de votre parcours.<Back to="/parcours/semestres" /></Box>}
-            {ue && !docId && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>Le cours de cette matière sera bientôt disponible.<Back /></Box>}
+            {ue && !docId && !ue.syllabus && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>Le programme de cette matière n'est pas encore disponible.<Back /></Box>}
+            {ue && !docId && ue.syllabus && (
+                <Box style={{ padding: 22, textAlign: 'center' }}>
+                    <i className={`fas ${prep === 'echec' ? 'fa-triangle-exclamation' : 'fa-wand-magic-sparkles'}`} style={{ fontSize: 34, color: prep === 'echec' ? '#DC2626' : K.green }} />
+                    <b style={{ display: 'block', fontSize: 16, margin: '10px 0 6px', color: K.navy }}>{prep === 'echec' ? 'La préparation a échoué' : 'Votre cours est en préparation'}</b>
+                    <p style={{ fontSize: 14, color: K.muted, margin: 0 }}>
+                        {prep === 'echec' ? 'Réessayez dans quelques minutes.' : "Le cours complet est rédigé à partir du programme officiel de la matière : chapitres détaillés, exemples et exercices corrigés. Cela prend 2 à 4 minutes, une seule fois. Vous pouvez rester sur cette page ou revenir plus tard."}
+                    </p>
+                    {prep !== 'echec' && <div style={{ marginTop: 12 }}><Loading text={prep === 'en_cours' ? 'Rédaction en cours…' : 'En attente…'} /></div>}
+                    {prep === 'echec' && <div style={{ marginTop: 12 }}><GreenButton onClick={() => { setPrep(null); api.post(`/api/academic/ue/${ueId}/preparer`, { retry: 1 }).then(() => reload()).catch(() => setPrep('echec')); }}>Réessayer</GreenButton></div>}
+                </Box>
+            )}
             {info && (
                 <>
                     {!info.unknown && (
