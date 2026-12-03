@@ -1,4 +1,4 @@
-import { ExamChoice, RevisionModes, ParcoursHome, ParcoursSemestres, ParcoursCours, ParcoursLecon, ParcoursExercices, ParcoursProgression, ParcoursPlus } from './pages/Parcours';
+import { ExamChoice, RevisionModes, ParcoursHome, ParcoursSemestres, ParcoursCours, ParcoursLecon, LeconRedirect, ParcoursExercices, ParcoursProgression, ParcoursPlus } from './pages/Parcours';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import Navbar from './components/Navbar';
@@ -98,7 +98,7 @@ export default function AppRouter() {
                     <Route path="/parcours" element={<ProtectedRoute><ParcoursHome /></ProtectedRoute>} />
                     <Route path="/parcours/semestres" element={<ProtectedRoute><ParcoursSemestres /></ProtectedRoute>} />
                     <Route path="/parcours/cours" element={<ProtectedRoute><ParcoursCours /></ProtectedRoute>} />
-                    <Route path="/parcours/lecon/:docId" element={<ProtectedRoute><ParcoursLecon /></ProtectedRoute>} />
+                    <Route path="/parcours/lecon/:docId" element={<ProtectedRoute><LeconRedirect /></ProtectedRoute>} />
                     <Route path="/parcours/exercices/:docId" element={<ProtectedRoute><ParcoursExercices /></ProtectedRoute>} />
                     <Route path="/parcours/progression" element={<ProtectedRoute><ParcoursProgression /></ProtectedRoute>} />
                     <Route path="/parcours/revision" element={<ProtectedRoute><RevisionModes /></ProtectedRoute>} />

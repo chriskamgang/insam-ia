@@ -7,8 +7,8 @@ import { C, GRADIENT, LogoMark } from '../components/v2/ui';
 
 // Inscription dans la charte de la page Connexion (pas de maquette dediee).
 const LEVELS = [
-    ['BTS1', 'BTS 1'], ['BTS2', 'BTS 2'], ['BTS3', 'BTS 3 (santé)'], ['HND1', 'HND 1'], ['HND2', 'HND 2'], ['HND3', 'HND 3 (health)'],
-    ['LICENCE', 'Licence'], ['M1', 'Master 1'], ['M2', 'Master 2'],
+    ['BTS1', 'Niveau 1 – Début BTS'], ['BTS2', 'Niveau 2 – BTS'], ['LICENCE', 'Niveau 3 – Licence'], ['BTS3', 'Niveau 3 – BTS 3 (santé)'],
+    ['M1', 'Niveau 4 – Master 1'], ['M2', 'Niveau 5 – Master 2'], ['HND1', 'HND – Level 1'], ['HND2', 'HND – Level 2'],
 ];
 
 function Field({ icon, children }) {

@@ -359,15 +359,15 @@ export default function Profile() {
                                             <label htmlFor="pf-niveau">Niveau</label>
                                             <select id="pf-niveau" className="pf-input" value={niveau} onChange={e => setNiveau(e.target.value)}>
                                                 <option value="">Sélectionnez</option>
-                                                <option value="BTS1">BTS 1</option>
-                                                <option value="BTS2">BTS 2</option>
-                                                <option value="BTS3">BTS 3 (santé)</option>
-                                                <option value="HND1">HND 1</option>
-                                                <option value="HND2">HND 2</option>
-                                                <option value="HND3">HND 3 (health)</option>
-                                                <option value="LICENCE">Licence</option>
-                                                <option value="M1">Master 1</option>
-                                                <option value="M2">Master 2</option>
+                                                <option value="BTS1">Niveau 1 – Début BTS</option>
+                                                <option value="BTS2">Niveau 2 – BTS</option>
+                                                <option value="LICENCE">Niveau 3 – Licence</option>
+                                                <option value="BTS3">Niveau 3 – BTS 3 (santé)</option>
+                                                <option value="M1">Niveau 4 – Master 1</option>
+                                                <option value="M2">Niveau 5 – Master 2</option>
+                                                <option value="HND1">HND – Level 1</option>
+                                                <option value="HND2">HND – Level 2</option>
+                                                {niveau === 'HND3' && <option value="HND3">HND 3</option>}
                                                 {/^L\d$/.test(niveau) && <option value={niveau}>Licence ({niveau})</option>}
                                             </select>
                                         </div>

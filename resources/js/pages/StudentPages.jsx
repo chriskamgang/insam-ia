@@ -123,7 +123,7 @@ export function MesCours() {
                         <Box style={{ padding: 22, background: 'linear-gradient(155deg, #FFFFFF, #EDF6F1)', borderColor: K.greenLine }}>
                             <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 48, height: 48, borderRadius: 14, background: K.greenSoft, color: K.green, fontSize: 21, marginBottom: 16 }}><i className="fas fa-trophy" /></span>
                             <span style={{ display: 'block', color: K.muted, fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>Votre niveau actuel</span>
-                            <b style={{ display: 'block', color: K.navy, fontSize: 23, margin: '6px 0 12px' }}>{acc.title}{/^(BTS|HND)/i.test(user?.niveau || '') ? ` (${String(user.niveau).slice(0, 3).toUpperCase()})` : ''}</b>
+                            <b style={{ display: 'block', color: K.navy, fontSize: 23, margin: '6px 0 12px' }}>{acc.label}</b>
                             <span style={{ display: 'block', color: K.muted, fontSize: 13, lineHeight: 1.55 }}>Vous avez accès aux semestres {semText(acc.sems)}.{acc.next ? ` ${acc.next}` : ''}</span>
                             <GreenButton style={{ marginTop: 22 }} onClick={() => navigate('/progression')}>Voir ma progression <i className="fas fa-arrow-right" /></GreenButton>
                         </Box>

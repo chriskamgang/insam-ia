@@ -31,24 +31,23 @@ const cycleLabel = (user) => {
     return n || 'Étudiant';
 };
 
-export const levelLabel = (user) => {
-    const n = String(user?.niveau || '');
-    const d = (n.match(/\d/) || [''])[0];
-    const s = /^(BTS|HND)/i.test(n) ? `${n.slice(0, 3).toUpperCase()} ${d}` : /^L/i.test(n) ? (d ? `Licence ${d}` : 'Licence') : /^M/i.test(n) ? `Master ${d}` : n;
-    return s + (user?.semestre ? ` • Semestre ${user.semestre}` : '');
-};
+export const levelLabel = (user) => (user?.niveau ? levelAccess(user).label : '') + (user?.semestre ? ` • Semestre ${user.semestre}` : '');
 
 /** "1 et 2", "1, 2, 3 et 4"… */
 export const semText = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : String(l[0] ?? ''));
 const ORD = ['', '1ère année', '2e année', '3e année'];
-/** Niveau N = annees 1 a N (acces cumulatif) : { n, title, sems, year, next }. */
-export const levelAccess = (user, max = 2) => {
-    const s = String(user?.niveau || '');
-    const n = Number((s.match(/\d/) || [0])[0]) || 1;
-    if (/^L/i.test(s)) return { n: 3, title: 'Licence', sems: [1, 2, 3, 4, 5, 6], year: '3 ans', next: null };
-    if (/^M/i.test(s)) return { n, title: `Master ${n}`, sems: Array.from({ length: 6 + 2 * n }, (_, i) => i + 1), year: ORD[n], next: n === 1 ? 'Le Master 2 sera disponible après la validation du Master 1.' : null };
-    const sems = Array.from({ length: 2 * n }, (_, i) => i + 1);
-    return { n, title: `Niveau ${n}`, sems, year: ORD[n], next: n < max ? `Le Niveau ${n + 1} sera disponible après la validation du Niveau ${n}.` : null };
+// Niveaux du cahier des charges (30/11/2026) : Niveau N = semestres 1 a 2N, cumulatif.
+// 1 Debut BTS, 2 BTS, 3 Licence (BTS 3 en sante), 4 Master 1, 5 Master 2 (S1 a S9) ; HND : niveaux 1 et 2.
+export const levelAccess = (user, max) => {
+    const s = String(user?.niveau || '').toUpperCase(), d = Number((s.match(/\d/) || [0])[0]) || 1;
+    const hnd = /^HND/.test(s);
+    const n = /^L/.test(s) ? 3 : /^M/.test(s) ? 3 + d : Math.min(d, 5);
+    const name = hnd ? `HND ${n}` : ({ 1: 'Début BTS', 2: 'BTS', 3: /^BTS/.test(s) ? 'BTS 3' : 'Licence', 4: 'Master 1', 5: 'Master 2' })[n];
+    const semsOf = (k) => Array.from({ length: k === 5 ? 9 : 2 * k }, (_, i) => i + 1);
+    const sems = semsOf(n), top = max || (hnd ? 2 : 5);
+    const more = n < top ? semsOf(n + 1).filter(x => !sems.includes(x)) : [];
+    return { n, title: `Niveau ${n}`, name, label: `Niveau ${n} (${name})`, sems, year: ORD[Math.min(n, 3)] || '',
+        next: more.length ? `${more.length > 1 ? `Les semestres ${semText(more)} seront disponibles` : `Le semestre ${more[0]} sera disponible`} au Niveau ${n + 1}.` : null };
 };
 
 /** Carre "IA" du logo (maquettes). */

@@ -175,7 +175,7 @@ export default function MaProgression() {
             <Box onClick={() => navigate('/mes-cours')} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 14, cursor: 'pointer', background: '#EEF3FB', borderColor: '#DCE5F3' }}>
                 <i className="fas fa-trophy" style={{ fontSize: 30, color: K.gold }} />
                 <span style={{ flex: 1 }}>
-                    <b style={{ display: 'block', fontSize: 16 }}>{acc.title}{acc.year && acc.title.startsWith('Niveau') ? ` • ${acc.year}` : ''}</b>
+                    <b style={{ display: 'block', fontSize: 16 }}>{acc.label}</b>
                     <span style={{ fontSize: 13, color: K.muted }}>Semestres {semText(acc.sems)}</span>
                 </span>
                 <i className="fas fa-chevron-right" style={{ color: K.muted }} />

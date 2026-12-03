@@ -1,4 +1,4 @@
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
@@ -185,6 +185,15 @@ const crCSS = `
 export default function CourseRevision() {
     const { docId } = useParams();
     const [params] = useSearchParams();
+    const goTo = useNavigate();
+    // « Exercices » ouvre les exercices du chapitre en cours (cahier des charges 5.4 / 5.5, 30/11/2026).
+    const openExercises = () => {
+        const ch = selectedChapter || chapters[activeChapterIdx] || chapters[0];
+        const q = new URLSearchParams({ c: String(activeChapterIdx || 0) });
+        if (ch?.title) q.set('t', ch.title);
+        if (params.get('ue')) q.set('ue', params.get('ue'));
+        goTo(`/parcours/exercices/${docId}?${q.toString()}`);
+    };
     const { user } = useAuth();
     const canManage = MANAGER_ROLES.includes(user?.role);
     const msgsRef = useRef(null);
@@ -1261,7 +1270,7 @@ ${markdownToHtml(verifyReport || '')}
                                 <div className="cr-menu-bg" onClick={() => setMenuOpen(false)} />
                                 <div className="cr-menu">
                                     {canManage && menuItem('fa-clipboard-check', 'Vérifier le syllabus', openVerifyModal)}
-                                    {menuItem(exerciseLoading ? 'fa-circle-notch fa-spin' : 'fa-pen-to-square', 'Exercices', generateExercises, exerciseLoading)}
+                                    {menuItem('fa-pen-to-square', 'Exercices', openExercises)}
                                     {menuItem(courseGenerating ? 'fa-circle-notch fa-spin' : 'fa-rotate-right', 'Régénérer le cours', regenerate, courseGenerating || !courseDoc)}
                                     {menuItem('fa-robot', 'Assistant', () => setAssistOpen(true))}
                                 </div>
@@ -1291,8 +1300,8 @@ ${markdownToHtml(verifyReport || '')}
                             <i className="fas fa-clipboard-check" /> Vérifier Syllabus
                         </button>
                     )}
-                    <button className="cr-btn" onClick={generateExercises} disabled={exerciseLoading}>
-                        <i className={exerciseLoading ? 'fas fa-circle-notch fa-spin' : 'fas fa-pen-to-square'} /> Exercices
+                    <button className="cr-btn" onClick={openExercises}>
+                        <i className="fas fa-pen-to-square" /> Exercices
                     </button>
                     <button className="cr-btn" onClick={regenerate} disabled={courseGenerating || !courseDoc}>
                         <i className={courseGenerating ? 'fas fa-circle-notch fa-spin' : 'fas fa-rotate-right'} /> Régénérer

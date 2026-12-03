@@ -5,15 +5,24 @@ import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { AppShell, AppTitle, Box, GreenButton, GhostButton, SearchInput, Tip, K } from '../components/v2/app';
 
-// Inscription academique en 5 etapes (maquettes de Shalom, 27/11/2026).
-const STEPS = ['Niveau scolaire', 'Filière', 'Spécialité', 'Cycle', 'Niveau'];
+// Inscription academique (cahier des charges INSAM-IA, 30/11/2026) : programme, filiere, specialite, niveau.
+// Les semestres ne se choisissent pas : ils decoulent du niveau (acces cumulatif).
+const STEPS = ['Programme', 'Filière', 'Spécialité', 'Niveau'];
 
 const NIVEAUX = [
-    { k: 'BTS', icon: 'fa-graduation-cap', color: K.green, title: 'BTS', l1: 'Brevet de Technicien Supérieur', l2: 'Formation professionnelle avancée' },
-    { k: 'HND', icon: 'fa-graduation-cap', color: '#0F766E', title: 'HND', l1: 'Higher National Diploma', l2: 'Anglophone sub-system (BTS equivalent)' },
-    { k: 'Licence', icon: 'fa-graduation-cap', color: K.navy, title: 'Licence', l1: 'Licence universitaire', l2: 'Formation académique supérieure' },
-    { k: 'Master', icon: 'fa-user-graduate', color: K.purple, title: 'Master', l1: 'Master 1 et Master 2', l2: 'Formation spécialisée de haut niveau' },
+    { k: 'BTS', icon: 'fa-graduation-cap', color: K.green, title: 'BTS', l1: 'Brevet de Technicien Supérieur', l2: 'Du Niveau 1 (Début BTS) au Niveau 5 (Master 2)' },
+    { k: 'HND', icon: 'fa-graduation-cap', color: '#0F766E', title: 'HND', l1: 'Higher National Diploma', l2: 'Anglophone sub-system, Level 1 and Level 2' },
 ];
+
+// Niveau N = semestres 1 a 2N (Master 2 = S1 a S9). Niveau 3 = Licence, sauf en sante ou il reste BTS 3.
+const semsOf = (n) => Array.from({ length: n === 5 ? 9 : 2 * n }, (_, i) => i + 1);
+export const levelOfNiveau = (niv = '') => {
+    const s = String(niv).toUpperCase(), d = Number((s.match(/\d/) || [0])[0]);
+    if (/^(BTS|HND)/.test(s)) return d || 1;
+    if (/^L/.test(s)) return 3;
+    if (/^M/.test(s)) return 3 + (d || 1);
+    return null;
+};
 
 const filiereLook = (name = '') => {
     const n = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -116,11 +125,10 @@ export default function AcademicSignup() {
     const navigate = useNavigate();
     const [step, setStep] = useState(0);
     const [filieres, setFilieres] = useState([]);
-    const [niveau, setNiveau] = useState(() => (/^HND/i.test(user?.niveau || '') ? 'HND' : /^L/i.test(user?.niveau || '') ? 'Licence' : /^M/i.test(user?.niveau || '') ? 'Master' : 'BTS'));
+    const [niveau, setNiveau] = useState(() => (/^HND/i.test(user?.niveau || '') ? 'HND' : 'BTS'));
     const [filiere, setFiliere] = useState('');
     const [spec, setSpec] = useState(user?.category_id || null);
-    const [cycle, setCycle] = useState(null);
-    const [sem, setSem] = useState(user?.niveau ? { annee: Number(String(user.niveau).replace(/\D/g, '')) || 1 } : null);
+    const [sem, setSem] = useState(() => (levelOfNiveau(user?.niveau) ? { n: levelOfNiveau(user.niveau) } : null));
     const [q, setQ] = useState('');
     const [saving, setSaving] = useState(false);
 
@@ -137,28 +145,28 @@ export default function AcademicSignup() {
     }, [niveau === 'HND']);
 
     useEffect(() => { setQ(''); window.scrollTo(0, 0); }, [step]);
-    const theCycle = cycle || niveau || 'BTS';
     // Le BTS 3 n'existe que dans les filieres de sante.
     const isSante = /sant|m[ée]dico|biom[ée]dical|medical/i.test(filiere || '');
 
     const specs = useMemo(() => (filieres.find(f => f.name === filiere)?.specialites || []), [filieres, filiere]);
     const match = (s) => !q || s.toLowerCase().includes(q.toLowerCase());
 
-    // Accès cumulatif : chaque niveau ajoute deux semestres.
-    const levels = theCycle === 'Licence' ? [[3, [1, 2, 3, 4, 5, 6]]]
-        : theCycle === 'Master' ? [[1, [1, 2, 3, 4, 5, 6, 7, 8]], [2, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]]]
-        : isSante ? [[1, [1, 2]], [2, [1, 2, 3, 4]], [3, [1, 2, 3, 4, 5, 6]]] : [[1, [1, 2]], [2, [1, 2, 3, 4]]];
-    const levelName = (a) => (theCycle === 'Licence' ? 'Licence' : theCycle === 'Master' ? `Master ${a}` : `${theCycle === 'HND' ? 'HND' : 'BTS'} ${a}`);
+    const levels = niveau === 'HND'
+        ? [{ n: 1, name: 'HND 1', cycle: 'HND', annee: 1 }, { n: 2, name: 'HND 2', cycle: 'HND', annee: 2 }]
+        : [{ n: 1, name: 'Début BTS', cycle: 'BTS', annee: 1 }, { n: 2, name: 'BTS', cycle: 'BTS', annee: 2 },
+            isSante ? { n: 3, name: 'BTS 3', cycle: 'BTS', annee: 3 } : { n: 3, name: 'Licence', cycle: 'Licence', annee: 1 },
+            { n: 4, name: 'Master 1', cycle: 'Master', annee: 1 }, { n: 5, name: 'Master 2', cycle: 'Master', annee: 2 }];
+    const chosen = levels.find(l => l.n === sem?.n);
 
-    const canNext = [!!niveau, !!filiere, !!spec, !!theCycle, !!sem][step];
+    const canNext = [!!niveau, !!filiere, !!spec, !!chosen][step];
     const next = async () => {
-        if (step < 4) return setStep(step + 1);
+        if (step < 3) return setStep(step + 1);
         setSaving(true);
         try {
-            const { data } = await api.put('/api/academic', { cycle: theCycle, category_id: spec, annee: sem.annee });
+            const { data } = await api.put('/api/academic', { cycle: chosen.cycle, category_id: spec, annee: chosen.annee });
             setUser(data.user);
             toast.success('Votre parcours est enregistré !');
-            navigate('/dashboard');
+            navigate('/parcours/semestres');
         } catch (e) {
             toast.error(e.response?.data?.message || "Impossible d'enregistrer votre parcours.");
         } finally {
@@ -187,15 +195,15 @@ export default function AcademicSignup() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
                             <i className="fas fa-graduation-cap" style={{ fontSize: 30, color: K.green }} />
                             <div>
-                                <b style={{ fontSize: 17 }}>Votre niveau scolaire</b>
-                                <div style={{ fontSize: 12.5, color: K.muted }}>Choisissez le niveau correspondant à votre profil</div>
+                                <b style={{ fontSize: 17 }}>Votre programme</b>
+                                <div style={{ fontSize: 12.5, color: K.muted }}>BTS (francophone) ou HND (anglophone)</div>
                             </div>
                         </div>
                         <div style={{ display: 'grid', gap: 10 }}>
                             {NIVEAUX.map(n => {
                                 const on = niveau === n.k;
                                 return (
-                                    <button key={n.k} onClick={() => { setNiveau(n.k); setCycle(null); setSem(null); }} style={{
+                                    <button key={n.k} onClick={() => { setNiveau(n.k); setSem(null); }} style={{
                                         display: 'flex', alignItems: 'center', gap: 14, padding: '14px 14px', borderRadius: 14, cursor: 'pointer', textAlign: 'left',
                                         background: on ? K.greenSoft : '#fff', border: `1.5px solid ${on ? K.green : K.line}`,
                                     }}>
@@ -211,7 +219,7 @@ export default function AcademicSignup() {
                             })}
                         </div>
                         <div style={{ marginTop: 12 }}>
-                            <Tip icon="fa-circle-info" tone="blue">Vous pourrez choisir votre filière et spécialité à l'étape suivante.</Tip>
+                            <Tip icon="fa-circle-info" tone="blue">Vous choisirez ensuite votre filière, votre spécialité puis votre niveau.</Tip>
                         </div>
                         <GreenButton style={{ marginTop: 14 }} onClick={next}>Suivant <i className="fas fa-arrow-right" /></GreenButton>
                     </Box>
@@ -297,79 +305,28 @@ export default function AcademicSignup() {
 
             {step === 3 && (
                 <>
-                    <b style={{ display: 'block', fontSize: 19, marginBottom: 12 }}>Choisissez votre cycle d'études</b>
-                    {[
-                        { k: 'HND', bg: '#0F766E', icon: 'fa-certificate', big: 'HND', small: 'Higher National Diploma', title: 'HND Cycle',
-                            text: 'Anglophone professional training with a targeted preparation for the HND exam.',
-                            parcours: ['HND 1 (S1 - S2)', 'HND 2 (S3 - S4)', ...(isSante ? ['HND 3 (S5 - S6)'] : [])] },
-                        { k: 'BTS', bg: K.greenDark, icon: 'fa-scroll', big: 'BTS', small: 'Brevet de Technicien Supérieur', title: 'Cycle BTS',
-                            text: "Formation professionnelle de haut niveau, avec une préparation ciblée pour l'examen BTS.",
-                            parcours: ['BTS 1 (S1 - S2)', 'BTS 2 (S3 - S4)', ...(isSante ? ['BTS 3 (S5 - S6)'] : [])] },
-                        { k: 'Licence', bg: K.navy, icon: 'fa-building-columns', big: 'Licence', small: 'Licence professionnelle', title: 'Cycle Licence',
-                            text: 'Une année pour approfondir vos connaissances après le BTS.', parcours: ['Licence (S5 - S6)'] },
-                        { k: 'Master', bg: '#4C1D95', icon: 'fa-user-graduate', big: 'Master', small: 'Master professionnel', title: 'Cycle Master',
-                            text: 'Formation spécialisée de haut niveau après la Licence.', parcours: ['Master 1 (S7 - S8)', 'Master 2 (S9)'] },
-                    ].filter(c => c.k === theCycle).map(c => {
-                        const on = theCycle === c.k;
-                        return (
-                            <button key={c.k} onClick={() => { setCycle(c.k); setSem(null); }} style={{
-                                width: '100%', display: 'flex', gap: 14, padding: 12, marginBottom: 12, borderRadius: 18, cursor: 'pointer', textAlign: 'left', position: 'relative',
-                                background: '#fff', border: `1.5px solid ${on ? K.green : K.line}`,
-                            }}>
-                                <span style={{ width: 118, minHeight: 130, borderRadius: 14, background: c.bg, color: '#fff', display: 'flex', flexDirection: 'column',
-                                    alignItems: 'center', justifyContent: 'center', gap: 6, flexShrink: 0, padding: 8, textAlign: 'center' }}>
-                                    <i className={`fas ${c.icon}`} style={{ fontSize: 30 }} />
-                                    <b style={{ fontSize: 22 }}>{c.big}</b>
-                                    <span style={{ fontSize: 10.5, lineHeight: 1.25 }}>{c.small}</span>
-                                </span>
-                                <span style={{ flex: 1, minWidth: 0 }}>
-                                    <b style={{ display: 'block', fontSize: 16, color: K.text, marginBottom: 6 }}>{c.title}</b>
-                                    <span style={{ display: 'block', fontSize: 13, color: K.text, lineHeight: 1.45 }}>{c.text}</span>
-                                    {c.parcours && (
-                                        <span style={{ display: 'flex', gap: 8, marginTop: 10, padding: '8px 10px', borderRadius: 12, background: K.greenSoft, fontSize: 12 }}>
-                                            <i className="fas fa-circle-check" style={{ color: K.green, marginTop: 2 }} />
-                                            <span><b>Parcours :</b> {c.parcours.map(p => <span key={p} style={{ display: 'block' }}>{p}</span>)}</span>
-                                        </span>
-                                    )}
-                                </span>
-                                <span style={{ position: 'absolute', top: 10, right: 10 }}><Radio on={on} /></span>
-                            </button>
-                        );
-                    })}
-                    <Tip icon="fa-lightbulb" title="À savoir !">{theCycle === 'Licence' ? 'La Licence donne accès aux cours des niveaux 1, 2 et 3 (semestres 1 à 6).' : theCycle === 'Master' ? 'Chaque niveau ajoute deux semestres après la Licence.' : `Le ${theCycle} est organisé en ${isSante ? '3 niveaux (6 semestres)' : '2 niveaux (4 semestres)'}.`} Pour changer de cycle, revenez à l'étape 1.</Tip>
-                    <NavButtons label="Suivant" />
-                    <div style={{ textAlign: 'center', marginTop: 22 }}>
-                        <b style={{ fontSize: 17, color: K.greenDark }}>INSAM-IA</b>
-                        <div style={{ fontSize: 12, color: K.muted }}>Votre réussite, notre priorité</div>
-                    </div>
-                </>
-            )}
-
-            {step === 4 && (
-                <>
                     <b style={{ display: 'block', fontSize: 19 }}>Sélection du niveau</b>
-                    <div style={{ fontSize: 12.5, color: K.muted, margin: '3px 0 12px' }}>Choisissez votre niveau : vous aurez accès à tous les semestres jusqu'à ce niveau</div>
-                    {levels.map(([a, sems]) => {
-                        const on = sem?.annee === a;
-                        const plain = theCycle === 'Licence' || theCycle === 'Master';
+                    <div style={{ fontSize: 12.5, color: K.muted, margin: '3px 0 12px' }}>Chaque niveau garde l'accès à tous les semestres précédents</div>
+                    {levels.map(l => {
+                        const on = sem?.n === l.n, sems = semsOf(l.n);
                         return (
-                            <button key={a} onClick={() => setSem({ annee: a })} style={{
-                                width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '18px 16px', borderRadius: 18, marginBottom: 12, cursor: 'pointer', textAlign: 'left',
+                            <button key={l.n} onClick={() => setSem({ n: l.n })} style={{
+                                width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '16px', borderRadius: 18, marginBottom: 12, cursor: 'pointer', textAlign: 'left',
                                 background: on ? K.greenSoft : '#fff', border: `1.5px solid ${on ? K.green : K.line}`,
                             }}>
                                 <span style={{ width: 54, height: 54, borderRadius: '50%', background: on ? '#fff' : '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                    <i className="fas fa-graduation-cap" style={{ fontSize: 26, color: K.text }} />
+                                    <i className={`fas ${l.n >= 4 ? 'fa-user-graduate' : 'fa-graduation-cap'}`} style={{ fontSize: 26, color: K.text }} />
                                 </span>
                                 <span style={{ flex: 1 }}>
-                                    <b style={{ display: 'block', color: K.text, fontSize: 18 }}>{plain ? levelName(a) : `Niveau ${a}`}</b>
-                                    <span style={{ display: 'block', fontSize: 12, color: K.muted, margin: '1px 0 4px' }}>{plain ? '' : `${levelName(a)} • ${['', '1ère', '2e', '3e'][a]} année`}</span>
+                                    <b style={{ display: 'block', color: K.text, fontSize: 18 }}>Niveau {l.n}</b>
+                                    <span style={{ display: 'block', fontSize: 12.5, color: K.green, fontWeight: 700, margin: '1px 0 4px' }}>{l.name}</span>
                                     <span style={{ fontSize: 13, color: K.text }}>Accès aux Semestres {sems.length > 1 ? `${sems.slice(0, -1).join(', ')} et ${sems[sems.length - 1]}` : sems[0]}</span>
                                 </span>
                                 <Radio on={on} />
                             </button>
                         );
                     })}
-                    <Tip icon="fa-calendar-days">Chaque semestre contient des cours, exercices et quiz.</Tip>
+                    <Tip icon="fa-calendar-days">Vous passez automatiquement au niveau suivant dès que les semestres de votre niveau sont validés.</Tip>
                     <NavButtons label="Valider" />
                 </>
             )}

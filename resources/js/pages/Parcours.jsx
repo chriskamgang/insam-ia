@@ -2,6 +2,7 @@
 // Accueil -> Mes Semestres -> Mes Cours -> Lecon -> Exercices -> Resultat ; Revision (modes) ; Examens ; Plus.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { AppShell, AppTitle, Box, Bar, Ring, GreenButton, K, levelAccess, semText } from '../components/v2/app';
@@ -22,16 +23,24 @@ const Back = ({ to, label = 'Retour', outline }) => {
 
 /** Donnees communes : progression + cours (UE de l'etudiant, acces cumulatif). */
 function useParcours() {
+    const { setUser } = useAuth();
     const [prog, setProg] = useState(null);
     const [courses, setCourses] = useState(null);
     useEffect(() => {
         api.get('/api/academic/progression').then(r => setProg(r.data)).catch(() => setProg(false));
-        api.get('/api/academic/courses').then(r => setCourses(r.data)).catch(() => setCourses({ courses: [], global: 0 }));
+        api.get('/api/academic/courses').then(r => {
+            setCourses(r.data);
+            // Passage automatique au niveau superieur : le serveur l'a fait, on met l'etudiant a jour.
+            if (r.data.promoted) {
+                setUser(u => (u ? { ...u, niveau: r.data.niveau, semestre: null } : u));
+                toast.success('Bravo ! Vous passez au niveau supérieur : de nouveaux semestres sont ouverts.');
+            }
+        }).catch(() => setCourses({ courses: [], global: 0 }));
     }, []);
     return { prog, courses };
 }
 const semOf = (c) => (c.semestre > 2 ? c.semestre : ((c.annee || 1) - 1) * 2 + (c.semestre || 1));
-const levelLine = (user, acc) => `${acc.title}${/^(BTS|HND)/i.test(user?.niveau || '') ? ` (${String(user.niveau).slice(0, 3).toUpperCase()})` : ''}`;
+const levelLine = (user, acc) => acc.label;
 
 function NeedSignup() {
     return (
@@ -252,7 +261,7 @@ export function ParcoursCours() {
                     const [icon, color] = matIcon(c.nom);
                     const ok = !!c.document_id;
                     return (
-                        <Box key={c.id} onClick={() => ok && navigate(`/parcours/lecon/${c.document_id}?ue=${c.id}`)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', cursor: ok ? 'pointer' : 'default', opacity: ok ? 1 : .65 }}>
+                        <Box key={c.id} onClick={() => ok && navigate(`/cours/${c.document_id}/revision?ue=${c.id}`)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', cursor: ok ? 'pointer' : 'default', opacity: ok ? 1 : .65 }}>
                             <span style={{ width: 48, height: 48, borderRadius: 12, background: `${color}18`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>
                                 <i className={`fas ${icon}`} />
                             </span>
@@ -309,6 +318,15 @@ function useDoc(docId) {
         api.get(`/api/academic/documents/${docId}`).then(r => setDoc(r.data.document || r.data.data || r.data)).catch(() => setDoc(false));
     }, [docId]);
     return doc;
+}
+
+/** Ancienne adresse de la lecon : la lecon est la page de cours (cahier des charges 5.4). */
+export function LeconRedirect() {
+    const { docId } = useParams();
+    const [params] = useSearchParams();
+    const navigate = useNavigate();
+    useEffect(() => { navigate(`/cours/${docId}/revision${params.get('ue') ? `?ue=${params.get('ue')}` : ''}`, { replace: true }); }, [docId]);
+    return null;
 }
 
 export function ParcoursLecon() {
@@ -417,8 +435,12 @@ export function ParcoursExercices() {
     const [params] = useSearchParams();
     const navigate = useNavigate();
     const doc = useDoc(docId);
-    const chs = useMemo(() => chaptersOf(doc?.content, doc?.title), [doc]);
-    const n = Math.min(Number(params.get('c')) || 0, Math.max(chs.length - 1, 0));
+    const parsed = useMemo(() => chaptersOf(doc?.content, doc?.title), [doc]);
+    // Chapitre choisi sur la page de cours (par son titre) ; sinon par son rang.
+    const wanted = params.get('t');
+    const chs = useMemo(() => (wanted && parsed.length && !parsed.some(c => c.title === wanted) ? [...parsed, { title: wanted, content: '' }] : parsed), [parsed, wanted]);
+    const byTitle = wanted ? chs.findIndex(c => c.title === wanted) : -1;
+    const n = byTitle >= 0 ? byTitle : Math.min(Number(params.get('c')) || 0, Math.max(chs.length - 1, 0));
     const ch = chs[n];
     const [qs, setQs] = useState(null);
     const [err, setErr] = useState('');
@@ -493,7 +515,7 @@ export function ParcoursExercices() {
                 )}
                 <div style={{ display: 'grid', gap: 10, marginTop: 14 }}>
                     <GreenButton onClick={() => setShowCorr(v => !v)}>{showCorr ? 'Masquer la correction' : 'Voir la correction'} <i className="fas fa-arrow-right" /></GreenButton>
-                    <GreenButton onClick={() => navigate(hasNext ? `/parcours/lecon/${docId}?c=${n + 1}${params.get('ue') ? `&ue=${params.get('ue')}` : ''}` : '/parcours/cours')}>Continuer <i className="fas fa-arrow-right" /></GreenButton>
+                    <GreenButton onClick={() => navigate(`/cours/${docId}/revision${params.get('ue') ? `?ue=${params.get('ue')}` : ''}`)}>Continuer <i className="fas fa-arrow-right" /></GreenButton>
                 </div>
             </Shell>
         );
