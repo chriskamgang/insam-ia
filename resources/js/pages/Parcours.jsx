@@ -159,14 +159,14 @@ export function ParcoursSemestres() {
         <Shell>
             <AppTitle title="Mes Semestres" sub="Votre parcours académique" onBack={() => navigate('/parcours')} />
             {!courses && <Loading />}
-            {courses && !all.length && <NeedSignup />}
-            {courses && all.length > 0 && (
+            {courses && !user?.category_id && <NeedSignup />}
+            {courses && user?.category_id && (
                 <>
                     <div className="student-grid">
                         {sems.map(x => {
                             const list = groups.get(x) || [];
                             const pct = list.length ? Math.round(list.reduce((t, c) => t + c.progress, 0) / list.length) : 0;
-                            const done = list.length > 0 && pct >= 100;
+                                    const done = list.length > 0 && pct >= 100;
                             return (
                                 <Box key={x} onClick={() => navigate(`/parcours/cours?annee=${Math.ceil(x / 2)}`)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', cursor: 'pointer',
                                     background: done ? K.greenSoft : '#fff', borderColor: done ? K.greenLine : K.line }}>
@@ -181,7 +181,7 @@ export function ParcoursSemestres() {
                                         </span>
                                         <span style={{ display: 'block', margin: '6px 0 4px' }}><Bar pct={pct} color={K.green} /></span>
                                         <small style={{ color: done ? K.green : K.muted, fontWeight: 600 }}>
-                                            {done ? <><i className="fas fa-circle-check" /> Terminé</> : !list.length ? 'Bientôt disponible' : pct > 0 ? 'En cours' : 'À commencer'}
+                                            {done ? <><i className="fas fa-circle-check" /> Terminé</> : !list.length ? 'Programme à compléter' : pct > 0 ? 'En cours' : 'À commencer'}
                                         </small>
                                     </span>
                                     <i className="fas fa-chevron-right" style={{ color: K.muted }} />
@@ -245,8 +245,8 @@ export function ParcoursCours() {
                 </div>
             )}
             {!courses && <Loading />}
-            {courses && !all.length && <NeedSignup />}
-            {courses && all.length > 0 && !list.length && <div style={{ textAlign: 'center', color: K.muted, padding: 20 }}>Les cours de ces semestres arrivent bientôt.</div>}
+            {courses && !user?.category_id && <NeedSignup />}
+            {courses && user?.category_id && !list.length && <div style={{ textAlign: 'center', color: K.muted, padding: 20 }}>Aucun cours n’est encore publié pour cette année. Le programme sera affiché ici dès qu’il sera ajouté.</div>}
             <div className="student-grid">
                 {list.map(c => {
                     const [icon, color] = matIcon(c.nom);
