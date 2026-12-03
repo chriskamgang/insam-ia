@@ -50,6 +50,9 @@ const crCSS = `
 .cr-btn.primary:disabled { background:#DDE5E2; box-shadow:none; color:#fff; }
 .cr-btn.danger { background:#E5484D; border:0; color:#fff; }
 .cr-btn.danger i { color:#fff; }
+/* Survol : les boutons verts/rouges gardent leur couleur (avant : fond presque blanc, texte blanc invisible). */
+.cr-btn.primary:hover:not(:disabled) { background:${GRADIENT}; border:0; color:#fff; filter:brightness(1.1); }
+.cr-btn.danger:hover:not(:disabled) { background:#D63B40; border:0; color:#fff; }
 
 .cr-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; align-items:start; }
 .cr-grid.has-side { grid-template-columns:240px minmax(0,1fr); }
