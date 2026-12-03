@@ -145,10 +145,10 @@ export default function AcademicSignup() {
     }, [niveau === 'HND']);
 
     useEffect(() => { setQ(''); window.scrollTo(0, 0); }, [step]);
-    // Le BTS 3 n'existe que dans les filieres de sante.
-    const isSante = /sant|m[ée]dico|biom[ée]dical|medical/i.test(filiere || '');
-
     const specs = useMemo(() => (filieres.find(f => f.name === filiere)?.specialites || []), [filieres, filiere]);
+    // Duree du BTS de la specialite (reglable dans l'administration, 03/12/2026) : 3 ans => BTS 3 au niveau 3.
+    const duree = specs.find(s => s.id === spec)?.duree || (/sant|m[ée]dico|biom[ée]dical|medical/i.test(filiere || '') ? 3 : 2);
+    const isSante = duree === 3;
     const match = (s) => !q || s.toLowerCase().includes(q.toLowerCase());
 
     const levels = niveau === 'HND'

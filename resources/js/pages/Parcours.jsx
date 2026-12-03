@@ -213,7 +213,82 @@ export function ParcoursSemestres() {
                             <small style={{ color: K.muted }}>Vous avez accès aux semestres {semText(acc.sems)}.</small>
                         </span>
                     </Box>
+                    <BtsCard parcours={courses.parcours} />
                     <div style={{ marginTop: 14 }}><GreenButton onClick={() => navigate('/parcours/progression')}>Voir les détails <i className="fas fa-arrow-right" /></GreenButton></div>
+                </>
+            )}
+        </Shell>
+    );
+}
+
+/** Acces a la preparation BTS : ouvert apres validation du dernier semestre de la filiere (S4 ou S6). */
+function BtsCard({ parcours }) {
+    const navigate = useNavigate();
+    if (!parcours?.parcours_bts) return null;
+    const p = parcours;
+    const pct = Math.round(100 * p.semestres_valides / p.semestres);
+    if (p.preparation_bts) {
+        return (
+            <Box style={{ padding: 16, marginTop: 14, background: 'linear-gradient(135deg, #F1ECFE, #FFF6DD)', borderColor: '#E3D7FB' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <i className="fas fa-trophy" style={{ fontSize: 34, color: K.gold }} />
+                    <span><b style={{ display: 'block', fontSize: 16, color: K.navy }}>Parcours validé !</b>
+                        <small style={{ color: K.muted }}>Vous avez validé les {p.semestres} semestres de votre {p.diplome}.</small></span>
+                </span>
+                <GreenButton style={{ marginTop: 12 }} onClick={() => navigate('/parcours/preparation-bts')}>Accéder à la préparation {p.diplome} <i className="fas fa-arrow-right" /></GreenButton>
+            </Box>
+        );
+    }
+    const reste = p.semestres_detail.filter(x => !x.valide).map(x => x.semestre);
+    return (
+        <Box style={{ padding: 14, marginTop: 14 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <i className="fas fa-lock" style={{ fontSize: 22, color: K.muted }} />
+                <span style={{ flex: 1 }}>
+                    <b style={{ display: 'block', fontSize: 14.5 }}>Préparation {p.diplome}</b>
+                    <small style={{ color: K.muted }}>S'ouvre après validation des {p.semestres} semestres ({p.duree} ans). {p.semestres_valides} / {p.semestres} validés{reste.length ? ` • reste : ${reste.map(x => `S${x}`).join(', ')}` : ''}.</small>
+                    <span style={{ display: 'block', marginTop: 6 }}><Bar pct={pct} color={K.purple} /></span>
+                </span>
+            </span>
+        </Box>
+    );
+}
+
+/* ------------------------------ Preparation BTS (etape 1 : acces + espace) ------------------------------ */
+export function PreparationBts() {
+    const navigate = useNavigate();
+    const { courses } = useParcours();
+    const p = courses?.parcours;
+    const items = [
+        ['/session-bts/sujets?tab=proposes', 'fa-file-signature', K.blue, 'Épreuves types', 'Sujets proposés avec corrigés'],
+        ['/session-bts/sujets?tab=anciens', 'fa-box-archive', '#B45309', 'Anciens sujets', 'Les vraies épreuves des années passées'],
+        ['/parcours/programme-revision?mode=bts', 'fa-calendar-check', K.green, 'Programme de préparation', 'Selon vos disponibilités'],
+        ['/parcours/revision/quiz?mode=generale', 'fa-star', '#EA580C', 'Évaluation générale', 'Composition complète sur tous vos cours'],
+        ['/parcours/evaluation', 'fa-chart-line', K.purple, 'Mon niveau de préparation', 'Résultats et suivi'],
+    ];
+    return (
+        <Shell>
+            <AppTitle title={`Préparation ${p?.diplome || 'BTS'}`} sub="Votre espace d'examen" onBack={() => navigate('/parcours/semestres')} />
+            {!courses && <Loading />}
+            {courses && p && !p.preparation_bts && (
+                <Box style={{ padding: 20, textAlign: 'center' }}>
+                    <i className="fas fa-lock" style={{ fontSize: 30, color: K.muted }} />
+                    <p style={{ color: K.muted, fontSize: 14 }}>Cet espace s'ouvre quand vous avez validé les {p.semestres} semestres de votre parcours ({p.semestres_valides} / {p.semestres} pour l'instant).</p>
+                    <GreenButton onClick={() => navigate('/parcours/semestres')}>Voir mes semestres <i className="fas fa-arrow-right" /></GreenButton>
+                </Box>
+            )}
+            {courses && p?.preparation_bts && (
+                <>
+                    <Tip icon="fa-trophy" tone="purple" title="Bravo, votre parcours est validé">Préparez maintenant l'examen avec les épreuves, les anciens sujets et les évaluations. Les synthèses de cours arrivent à l'étape suivante.</Tip>
+                    <div className="student-grid" style={{ marginTop: 12 }}>
+                        {items.map(([to, icon, color, t, sub]) => (
+                            <Box key={t} onClick={() => navigate(to)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 14px', cursor: 'pointer' }}>
+                                <span style={{ width: 46, height: 46, borderRadius: 12, background: `${color}18`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}><i className={`fas ${icon}`} /></span>
+                                <span style={{ flex: 1 }}><b style={{ display: 'block', fontSize: 15, color: K.navy }}>{t}</b><small style={{ color: K.muted }}>{sub}</small></span>
+                                <i className="fas fa-chevron-right" style={{ color: K.muted }} />
+                            </Box>
+                        ))}
+                    </div>
                 </>
             )}
         </Shell>
