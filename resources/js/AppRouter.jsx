@@ -8,6 +8,7 @@ import { MesCours, Revision, Fiches, Bibliotheque } from './pages/StudentPages';
 import { QuizHub, QuickQuiz } from './pages/QuizHub';
 import MaProgression from './pages/MaProgression';
 import CourseRevision from './pages/CourseRevision';
+import { ProgrammeSetup, ProgrammeView, ProgrammeProgression } from './pages/ProgrammeRevision';
 import { Privacy, Terms } from './pages/Legal';
 import { ActivityTracker } from './components/v2/activity';
 
@@ -105,6 +106,9 @@ export default function AppRouter() {
                     <Route path="/parcours/progression" element={<ProtectedRoute><ParcoursProgression /></ProtectedRoute>} />
                     <Route path="/parcours/revision" element={<ProtectedRoute><RevisionModes /></ProtectedRoute>} />
                     <Route path="/parcours/revision/normale" element={<ProtectedRoute><RevisionNormale /></ProtectedRoute>} />
+                    <Route path="/parcours/programme-revision" element={<ProtectedRoute><ProgrammeView /></ProtectedRoute>} />
+                    <Route path="/parcours/programme-revision/nouveau" element={<ProtectedRoute><ProgrammeSetup /></ProtectedRoute>} />
+                    <Route path="/parcours/programme-revision/progression" element={<ProtectedRoute><ProgrammeProgression /></ProtectedRoute>} />
                     <Route path="/parcours/revision/quiz" element={<ProtectedRoute><RevisionQuiz /></ProtectedRoute>} />
                     <Route path="/parcours/ue/:ueId" element={<ProtectedRoute><ParcoursUe /></ProtectedRoute>} />
                     <Route path="/parcours/programme" element={<ProtectedRoute><ParcoursProgramme /></ProtectedRoute>} />

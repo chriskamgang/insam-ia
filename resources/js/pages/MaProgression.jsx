@@ -28,7 +28,7 @@ function Batons({ items, height = 140, onClick }) {
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: height + 46, padding: '14px 2px 2px', overflowX: 'auto' }}>
             {items.map(x => (
                 <div key={x.key} onClick={onClick ? () => onClick(x) : undefined} title={x.title || x.label}
-                    style={{ flex: '1 0 34px', maxWidth: 64, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: onClick ? 'pointer' : 'default' }}>
+                    style={{ flex: '1 0 44px', maxWidth: 86, padding: 3, borderRadius: 10, outline: x.active ? `2px solid ${K.green}` : 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: onClick ? 'pointer' : 'default' }}>
                     <small style={{ fontSize: 11, fontWeight: 700, color: x.empty ? K.muted : K.text }}>{x.empty ? '–' : `${x.pct}%`}</small>
                     <div style={{ width: '100%', height, borderRadius: 8, background: '#EEF2F5', display: 'flex', alignItems: 'flex-end', overflow: 'hidden' }}>
                         <div style={{ width: '100%', height: `${Math.max(x.pct > 0 ? 4 : 0, x.pct)}%`, borderRadius: 8, background: x.pct >= 100 ? K.green : x.pct >= 50 ? '#10B981' : K.blue, transition: 'height .6s' }} />
@@ -37,6 +37,27 @@ function Batons({ items, height = 140, onClick }) {
                 </div>
             ))}
         </div>
+    );
+}
+
+/** Progression par semestre (batons), puis par cours du semestre choisi (demande de Chris, 03/12/2026). */
+function ParSemestre({ cours, current }) {
+    const sems = [...new Set(cours.map(c => c.semestre))].sort((a, b) => a - b);
+    const avg = (l) => (l.length ? Math.round(l.reduce((t, c) => t + c.progress, 0) / l.length) : 0);
+    const started = sems.find(x => cours.some(c => c.semestre === x && c.progress > 0));
+    const [sel, setSel] = useState(sems.includes(current) ? current : started || sems[0]);
+    const list = cours.filter(c => c.semestre === sel);
+    const short = (n) => (n.length > 14 ? `${n.slice(0, 13)}…` : n);
+    return (
+        <Box style={{ padding: 16, marginTop: 14 }}>
+            <b style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16 }}><i className="fas fa-chart-column" style={{ color: K.blue }} /> Progression par semestre</b>
+            <small style={{ color: K.muted }}>Chapitres lus • touchez un semestre pour voir ses cours</small>
+            <Batons items={sems.map(x => ({ key: x, id: x, label: `Semestre ${x}`, pct: avg(cours.filter(c => c.semestre === x)), active: x === sel }))} height={120} onClick={(x) => setSel(x.id)} />
+            <div style={{ borderTop: `1px solid ${K.line}`, marginTop: 10, paddingTop: 12 }}>
+                <b style={{ fontSize: 15 }}>Semestre {sel} : progression par cours</b>
+                <Batons items={list.map(c => ({ key: c.id, label: short(c.nom), title: `${c.nom} (${c.code}) : ${c.chapters_done}/${c.chapters || '?'} chapitres lus`, pct: c.progress }))} height={120} />
+            </div>
+        </Box>
     );
 }
 
@@ -76,7 +97,7 @@ export default function MaProgression() {
                 {ROWS.map(r => {
                     const x = d[r.k];
                     return (
-                        <Box key={r.k} onClick={() => navigate(r.to)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 14, cursor: 'pointer' }}>
+                        <Box key={r.k} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 14 }}>
                             <span style={{ width: 52, height: 52, borderRadius: 14, background: r.bg, color: r.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>
                                 <i className={`fas ${r.icon}`} />
                             </span>
@@ -89,20 +110,12 @@ export default function MaProgression() {
                                 <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: 999, background: r.pill, color: K.text, fontWeight: 800, fontSize: 14 }}>{x.pct}%</span>
                                 <small style={{ display: 'block', color: K.muted, marginTop: 4 }}>{x.done} / {x.total}</small>
                             </span>
-                            <i className="fas fa-chevron-right" style={{ color: K.muted, fontSize: 13 }} />
                         </Box>
                     );
                 })}
             </div>
 
-            {d.par_cours?.length > 0 && (
-                <Box style={{ padding: 16, marginTop: 14 }}>
-                    <b style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16 }}><i className="fas fa-chart-column" style={{ color: K.blue }} /> Progression par cours</b>
-                    <small style={{ color: K.muted }}>Chapitres lus dans chaque cours</small>
-                    <Batons items={d.par_cours.map(c => ({ key: c.id, id: c.id, label: c.code || c.nom, title: `${c.nom} : ${c.chapters_done}/${c.chapters || '?'} chapitres`, pct: c.progress }))}
-                        onClick={(x) => navigate(`/parcours/ue/${x.id}`)} />
-                </Box>
-            )}
+            {d.par_cours?.length > 0 && <ParSemestre cours={d.par_cours} current={Number(user?.semestre) || null} />}
 
             <Box style={{ padding: 16, marginTop: 14 }}>
                 <b style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16 }}><i className="fas fa-chart-simple" style={{ color: K.blue }} /> Récapitulatif</b>
@@ -162,7 +175,7 @@ export default function MaProgression() {
                     <small style={{ display: 'block', color: K.muted, marginTop: 4 }}>Temps total</small>
                     <b style={{ fontSize: 18 }}>{hours(d.time_seconds)}</b>
                 </Box>
-                <Box onClick={() => d.next?.document_id && navigate(`/cours/${d.next.document_id}/revision`)} style={{ padding: 14, cursor: d.next ? 'pointer' : 'default' }}>
+                <Box style={{ padding: 14 }}>
                     <i className="fas fa-clipboard-list" style={{ fontSize: 20, color: K.blue }} />
                     <small style={{ display: 'block', color: K.muted, marginTop: 4 }}>Prochaine étape</small>
                     <b style={{ display: 'block', fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.next ? `Réviser : ${d.next.title}` : 'Tout est terminé 🎉'}</b>
@@ -182,13 +195,12 @@ export default function MaProgression() {
 
             {/* Votre niveau actuel (maquettes 30/11/2026) : niveau N = semestres 1 a 2N */}
             <b style={{ display: 'block', fontSize: 15, margin: '18px 2px 8px' }}>Votre niveau actuel</b>
-            <Box onClick={() => navigate('/mes-cours')} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 14, cursor: 'pointer', background: '#EEF3FB', borderColor: '#DCE5F3' }}>
+            <Box style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 14, background: '#EEF3FB', borderColor: '#DCE5F3' }}>
                 <i className="fas fa-trophy" style={{ fontSize: 30, color: K.gold }} />
                 <span style={{ flex: 1 }}>
                     <b style={{ display: 'block', fontSize: 16 }}>{acc.label}</b>
                     <span style={{ fontSize: 13, color: K.muted }}>Semestres {semText(acc.sems)}</span>
                 </span>
-                <i className="fas fa-chevron-right" style={{ color: K.muted }} />
             </Box>
         </AppShell>
     );

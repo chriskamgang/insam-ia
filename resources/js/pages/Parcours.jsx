@@ -54,17 +54,16 @@ function NeedSignup() {
 }
 
 /* ------------------------------ Accueil (carte + page) ------------------------------ */
-/** Les 5 entrees de la maquette (03/12/2026) : Cours, Revision, Programme, Evaluation, Maintenance. */
+/** Entrees de l'accueil : Cours, Revision, Evaluation (Programme et Maintenance retires a la demande de Chris, 03/12/2026 ; toujours dans « Plus »). */
 const TILES = [
     { t: 'Cours', sub: 'Apprendre', icon: 'fa-book-open', color: K.blue, bg: '#EAF1FE', to: '/parcours/semestres' },
     { t: 'Révision', sub: 'Réviser', icon: 'fa-rotate', color: K.green, bg: '#E7F6EE', to: '/parcours/revision' },
-    { t: 'Programme', sub: 'Consulter', icon: 'fa-calendar-days', color: K.purple, bg: '#F1ECFE', to: '/parcours/programme' },
+    { t: 'Progression', sub: 'Suivre', icon: 'fa-chart-column', color: K.purple, bg: '#F1ECFE', to: '/progression' },
     { t: 'Évaluation', sub: 'Vérifier', icon: 'fa-trophy', color: '#D97706', bg: '#FFF6DD', to: '/parcours/evaluation' },
-    { t: 'Maintenance', sub: 'Gérer', icon: 'fa-gear', color: '#0D9488', bg: '#E3F6F4', to: '/parcours/maintenance' },
 ];
 function Tiles() {
     return (
-        <div className="pc-tiles" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 10 }}>
+        <div className="pc-tiles" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10 }}>
             {TILES.map(x => (
                 <Link key={x.t} to={x.to} style={{ textDecoration: 'none', color: K.navy, border: `1px solid ${x.color}33`, borderRadius: 16, padding: '14px 6px', textAlign: 'center', background: x.bg, boxShadow: '0 4px 14px rgba(20,40,60,.05)' }}>
                     <i className={`fas ${x.icon}`} style={{ fontSize: 26, color: x.color }} />
@@ -72,7 +71,7 @@ function Tiles() {
                     <small style={{ color: K.muted }}>{x.sub}</small>
                 </Link>
             ))}
-            <style>{'@media (max-width: 640px) { .pc-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }'}</style>
+            <style>{'@media (max-width: 560px) { .pc-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }'}</style>
         </div>
     );
 }
@@ -801,11 +800,11 @@ export function RevisionModes() {
             {rev === false && <NeedSignup />}
             {rev && (
                 <div style={{ display: 'grid', gap: 12 }}>
-                    {card('normale', 'fa-book-open', K.green, K.greenSoft, 'Révision normale', 'Révisez uniquement les chapitres déjà lus.',
-                        n ? <small style={{ color: K.green, fontWeight: 700 }}>{n} matière{n > 1 ? 's' : ''} à réviser</small> : <Lock>Terminez d'abord un chapitre</Lock>,
-                        () => navigate('/parcours/revision/normale'), false)}
+                    {card('normale', 'fa-book-open', K.green, K.greenSoft, 'Révision normale', 'Lecture des chapitres non lus, exercices sur ceux déjà lus.',
+                        <small style={{ color: K.green, fontWeight: 700 }}>Votre programme selon vos disponibilités{n ? ` • ${n} matière${n > 1 ? 's' : ''} déjà lue${n > 1 ? 's' : ''}` : ''}</small>,
+                        () => navigate('/parcours/programme-revision?mode=normale'), false)}
                     {card('bts', 'fa-trophy', K.purple, '#F1ECFE', 'Révision type BTS', 'Entraînez-vous sur les sujets BTS de votre spécialité.',
-                        rev.bts ? null : <Lock>Disponible à partir du Niveau 2 (BTS)</Lock>, () => navigate('/session-bts/sujets'), !rev.bts)}
+                        rev.bts ? <small style={{ color: K.purple, fontWeight: 700 }}>Sujets BTS + révision de vos cours</small> : <Lock>Disponible à partir du Niveau 2 (BTS)</Lock>, () => navigate('/parcours/programme-revision?mode=bts'), !rev.bts)}
                     {card('generale', 'fa-star', '#EA580C', '#FFF1E6', 'Révision générale', "Préparez-vous à l'examen (composition complète).",
                         rev.generale_ouverte
                             ? <small style={{ color: K.green, fontWeight: 700 }}><i className="fas fa-lock-open" /> Ouverte : {rev.pct_lu} % des cours lus</small>

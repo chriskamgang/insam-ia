@@ -1266,6 +1266,7 @@ ${markdownToHtml(verifyReport || '')}
                         done={!!chaptersLu[activeChapterIdx]}
                         onMark={() => markChapterLu(activeChapterIdx)}
                         onQuiz={openExercises}
+                        onQuizTab={generateQuiz}
                         overview={isOverview(current?.title)}
                         onNext={isLast ? null : () => setActiveChapterIdx(i => Math.min(chapters.length - 1, i + 1))}
                     />
@@ -1702,7 +1703,7 @@ function SlidePlayer({ slides, slideIndex, setSlideIndex, slideAutoplay, setSlid
     );
 }
 
-function LuEtComprisButton({ done, onMark, onQuiz, onNext, overview }) {
+function LuEtComprisButton({ done, onMark, onQuiz, onQuizTab, onNext, overview }) {
     // Vue d'ensemble / objectifs : pas d'exercices, on passe directement au chapitre suivant.
     if (overview) {
         return (
@@ -1731,8 +1732,11 @@ function LuEtComprisButton({ done, onMark, onQuiz, onNext, overview }) {
                         <p style={{ fontSize: 13, color: C.green700, margin: 0 }}>Faites maintenant les exercices de ce chapitre.</p>
                     </div>
                     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+                        <button className="cr-btn primary" onClick={onQuizTab}>
+                            <i className="fas fa-circle-question" /> Quiz
+                        </button>
                         <button className="cr-btn primary" onClick={onQuiz}>
-                            <i className="fas fa-pen-to-square" /> Faire les exercices
+                            <i className="fas fa-pen-to-square" /> Exercices
                         </button>
                         {onNext && <button className="cr-btn" onClick={onNext}>Chapitre suivant <i className="fas fa-arrow-right" /></button>}
                     </div>
@@ -1742,11 +1746,19 @@ function LuEtComprisButton({ done, onMark, onQuiz, onNext, overview }) {
                     <IconBubble icon="fa-book-open-reader" size={52} />
                     <div>
                         <p style={{ fontSize: 15, fontWeight: 800, color: C.text, margin: '0 0 4px' }}>Vous avez terminé la lecture ?</p>
-                        <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>Cliquez sur « Terminer ce chapitre » pour accéder aux exercices.</p>
+                        <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>Cliquez sur « Terminer ce chapitre », puis testez-vous avec le quiz ou les exercices.</p>
                     </div>
-                    <button className="cr-btn primary" onClick={onMark}>
-                        <i className="fas fa-circle-check" /> Terminer ce chapitre
-                    </button>
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+                        <button className="cr-btn primary" onClick={onMark}>
+                            <i className="fas fa-circle-check" /> Terminer ce chapitre
+                        </button>
+                        <button className="cr-btn" onClick={onQuizTab}>
+                            <i className="fas fa-circle-question" /> Quiz
+                        </button>
+                        <button className="cr-btn" onClick={onQuiz}>
+                            <i className="fas fa-pen-to-square" /> Exercices
+                        </button>
+                    </div>
                 </>
             )}
         </div>

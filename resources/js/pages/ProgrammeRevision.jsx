@@ -1,0 +1,455 @@
+// Programme de revision personnel (demande de Chris, 03/12/2026) :
+// Revision -> normale ou BTS -> l'etudiant donne ses disponibilites -> programme propose par defaut
+// (lecture des chapitres non lus, exercices des chapitres lus, sujets BTS) -> il le modifie s'il veut ->
+// il le suit tache par tache (il peut finir avant l'heure) ; tout est garde (detail) et visible (progression).
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import api from '../api';
+import { AppShell, AppTitle, Box, Bar, Ring, GreenButton, GhostButton, Pills, Tip, K, fileUrl } from '../components/v2/app';
+
+const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+const JOURS_LONG = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+const KIND = {
+    lecture: ['Lecture', 'fa-book-open', K.blue, '#EAF1FE'],
+    exercices: ['Exercices', 'fa-pen-to-square', K.green, K.greenSoft],
+    revision: ['Révision', 'fa-rotate', '#EA580C', '#FFF1E6'],
+    sujet_bts: ['Sujet BTS', 'fa-trophy', K.purple, '#F1ECFE'],
+};
+const PRESETS = {
+    libre: { label: 'Je suis libre toute la journée', creneaux: [{ debut: '08:00', fin: '12:00' }, { debut: '14:00', fin: '18:00' }] },
+    matin_soir: { label: 'Matin et soir', creneaux: [{ debut: '08:00', fin: '11:00' }, { debut: '18:00', fin: '21:00' }] },
+    soir: { label: 'Seulement le soir', creneaux: [{ debut: '18:00', fin: '21:00' }] },
+    perso: { label: 'Personnalisé', creneaux: [{ debut: '08:00', fin: '10:00' }] },
+};
+
+const toMin = (h) => { const [a, b] = String(h || '0:0').split(':').map(Number); return a * 60 + (b || 0); };
+const toHHMM = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dayIdx = (d) => (d.getDay() + 6) % 7; // 0 = lundi
+const dateLabel = (s) => { const d = new Date(`${s}T12:00:00`); return `${JOURS_LONG[dayIdx(d)]} ${d.getDate()}/${d.getMonth() + 1}`; };
+const dur = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}` : `${m} min`);
+const cleanTitle = (t = '') => { const x = t.replace(/^[^\p{L}\p{N}]+/u, '').replace(/^\d+\s*[.)-]\s*/, '').trim(); return x === x.toUpperCase() ? x.charAt(0) + x.slice(1).toLowerCase() : x; };
+
+/** Duree de lecture estimee : ~450 caracteres par minute de lecture attentive, entre 20 et 90 min (10 min pour une presentation). */
+const readMinutes = (ch) => (ch.overview ? 10 : Math.min(90, Math.max(20, Math.ceil((ch.chars || 0) / 450 / 5) * 5)));
+
+/** Taches a faire, par blocs (lecture + exercices d'un meme chapitre restent ensemble). */
+function blocsOf(cours) {
+    const order = [...cours].sort((a, b) => ((b.progress > 0 && b.progress < 100) - (a.progress > 0 && a.progress < 100)) || a.semestre - b.semestre);
+    return order.map(c => {
+        const base = { ue_id: c.id, document_id: c.document_id };
+        if (!c.chapitres) return [[{ ...base, kind: 'lecture', minutes: 30, title: `Commencer le cours : ${c.nom}`, chapter_title: null, chapter_index: 0 }]];
+        const blocs = [];
+        for (const ch of c.chapitres) {
+            const t = { ...base, chapter_title: ch.title, chapter_index: ch.index };
+            const name = `${c.nom} – ${cleanTitle(ch.title)}`;
+            if (!ch.read) {
+                const b = [{ ...t, kind: 'lecture', minutes: readMinutes(ch), title: `Lire : ${name}` }];
+                if (!ch.overview) b.push({ ...t, kind: 'exercices', minutes: 15, title: `Exercices : ${name}` });
+                blocs.push(b);
+            } else if (!ch.overview && (ch.best_score == null || ch.best_score < 50)) {
+                blocs.push([{ ...t, kind: 'exercices', minutes: 15, title: `${ch.best_score == null ? 'Exercices' : 'Refaire les exercices'} : ${name}` }]);
+            }
+        }
+        const real = c.chapitres.filter(x => !x.overview);
+        if (real.length && real.every(x => x.read && x.best_score >= 50)) blocs.push([{ ...base, kind: 'revision', minutes: 15, title: `Révision : ${c.nom}`, chapter_title: null, chapter_index: null }]);
+        return blocs;
+    }).filter(b => b.length);
+}
+
+/** Programme par defaut : file de taches (3 cours a la fois en alternance), placee dans les creneaux libres. */
+export function buildProgramme({ mode, cours, sujets = [], dispo, now }) {
+    const queues = blocsOf(cours);
+    const take = (() => {
+        let turn = 0;
+        return () => {
+            const active = queues.slice(0, 3).filter(q => q.length);
+            if (!active.length) { while (queues.length && !queues[0].length) queues.shift(); return queues.length ? queues[0].shift() : null; }
+            const q = active[turn++ % active.length];
+            const b = q.shift();
+            for (let i = queues.length - 1; i >= 0; i--) if (!queues[i].length) queues.splice(i, 1);
+            return b;
+        };
+    })();
+    const list = [];
+    if (mode === 'bts') {
+        const sj = sujets.filter(s => !s.fait);
+        let k = 0;
+        for (;;) {
+            if (k < sj.length) list.push([{ kind: 'sujet_bts', minutes: 120, title: `Sujet BTS : ${sj[k].title}`, exam_id: sj[k].id, file_path: sj[k].file_path, correction_path: sj[k].correction_path }]);
+            k++;
+            const a = take(), b = take();
+            if (a) list.push(a); if (b) list.push(b);
+            if (k >= sj.length && !a && !b) break;
+            if (list.length > 400) break;
+        }
+    } else {
+        for (let b = take(); b; b = take()) { list.push(b); if (list.length > 400) break; }
+    }
+    const tasks = list.flat();
+
+    // Creneaux sur la periode choisie, a partir de maintenant.
+    const start = new Date(now.replace(' ', 'T'));
+    const nowMin = start.getHours() * 60 + start.getMinutes();
+    const out = [];
+    let i = 0;
+    for (let d = 0; d < 7 * (dispo.semaines || 1) && i < tasks.length; d++) {
+        const day = new Date(start); day.setDate(start.getDate() + d);
+        if (!dispo.jours.includes(dayIdx(day))) continue;
+        for (const c of [...dispo.creneaux].sort((a, b) => toMin(a.debut) - toMin(b.debut))) {
+            let cur = toMin(c.debut);
+            const end = toMin(c.fin);
+            if (d === 0) cur = Math.max(cur, Math.ceil(nowMin / 5) * 5);
+            while (i < tasks.length && end - cur >= 15) {
+                const t = tasks[i];
+                let m = t.minutes;
+                if (m > end - cur) {
+                    if (end - toMin(c.debut) >= m || end - cur < 20) break; // tient dans un autre creneau
+                    m = end - cur; // tache plus longue que le creneau : on la reduit
+                }
+                out.push({ ...t, minutes: m, date: ymd(day), start_time: toHHMM(cur), end_time: toHHMM(cur + m) });
+                cur += m + 5; // 5 min de pause
+                i++;
+            }
+        }
+    }
+    const last = new Date(start); last.setDate(start.getDate() + 7 * (dispo.semaines || 1) - 1);
+    return { tasks: out, reste: tasks.length - i, start_date: ymd(start), end_date: ymd(last) };
+}
+
+const Loading = ({ text = 'Chargement…' }) => <div style={{ textAlign: 'center', color: K.muted, padding: 30 }}><i className="fas fa-spinner fa-spin" style={{ color: K.green }} /> {text}</div>;
+
+function KindIcon({ kind }) {
+    const [, icon, color, bg] = KIND[kind] || KIND.lecture;
+    return <span style={{ width: 38, height: 38, borderRadius: 10, background: bg, color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><i className={`fas ${icon}`} /></span>;
+}
+
+/** Ligne de tache (programme propose ou programme en cours). */
+function TaskRow({ t, editable, onChange, actions }) {
+    const [edit, setEdit] = useState(false);
+    const [f, setF] = useState({ date: t.date, start_time: (t.start_time || '').slice(0, 5), minutes: t.minutes });
+    const done = t.status === 'termine', skipped = t.status === 'saute';
+    return (
+        <Box style={{ padding: '10px 12px', opacity: skipped ? .55 : 1, background: done ? K.greenSoft : '#fff', borderColor: done ? K.greenLine : t.status === 'en_cours' ? '#F5C77E' : K.line }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <KindIcon kind={t.kind} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                    <b style={{ display: 'block', fontSize: 14, color: K.navy, textDecoration: skipped ? 'line-through' : 'none' }}>{t.title}</b>
+                    <small style={{ color: K.muted }}>
+                        {t.start_time ? `${t.start_time.slice(0, 5)} – ${(t.end_time || '').slice(0, 5)} • ` : ''}{dur(t.minutes)}
+                        {done && ` • fait${t.minutes_spent ? ` en ${dur(t.minutes_spent)}` : ''}${t.score != null ? ` • ${t.score}%` : ''}`}
+                        {t.status === 'en_cours' && ' • en cours'}{skipped && ' • passé'}
+                    </small>
+                </span>
+                {editable && <button onClick={() => setEdit(v => !v)} title="Modifier" style={{ border: 0, background: 'none', color: K.muted, cursor: 'pointer', fontSize: 15 }}><i className="fas fa-pen" /></button>}
+            </div>
+            {actions && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>{actions}</div>}
+            {edit && (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end', marginTop: 10, paddingTop: 10, borderTop: `1px solid ${K.line}` }}>
+                    <label style={{ fontSize: 12 }}>Jour<br /><input type="date" value={f.date} onChange={e => setF({ ...f, date: e.target.value })} style={inp} /></label>
+                    <label style={{ fontSize: 12 }}>Heure<br /><input type="time" value={f.start_time} onChange={e => setF({ ...f, start_time: e.target.value })} style={inp} /></label>
+                    <label style={{ fontSize: 12 }}>Durée (min)<br /><input type="number" min="5" max="600" step="5" value={f.minutes} onChange={e => setF({ ...f, minutes: Number(e.target.value) })} style={{ ...inp, width: 80 }} /></label>
+                    <button onClick={() => { onChange({ date: f.date, start_time: f.start_time || null, end_time: f.start_time ? toHHMM(toMin(f.start_time) + f.minutes) : null, minutes: f.minutes }); setEdit(false); }} style={smallBtn(K.green)}>Enregistrer</button>
+                    {!done && <button onClick={() => { onChange({ status: skipped ? 'a_faire' : 'saute' }); setEdit(false); }} style={smallBtn('#9AA8B4')}>{skipped ? 'Remettre' : 'Passer cette tâche'}</button>}
+                </div>
+            )}
+        </Box>
+    );
+}
+const inp = { height: 34, borderRadius: 8, border: `1px solid ${K.line}`, padding: '0 8px', fontSize: 13 };
+const smallBtn = (bg) => ({ height: 34, padding: '0 12px', borderRadius: 8, border: 0, background: bg, color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer' });
+
+const byDay = (tasks) => {
+    const m = new Map();
+    [...tasks].sort((a, b) => (a.date + (a.start_time || '99')).localeCompare(b.date + (b.start_time || '99'))).forEach(t => { if (!m.has(t.date)) m.set(t.date, []); m.get(t.date).push(t); });
+    return [...m.entries()];
+};
+
+/* ------------------------------ 1. Disponibilites + programme propose ------------------------------ */
+export function ProgrammeSetup() {
+    const [params] = useSearchParams();
+    const navigate = useNavigate();
+    const mode = params.get('mode') === 'bts' ? 'bts' : 'normale';
+    const [src, setSrc] = useState(null);
+    const [err, setErr] = useState('');
+    const [preset, setPreset] = useState('matin_soir');
+    const [creneaux, setCreneaux] = useState(PRESETS.matin_soir.creneaux);
+    const [jours, setJours] = useState([0, 1, 2, 3, 4, 5]);
+    const [semaines, setSemaines] = useState(1);
+    const [draft, setDraft] = useState(null);
+    const [saving, setSaving] = useState(false);
+
+    useEffect(() => {
+        api.get('/api/academic/programme/sources', { params: { mode } }).then(r => setSrc(r.data))
+            .catch(e => setErr(e.response?.data?.message || 'Impossible de préparer votre programme.'));
+    }, [mode]);
+
+    const pick = (k) => { setPreset(k); setCreneaux(PRESETS[k].creneaux); };
+    const parJour = creneaux.reduce((t, c) => t + Math.max(0, toMin(c.fin) - toMin(c.debut)), 0);
+    const generate = () => {
+        const p = buildProgramme({ mode, cours: src.cours, sujets: src.sujets, dispo: { jours, creneaux, semaines }, now: src.now });
+        if (!p.tasks.length) { toast.error('Aucune tâche à placer : vérifiez vos créneaux (au moins 15 minutes).'); return; }
+        setDraft(p);
+    };
+    const save = async () => {
+        setSaving(true);
+        try {
+            const tasks = draft.tasks.filter(t => t.status !== 'saute').map(({ file_path, correction_path, status, ...t }) => t);
+            await api.post('/api/academic/programme', { mode, disponibilites: { jours, creneaux, semaines, preset }, start_date: draft.start_date, end_date: draft.end_date, tasks });
+            toast.success('Programme enregistré. Bon courage !');
+            navigate(`/parcours/programme-revision?mode=${mode}`, { replace: true });
+        } catch (e) { toast.error(e.response?.data?.message || "Impossible d'enregistrer le programme."); }
+        finally { setSaving(false); }
+    };
+    const title = mode === 'bts' ? 'Programme BTS' : 'Programme de révision';
+
+    if (draft) {
+        const total = draft.tasks.filter(t => t.status !== 'saute').reduce((t, x) => t + x.minutes, 0);
+        return (
+            <AppShell>
+                <AppTitle title="Votre programme proposé" sub={`${title} • ${dateLabel(draft.start_date)} → ${dateLabel(draft.end_date)}`} onBack={() => setDraft(null)} />
+                <Tip icon="fa-wand-magic-sparkles" tone="blue">
+                    Programme par défaut : <b>{draft.tasks.length} tâches</b>, {dur(total)} au total. Modifiez une tâche avec <i className="fas fa-pen" /> (jour, heure, durée) ou passez-la, puis validez.
+                    {draft.reste > 0 && <> Il reste {draft.reste} tâche{draft.reste > 1 ? 's' : ''} pour un prochain programme.</>}
+                </Tip>
+                {byDay(draft.tasks).map(([d, list]) => (
+                    <div key={d} style={{ marginTop: 14 }}>
+                        <b style={{ display: 'block', fontSize: 14.5, margin: '0 2px 8px' }}>{dateLabel(d)} <small style={{ color: K.muted }}>• {dur(list.reduce((t, x) => t + (x.status === 'saute' ? 0 : x.minutes), 0))}</small></b>
+                        <div style={{ display: 'grid', gap: 8 }}>
+                            {list.map(t => (
+                                <TaskRow key={`${t.title}-${t.date}-${t.start_time}`} t={t} editable onChange={(ch) => setDraft(p => ({ ...p, tasks: p.tasks.map(x => (x === t ? { ...x, ...ch } : x)) }))} />
+                            ))}
+                        </div>
+                    </div>
+                ))}
+                <div style={{ display: 'grid', gap: 10, marginTop: 16 }}>
+                    <GreenButton disabled={saving} onClick={save}>{saving ? 'Enregistrement…' : 'Valider et commencer'} <i className="fas fa-check" /></GreenButton>
+                    <GhostButton onClick={() => setDraft(null)}>Changer mes disponibilités</GhostButton>
+                </div>
+            </AppShell>
+        );
+    }
+
+    return (
+        <AppShell>
+            <AppTitle title={title} sub="Quand êtes-vous disponible ?" onBack={() => navigate('/parcours/revision')} />
+            {err && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>{err}</Box>}
+            {!err && !src && <Loading />}
+            {src && (
+                <>
+                    {src.actif && <div style={{ marginBottom: 12 }}><Tip icon="fa-circle-info" tone="yellow">Vous avez déjà un programme en cours. Le nouveau le remplacera (l'ancien reste dans votre historique). <Link to={`/parcours/programme-revision?mode=${mode}`} style={{ color: K.green, fontWeight: 700 }}>Voir le programme en cours</Link></Tip></div>}
+                    <b style={{ display: 'block', fontSize: 15, margin: '4px 2px 8px' }}>Mes disponibilités</b>
+                    <div style={{ display: 'grid', gap: 8 }}>
+                        {Object.entries(PRESETS).map(([k, p]) => (
+                            <Box key={k} onClick={() => pick(k)} style={{ padding: '12px 14px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, borderColor: preset === k ? K.green : K.line, background: preset === k ? K.greenSoft : '#fff' }}>
+                                <span style={{ width: 20, height: 20, borderRadius: '50%', border: preset === k ? `6px solid ${K.green}` : '2px solid #9AA8B4', flexShrink: 0 }} />
+                                <span style={{ flex: 1 }}><b style={{ fontSize: 14 }}>{p.label}</b>{k !== 'perso' && <small style={{ display: 'block', color: K.muted }}>{p.creneaux.map(c => `${c.debut}–${c.fin}`).join(' et ')}</small>}</span>
+                            </Box>
+                        ))}
+                    </div>
+                    <Box style={{ padding: 14, marginTop: 10 }}>
+                        <b style={{ fontSize: 14 }}>Mes créneaux</b> <small style={{ color: K.muted }}>• {dur(parJour)} par jour</small>
+                        {creneaux.map((c, i) => (
+                            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                                <input type="time" value={c.debut} onChange={e => { setPreset('perso'); setCreneaux(cs => cs.map((x, j) => (j === i ? { ...x, debut: e.target.value } : x))); }} style={inp} />
+                                <span>à</span>
+                                <input type="time" value={c.fin} onChange={e => { setPreset('perso'); setCreneaux(cs => cs.map((x, j) => (j === i ? { ...x, fin: e.target.value } : x))); }} style={inp} />
+                                {creneaux.length > 1 && <button onClick={() => { setPreset('perso'); setCreneaux(cs => cs.filter((_, j) => j !== i)); }} style={{ border: 0, background: 'none', color: '#DC2626', cursor: 'pointer' }}><i className="fas fa-trash" /></button>}
+                            </div>
+                        ))}
+                        {creneaux.length < 4 && <button onClick={() => { setPreset('perso'); setCreneaux(cs => [...cs, { debut: '14:00', fin: '16:00' }]); }} style={{ marginTop: 10, border: 0, background: 'none', color: K.green, fontWeight: 700, cursor: 'pointer', padding: 0 }}><i className="fas fa-plus" /> Ajouter un créneau</button>}
+                    </Box>
+                    <b style={{ display: 'block', fontSize: 15, margin: '14px 2px 8px' }}>Mes jours</b>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {JOURS.map((j, i) => {
+                            const on = jours.includes(i);
+                            return <button key={j} onClick={() => setJours(js => (on ? js.filter(x => x !== i) : [...js, i]))} style={{ width: 52, height: 40, borderRadius: 10, cursor: 'pointer', fontWeight: 700, border: `1.5px solid ${on ? K.green : K.line}`, background: on ? K.green : '#fff', color: on ? '#fff' : K.text }}>{j}</button>;
+                        })}
+                    </div>
+                    <b style={{ display: 'block', fontSize: 15, margin: '14px 2px 8px' }}>Durée du programme</b>
+                    <Pills items={[[1, '1 semaine'], [2, '2 semaines']]} value={semaines} onChange={setSemaines} />
+                    <div style={{ marginTop: 16 }}>
+                        <GreenButton disabled={!jours.length || !creneaux.length} onClick={generate}>Proposer mon programme <i className="fas fa-arrow-right" /></GreenButton>
+                    </div>
+                    <p style={{ fontSize: 12.5, color: K.muted, textAlign: 'center', marginTop: 10 }}>
+                        Le programme met d'abord la <b>lecture</b> des chapitres pas encore lus, puis les <b>exercices</b> des chapitres lus{mode === 'bts' ? <>, en alternance avec des <b>sujets BTS</b></> : ''}. Vous pourrez tout modifier.
+                    </p>
+                </>
+            )}
+        </AppShell>
+    );
+}
+
+/* ------------------------------ 2. Programme en cours (detail) ------------------------------ */
+function useProgramme(mode) {
+    const [data, setData] = useState(null);
+    const load = () => api.get('/api/academic/programme', { params: { mode } }).then(r => setData(r.data.actif || false)).catch(() => setData(false));
+    useEffect(() => { load(); }, [mode]);
+    return [data, setData, load];
+}
+
+export function ProgrammeView() {
+    const [params] = useSearchParams();
+    const navigate = useNavigate();
+    const mode = params.get('mode') === 'bts' ? 'bts' : 'normale';
+    const [data, setData] = useProgramme(mode);
+    const [tab, setTab] = useState('jour');
+    const today = ymd(new Date());
+    const days = useMemo(() => (data ? byDay(data.tasks) : []), [data]);
+    const [sel, setSel] = useState(null);
+    useEffect(() => { if (days.length && !sel) setSel((days.find(([d]) => d >= today) || days[days.length - 1])[0]); }, [days]);
+
+    useEffect(() => { if (data === false) navigate(`/parcours/programme-revision/nouveau?mode=${mode}`, { replace: true }); }, [data]);
+    if (!data) return <AppShell><AppTitle title="Mon programme" /><Loading /></AppShell>;
+
+    const patch = (t, body) => api.patch(`/api/academic/programme/tasks/${t.id}`, body)
+        .then(r => setData(d => ({ ...d, tasks: d.tasks.map(x => (x.id === t.id ? r.data.task : x)) }))).catch(() => toast.error('Modification impossible.'));
+    const set = (task) => setData(d => ({ ...d, tasks: d.tasks.map(x => (x.id === task.id ? task : x)) }));
+    const start = async (t) => {
+        const r = await api.post(`/api/academic/programme/tasks/${t.id}/start`).catch(() => null);
+        if (r) set(r.data.task);
+        const ue = t.ue_id ? `ue=${t.ue_id}` : '';
+        if (t.kind === 'lecture') navigate(`/cours/${t.document_id}/revision?${ue}&c=${t.chapter_index || 0}`);
+        else if (t.kind === 'exercices') navigate(`/parcours/exercices/${t.document_id}?c=${t.chapter_index || 0}&t=${encodeURIComponent(t.chapter_title || '')}&${ue}`);
+        else if (t.kind === 'revision') navigate(`/parcours/revision/quiz?mode=normale&ue=${t.ue_id}`);
+        else if (t.kind === 'sujet_bts' && t.file_path) window.open(fileUrl(t.file_path), '_blank', 'noopener');
+    };
+    const done = (t) => api.post(`/api/academic/programme/tasks/${t.id}/done`).then(r => { set(r.data.task); toast.success('Tâche terminée !'); }).catch(() => toast.error('Impossible pour le moment.'));
+
+    const all = data.tasks.filter(t => t.status !== 'saute');
+    const fait = all.filter(t => t.status === 'termine');
+    const pct = all.length ? Math.round(100 * fait.length / all.length) : 0;
+    const list = (days.find(([d]) => d === sel) || [null, []])[1];
+    const history = [...data.tasks].filter(t => t.status === 'termine').sort((a, b) => String(b.completed_at).localeCompare(String(a.completed_at)));
+    const p = data.programme;
+
+    const actions = (t) => (t.status === 'termine' || t.status === 'saute' ? null : [
+        <button key="go" onClick={() => start(t)} style={smallBtn(K.blue)}><i className="fas fa-play" /> {t.status === 'en_cours' ? 'Continuer' : 'Commencer'}</button>,
+        <button key="ok" onClick={() => done(t)} style={smallBtn(K.green)}><i className="fas fa-check" /> Terminé</button>,
+        t.kind === 'sujet_bts' && t.correction_path ? <a key="c" href={fileUrl(t.correction_path)} target="_blank" rel="noreferrer" style={{ ...smallBtn(K.purple), display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>Corrigé</a> : null,
+    ]);
+
+    return (
+        <AppShell>
+            <AppTitle title={mode === 'bts' ? 'Mon programme BTS' : 'Mon programme de révision'} sub={`${dateLabel(String(p.start_date).slice(0, 10))} → ${dateLabel(String(p.end_date).slice(0, 10))}`} onBack={() => navigate('/parcours/revision')} />
+            <Box style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 14 }}>
+                <Ring pct={pct} size={72} stroke={8}><b style={{ fontSize: 16 }}>{pct}%</b></Ring>
+                <span style={{ flex: 1 }}>
+                    <b style={{ display: 'block' }}>{fait.length} / {all.length} tâches faites</b>
+                    <small style={{ color: K.muted }}>{dur(fait.reduce((t, x) => t + (x.minutes_spent || 0), 0))} de travail sur {dur(all.reduce((t, x) => t + x.minutes, 0))} prévues</small>
+                </span>
+                <button onClick={() => navigate(`/parcours/programme-revision/progression?mode=${mode}`)} style={{ ...smallBtn(K.navy), height: 40 }}><i className="fas fa-chart-column" /> Progression</button>
+            </Box>
+            <div style={{ margin: '12px 0' }}><Pills items={[['jour', 'Programme'], ['detail', 'Détail']]} value={tab} onChange={setTab} /></div>
+
+            {tab === 'jour' && (
+                <>
+                    <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
+                        {days.map(([d, l]) => {
+                            const on = d === sel, ok = l.filter(t => t.status !== 'saute').every(t => t.status === 'termine');
+                            const dt = new Date(`${d}T12:00:00`);
+                            return (
+                                <button key={d} onClick={() => setSel(d)} style={{ minWidth: 58, padding: '8px 6px', borderRadius: 12, cursor: 'pointer', border: `1.5px solid ${on ? K.green : K.line}`, background: on ? K.green : ok ? K.greenSoft : '#fff', color: on ? '#fff' : K.text }}>
+                                    <small style={{ display: 'block', fontWeight: 600 }}>{d === today ? "Auj." : JOURS[dayIdx(dt)]}</small>
+                                    <b style={{ fontSize: 16 }}>{dt.getDate()}</b>
+                                    {ok && <i className="fas fa-check" style={{ display: 'block', fontSize: 10 }} />}
+                                </button>
+                            );
+                        })}
+                    </div>
+                    <b style={{ display: 'block', fontSize: 15, margin: '12px 2px 8px' }}>{sel && dateLabel(sel)}</b>
+                    <div style={{ display: 'grid', gap: 8 }}>
+                        {list.map(t => <TaskRow key={t.id} t={t} editable={t.status !== 'termine'} onChange={(b) => patch(t, b)} actions={actions(t)} />)}
+                    </div>
+                    <div style={{ marginTop: 12 }}><Tip icon="fa-circle-info" tone="blue">Vous pouvez finir une tâche avant l'heure prévue : la lecture et les exercices se cochent tout seuls quand vous terminez le chapitre ou ses exercices.</Tip></div>
+                </>
+            )}
+
+            {tab === 'detail' && (
+                history.length ? (
+                    <div style={{ display: 'grid', gap: 8 }}>
+                        {history.map(t => <TaskRow key={t.id} t={t} />)}
+                    </div>
+                ) : <Box style={{ padding: 20, textAlign: 'center', color: K.muted, fontSize: 14 }}>Aucune tâche terminée pour le moment.</Box>
+            )}
+
+            <div style={{ display: 'grid', gap: 10, marginTop: 16 }}>
+                <GhostButton onClick={() => navigate(`/parcours/programme-revision/nouveau?mode=${mode}`)}><i className="fas fa-sliders" /> Refaire mon programme (nouvelles disponibilités)</GhostButton>
+                {mode === 'bts'
+                    ? <Link to="/session-bts/sujets" style={{ textAlign: 'center', color: K.green, fontWeight: 700, fontSize: 14 }}>Tous les sujets BTS</Link>
+                    : <Link to="/parcours/revision/normale" style={{ textAlign: 'center', color: K.green, fontWeight: 700, fontSize: 14 }}>Révision libre : quiz sur ce que j'ai lu</Link>}
+            </div>
+        </AppShell>
+    );
+}
+
+/* ------------------------------ 3. Progression du programme ------------------------------ */
+export function ProgrammeProgression() {
+    const [params] = useSearchParams();
+    const navigate = useNavigate();
+    const mode = params.get('mode') === 'bts' ? 'bts' : 'normale';
+    const [data] = useProgramme(mode);
+    if (data === null) return <AppShell><AppTitle title="Progression du programme" /><Loading /></AppShell>;
+    if (!data) return <AppShell><AppTitle title="Progression du programme" /><Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>Aucun programme en cours.</Box></AppShell>;
+
+    const all = data.tasks.filter(t => t.status !== 'saute');
+    const fait = all.filter(t => t.status === 'termine');
+    const prevu = all.reduce((t, x) => t + x.minutes, 0);
+    const passe = fait.reduce((t, x) => t + (x.minutes_spent || 0), 0);
+    const days = byDay(all);
+    const max = Math.max(60, ...days.map(([, l]) => l.reduce((t, x) => t + x.minutes, 0)));
+    const scores = fait.filter(t => t.score != null).map(t => t.score);
+    return (
+        <AppShell>
+            <AppTitle title="Progression du programme" sub={mode === 'bts' ? 'Programme BTS' : 'Programme de révision'} onBack={() => navigate(`/parcours/programme-revision?mode=${mode}`)} />
+            <Box style={{ display: 'flex', justifyContent: 'space-around', padding: 16 }}>
+                {[['Tâches faites', all.length ? Math.round(100 * fait.length / all.length) : 0, K.green, `${fait.length}/${all.length}`],
+                  ['Temps', prevu ? Math.min(100, Math.round(100 * passe / prevu)) : 0, K.blue, `${dur(passe)} / ${dur(prevu)}`],
+                  ['Exercices', scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0, '#EA580C', scores.length ? 'moyenne' : '—']].map(([l, v, c, s]) => (
+                    <span key={l} style={{ textAlign: 'center' }}>
+                        <Ring pct={v} size={84} stroke={9} color={c}><b style={{ fontSize: 17 }}>{v}%</b></Ring>
+                        <small style={{ display: 'block', marginTop: 4, fontWeight: 700 }}>{l}</small>
+                        <small style={{ color: K.muted }}>{s}</small>
+                    </span>
+                ))}
+            </Box>
+            <Box style={{ padding: 16, marginTop: 12 }}>
+                <b style={{ fontSize: 15 }}><i className="fas fa-chart-column" style={{ color: K.blue }} /> Temps par jour</b>
+                <small style={{ display: 'block', color: K.muted }}>Gris : prévu • vert : fait</small>
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 170, marginTop: 10, overflowX: 'auto' }}>
+                    {days.map(([d, l]) => {
+                        const pv = l.reduce((t, x) => t + x.minutes, 0);
+                        const fv = l.filter(x => x.status === 'termine').reduce((t, x) => t + x.minutes, 0);
+                        const dt = new Date(`${d}T12:00:00`);
+                        return (
+                            <div key={d} title={`${dateLabel(d)} : ${dur(fv)} fait sur ${dur(pv)}`} style={{ flex: '1 0 40px', maxWidth: 70, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                                <small style={{ fontSize: 10.5, fontWeight: 700 }}>{pv ? Math.round(100 * fv / pv) : 0}%</small>
+                                <div style={{ width: '100%', height: 120, display: 'flex', alignItems: 'flex-end' }}>
+                                    <div style={{ width: '100%', height: `${100 * pv / max}%`, background: '#E3E9EE', borderRadius: 8, display: 'flex', alignItems: 'flex-end', overflow: 'hidden' }}>
+                                        <div style={{ width: '100%', height: `${pv ? 100 * fv / pv : 0}%`, background: K.green, borderRadius: 8 }} />
+                                    </div>
+                                </div>
+                                <small style={{ fontSize: 10.5, color: K.muted }}>{JOURS[dayIdx(dt)]} {dt.getDate()}</small>
+                            </div>
+                        );
+                    })}
+                </div>
+            </Box>
+            <Box style={{ padding: 16, marginTop: 12 }}>
+                <b style={{ fontSize: 15 }}>Par type de tâche</b>
+                {Object.entries(KIND).map(([k, [label, icon, color]]) => {
+                    const l = all.filter(t => t.kind === k);
+                    if (!l.length) return null;
+                    const f = l.filter(t => t.status === 'termine').length;
+                    return (
+                        <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
+                            <i className={`fas ${icon}`} style={{ color, width: 20 }} />
+                            <span style={{ flex: 1 }}><span style={{ display: 'flex', fontSize: 13.5 }}><span style={{ flex: 1 }}>{label}</span><b>{f}/{l.length}</b></span><Bar pct={100 * f / l.length} color={color} /></span>
+                        </div>
+                    );
+                })}
+            </Box>
+        </AppShell>
+    );
+}

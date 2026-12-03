@@ -1,7 +1,32 @@
 // Affichage Markdown leger et sur pour les reponses de l'IA (26/11/2026).
 // Tout le HTML du texte est d'abord echappe : seules les balises produites ici sont rendues.
 import { useMemo } from 'react';
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
 import { C } from './ui';
+
+// Formules mathematiques (03/12/2026) : $...$, $$...$$, \(...\) et \[...\] rendus avec KaTeX
+// (avant, les cours d'algebre affichaient le LaTeX brut). Les formules sont mises de cote avant
+// le Markdown (pour que _ * | ne soient pas interpretes), puis remises a la fin.
+const MATH_OPEN = '\uE000', MATH_CLOSE = '\uE001';
+function extractMath(src) {
+    const out = [];
+    const keep = (tex, display) => {
+        let html;
+        try { html = katex.renderToString(tex.trim(), { displayMode: display, throwOnError: false, strict: 'ignore', output: 'html' }); }
+        catch { html = esc(tex); }
+        out.push(display ? `<span class="md-math-block">${html}</span>` : html);
+        return `${MATH_OPEN}${out.length - 1}${MATH_CLOSE}`;
+    };
+    const text = String(src)
+        .replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => keep(t, true))
+        .replace(/\\\[([\s\S]+?)\\\]/g, (_, t) => keep(t, true))
+        .replace(/\\\(([\s\S]+?)\\\)/g, (_, t) => keep(t, false))
+        // $...$ sur une ligne, sans espace juste apres l'ouverture ni juste avant la fermeture (evite les prix « 5 $ »)
+        .replace(/(^|[^\\$])\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\d)/g, (_, pre, t) => pre + keep(t, false));
+    return { text, math: out };
+}
+const restoreMath = (html, math) => html.replace(new RegExp(`${MATH_OPEN}(\\d+)${MATH_CLOSE}`, 'g'), (_, n) => math[Number(n)] ?? '');
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -15,7 +40,12 @@ function inline(t) {
 }
 
 export function markdownToHtml(src = '') {
-    const lines = esc(String(src)).replace(/\r\n?/g, '\n').split('\n');
+    const { text, math } = extractMath(String(src).replace(/\r\n?/g, '\n'));
+    return restoreMath(markdownBody(text), math);
+}
+
+function markdownBody(src) {
+    const lines = esc(String(src)).split('\n');
     const out = [];
     let i = 0;
     const isTableRow = l => /^\s*\|.*\|\s*$/.test(l);
@@ -93,6 +123,8 @@ const CSS = `
 .md table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
 .md th { background: ${C.mint}; color: ${C.green900}; text-align: left; }
 .md th, .md td { border: 1px solid ${C.line}; padding: 7px 10px; vertical-align: top; }
+.md .katex { font-size: 1.05em; }
+.md .md-math-block { display: block; overflow-x: auto; overflow-y: hidden; margin: 6px 0; }
 `;
 
 export default function Markdown({ text, className = '' }) {
