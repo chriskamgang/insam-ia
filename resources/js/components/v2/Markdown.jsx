@@ -18,12 +18,18 @@ function extractMath(src) {
         out.push(display ? `<span class="md-math-block">${html}</span>` : html);
         return `${MATH_OPEN}${out.length - 1}${MATH_CLOSE}`;
     };
+    // Le code (blocs ``` et `…`) est mis de cote : un $ de PHP ou de shell n'est pas une formule.
+    const codes = [];
+    const hide = (m) => { codes.push(m); return `\uE002${codes.length - 1}\uE003`; };
     const text = String(src)
+        .replace(/```[\s\S]*?```/g, hide)
+        .replace(/``[^`\n]+``|`[^`\n]+`/g, hide)
         .replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => keep(t, true))
         .replace(/\\\[([\s\S]+?)\\\]/g, (_, t) => keep(t, true))
         .replace(/\\\(([\s\S]+?)\\\)/g, (_, t) => keep(t, false))
         // $...$ sur une ligne, sans espace juste apres l'ouverture ni juste avant la fermeture (evite les prix « 5 $ »)
-        .replace(/(^|[^\\$])\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\d)/g, (_, pre, t) => pre + keep(t, false));
+        .replace(/(^|[^\\$])\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\d)/g, (_, pre, t) => pre + keep(t, false))
+        .replace(/\uE002(\d+)\uE003/g, (_, n) => codes[Number(n)]);
     return { text, math: out };
 }
 const restoreMath = (html, math) => html.replace(new RegExp(`${MATH_OPEN}(\\d+)${MATH_CLOSE}`, 'g'), (_, n) => math[Number(n)] ?? '');

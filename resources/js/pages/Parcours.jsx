@@ -254,47 +254,6 @@ function BtsCard({ parcours }) {
     );
 }
 
-/* ------------------------------ Preparation BTS (etape 1 : acces + espace) ------------------------------ */
-export function PreparationBts() {
-    const navigate = useNavigate();
-    const { courses } = useParcours();
-    const p = courses?.parcours;
-    const items = [
-        ['/session-bts/sujets?tab=proposes', 'fa-file-signature', K.blue, 'Épreuves types', 'Sujets proposés avec corrigés'],
-        ['/session-bts/sujets?tab=anciens', 'fa-box-archive', '#B45309', 'Anciens sujets', 'Les vraies épreuves des années passées'],
-        ['/parcours/programme-revision?mode=bts', 'fa-calendar-check', K.green, 'Programme de préparation', 'Selon vos disponibilités'],
-        ['/parcours/revision/quiz?mode=generale', 'fa-star', '#EA580C', 'Évaluation générale', 'Composition complète sur tous vos cours'],
-        ['/parcours/evaluation', 'fa-chart-line', K.purple, 'Mon niveau de préparation', 'Résultats et suivi'],
-    ];
-    return (
-        <Shell>
-            <AppTitle title={`Préparation ${p?.diplome || 'BTS'}`} sub="Votre espace d'examen" onBack={() => navigate('/parcours/semestres')} />
-            {!courses && <Loading />}
-            {courses && p && !p.preparation_bts && (
-                <Box style={{ padding: 20, textAlign: 'center' }}>
-                    <i className="fas fa-lock" style={{ fontSize: 30, color: K.muted }} />
-                    <p style={{ color: K.muted, fontSize: 14 }}>Cet espace s'ouvre quand vous avez validé les {p.semestres} semestres de votre parcours ({p.semestres_valides} / {p.semestres} pour l'instant).</p>
-                    <GreenButton onClick={() => navigate('/parcours/semestres')}>Voir mes semestres <i className="fas fa-arrow-right" /></GreenButton>
-                </Box>
-            )}
-            {courses && p?.preparation_bts && (
-                <>
-                    <Tip icon="fa-trophy" tone="purple" title="Bravo, votre parcours est validé">Préparez maintenant l'examen avec les épreuves, les anciens sujets et les évaluations. Les synthèses de cours arrivent à l'étape suivante.</Tip>
-                    <div className="student-grid" style={{ marginTop: 12 }}>
-                        {items.map(([to, icon, color, t, sub]) => (
-                            <Box key={t} onClick={() => navigate(to)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 14px', cursor: 'pointer' }}>
-                                <span style={{ width: 46, height: 46, borderRadius: 12, background: `${color}18`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}><i className={`fas ${icon}`} /></span>
-                                <span style={{ flex: 1 }}><b style={{ display: 'block', fontSize: 15, color: K.navy }}>{t}</b><small style={{ color: K.muted }}>{sub}</small></span>
-                                <i className="fas fa-chevron-right" style={{ color: K.muted }} />
-                            </Box>
-                        ))}
-                    </div>
-                </>
-            )}
-        </Shell>
-    );
-}
-
 /* ---------------------------------- Mes Cours ---------------------------------- */
 const MATIERE = [
     [/math|stat|alg[èe]bre|analyse|calcul|probab/i, 'fa-square-root-variable', '#2563EB'],
