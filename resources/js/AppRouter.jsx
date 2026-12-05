@@ -8,7 +8,7 @@ import { MesCours, Revision, Fiches, Bibliotheque } from './pages/StudentPages';
 import { QuizHub, QuickQuiz } from './pages/QuizHub';
 import MaProgression from './pages/MaProgression';
 import CourseRevision from './pages/CourseRevision';
-import { PreparationBts, BtsEpreuve, BtsSujet } from './pages/PreparationBts';
+import { PreparationBts, BtsEpreuve, BtsSujet, BtsSyntheses, BtsSynthese } from './pages/PreparationBts';
 import { ProgrammeSetup, ProgrammeView, ProgrammeProgression } from './pages/ProgrammeRevision';
 import { Privacy, Terms } from './pages/Legal';
 import { ActivityTracker } from './components/v2/activity';
@@ -116,6 +116,8 @@ export default function AppRouter() {
                     <Route path="/parcours/preparation-bts" element={<ProtectedRoute><PreparationBts /></ProtectedRoute>} />
                     <Route path="/parcours/preparation-bts/epreuve/:id" element={<ProtectedRoute><BtsEpreuve /></ProtectedRoute>} />
                     <Route path="/parcours/preparation-bts/sujet/:id" element={<ProtectedRoute><BtsSujet /></ProtectedRoute>} />
+                    <Route path="/parcours/preparation-bts/syntheses" element={<ProtectedRoute><BtsSyntheses /></ProtectedRoute>} />
+                    <Route path="/parcours/preparation-bts/synthese" element={<ProtectedRoute><BtsSynthese /></ProtectedRoute>} />
                     <Route path="/parcours/evaluation" element={<ProtectedRoute><ParcoursEvaluation /></ProtectedRoute>} />
                     <Route path="/parcours/maintenance" element={<ProtectedRoute><ParcoursMaintenance /></ProtectedRoute>} />
                     <Route path="/parcours/examens" element={<ProtectedRoute><ExamChoice /></ProtectedRoute>} />

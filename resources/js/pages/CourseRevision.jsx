@@ -660,6 +660,9 @@ ${markdownToHtml(verifyReport || '')}
             });
         }).catch(() => {});
         if (activeChapterIdx >= chapters.length) setActiveChapterIdx(0);
+        // ?t= : chapitre demande par son titre (synthese, « Comprendre cette question »).
+        const wanted = params.get('t');
+        if (wanted) { const i = titles.findIndex(t => t === wanted.slice(0, 255)); if (i >= 0) setActiveChapterIdx(i); }
     }, [contentReady, chapterTitles, docId]);
 
     // Sync selectedChapter with activeChapterIdx

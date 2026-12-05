@@ -2,10 +2,11 @@
 // specialite, avec cours, cadrage, matrice de couverture et 3 sujets types corriges ; entrainement ou examen
 // blanc chronometre, copie corrigee par l'IA avec le corrige officiel. S'ouvre apres le dernier semestre.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../api';
 import Markdown from '../components/v2/Markdown';
+import MathEditor, { insertAtCursor, needsMath } from '../components/v2/MathEditor';
 import { AppShell, AppTitle, Box, Bar, Ring, GreenButton, GhostButton, Pills, Tip, K } from '../components/v2/app';
 
 const Loading = ({ text = 'Chargement…' }) => <div style={{ textAlign: 'center', color: K.muted, padding: 30 }}><i className="fas fa-spinner fa-spin" style={{ color: K.green }} /> {text}</div>;
@@ -78,7 +79,19 @@ export function PreparationBts() {
                         <b style={{ display: 'block', fontSize: 15, margin: '16px 2px 8px' }}>Épreuves transversales</b>
                         <div className="student-grid">{trans.map(e => <Card key={e.id} e={e} />)}</div>
                     </>}
-                    <div style={{ display: 'grid', gap: 10, marginTop: 16 }}>
+                    <div className="student-grid" style={{ marginTop: 16 }}>
+                        <Box onClick={() => navigate('/parcours/preparation-bts/syntheses')} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, cursor: 'pointer', borderColor: '#BFE5D0', background: K.greenSoft }}>
+                            <i className="fas fa-layer-group" style={{ fontSize: 24, color: K.green }} />
+                            <span style={{ flex: 1 }}><b style={{ display: 'block', color: K.navy }}>Synthèses des cours</b><small style={{ color: K.muted }}>L'essentiel de chaque chapitre, par semestre et par notion</small></span>
+                            <i className="fas fa-chevron-right" style={{ color: K.green }} />
+                        </Box>
+                        <Box onClick={() => navigate('/parcours/evaluation?tab=notions')} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, cursor: 'pointer' }}>
+                            <i className="fas fa-brain" style={{ fontSize: 24, color: K.purple }} />
+                            <span style={{ flex: 1 }}><b style={{ display: 'block', color: K.navy }}>Mes notions</b><small style={{ color: K.muted }}>Maîtrisées, à travailler, erreurs récurrentes</small></span>
+                            <i className="fas fa-chevron-right" style={{ color: K.muted }} />
+                        </Box>
+                    </div>
+                    <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
                         <GhostButton onClick={() => navigate('/parcours/programme-revision?mode=bts')}><i className="fas fa-calendar-check" /> Programme de préparation (selon mes disponibilités)</GhostButton>
                         <GhostButton onClick={() => navigate('/parcours/evaluation')}><i className="fas fa-chart-line" /> Mes résultats et mon niveau de préparation</GhostButton>
                     </div>
@@ -143,6 +156,8 @@ export function BtsSujet() {
     const [sending, setSending] = useState(false);
     const [corrige, setCorrige] = useState(null);
     const [ask, setAsk] = useState(false);
+    const [why, setWhy] = useState(null); // « Comprendre cette question »
+    const copieRef = useRef(null);
     const [now, setNow] = useState(Date.now());
     const key = `bts-copie-${id}`;
     useEffect(() => { api.get(`/api/academic/bts/sujets/${id}`).then(r => setD(r.data)).catch(() => setD(false)); setCopie(localStorage.getItem(key) || ''); }, [id]);
@@ -185,8 +200,9 @@ export function BtsSujet() {
             )}
             <Box style={{ padding: 16 }}>
                 <b style={{ display: 'block', fontSize: 16, color: K.navy, marginBottom: 8 }}>{s.titre}</b>
-                <Markdown text={s.enonce} />
+                <Enonce md={s.enonce} onWhy={(q) => setWhy({ q, loading: true })} />
             </Box>
+            {why && <Comprendre sujetId={s.id} question={why.q} onClose={() => setWhy(null)} />}
             {!t && (
                 <div style={{ display: 'grid', gap: 10, marginTop: 14 }}>
                     <GreenButton onClick={() => start('entrainement')}><i className="fas fa-pen" /> S'entraîner (sans chrono)</GreenButton>
@@ -198,8 +214,10 @@ export function BtsSujet() {
                 <Box style={{ padding: 14, marginTop: 12 }}>
                     <b style={{ fontSize: 14 }}>Ma copie</b>
                     <small style={{ display: 'block', color: K.muted, marginBottom: 6 }}>Indiquez le numéro des parties et questions (ex. « Partie I – 2) »). Votre copie est enregistrée sur cet appareil au fur et à mesure.</small>
-                    <textarea value={copie} onChange={e => setCopie(e.target.value)} rows={14} placeholder="Partie I&#10;1) …"
+                    <textarea ref={copieRef} value={copie} onChange={e => setCopie(e.target.value)} rows={14} placeholder="Partie I&#10;1) …"
                         style={{ width: '100%', boxSizing: 'border-box', borderRadius: 12, border: `1px solid ${K.line}`, padding: 12, fontSize: 14, fontFamily: 'inherit', resize: 'vertical' }} />
+                    {needsMath(s.enonce) && <div style={{ marginTop: 8 }}><MathEditor context={s.enonce} onInsert={(latex) => insertAtCursor(copieRef.current, copie, setCopie, latex)} /></div>}
+                    {/\$/.test(copie) && <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: '#F7F9FB', border: `1px dashed ${K.line}` }}><small style={{ color: K.muted, fontWeight: 700 }}>Aperçu de ma copie</small><Markdown text={copie} /></div>}
                     <GreenButton style={{ marginTop: 10 }} disabled={sending} onClick={rendre}>{sending ? 'Correction en cours…' : 'Rendre ma copie'} <i className="fas fa-check" /></GreenButton>
                 </Box>
             )}
@@ -212,6 +230,166 @@ export function BtsSujet() {
                 </div>
             )}
             {t?.note != null && <div style={{ marginTop: 12 }}><GhostButton onClick={() => { setT(null); setCopie(''); window.scrollTo(0, 0); }}><i className="fas fa-rotate" /> Refaire ce sujet</GhostButton></div>}
+        </AppShell>
+    );
+}
+
+
+/* ---------------------------------- Comprendre cette question ---------------------------------- */
+const VERBE = /^(\s*(\d+[.)°]|[a-z]\)|[ivx]+[.)]|-|•)\s*)?(\*\*)?\s*(Définir|Défini|Calculer|Donner|Écrire|Ecrire|Expliquer|Citer|Énoncer|Enoncer|Déterminer|Determiner|Montrer|Démontrer|Proposer|Établir|Etablir|Représenter|Justifier|Rédiger|Traduire|Construire|Élaborer|Identifier|Compléter|Completer|Présenter|Décrire|Distinguer|Comparer|Analyser|Indiquer|Préciser|Dresser|Tracer|Résoudre|Vérifier|Interpréter|Elaborer|Concevoir|Modéliser|Implémenter|Énumérer|Quel|Quelle|Quels|Quelles|Comment|Pourquoi|En déduire|Déduire|Convertir|Classer|Schématiser|Choisir|Réaliser|Évaluer|Estimer)/i;
+// Un intitule en gras seul (« **A – Connaissances de cours (6 points)** ») est un titre, pas une question.
+const isQuestion = (b) => !/^\s*\*\*[^*]+\*\*\s*$/.test(b) && (/\(\s*\d+([,.]\d+)?\s*(pt|pts|point)/i.test(b) || (VERBE.test(b) && b.length > 25) || /\?\s*(\(|$)/.test(b.trim()));
+
+/** Decoupe l'enonce en blocs (titres, paragraphes, elements de liste, tableaux) ; les questions ont un bouton. */
+function Enonce({ md, onWhy }) {
+    const blocks = useMemo(() => {
+        const out = [];
+        let buf = [];
+        const flush = () => { if (buf.length) out.push({ text: buf.join('\n') }); buf = []; };
+        for (const line of md.split('\n')) {
+            if (/^\s*$/.test(line)) { flush(); continue; }
+            if (/^#{1,6} /.test(line) || /^\s*([-*•]|\d+[.)])\s+/.test(line)) { flush(); buf.push(line); continue; }
+            if (/^\|/.test(line) && buf.length && !/^\|/.test(buf[buf.length - 1])) flush();
+            buf.push(line);
+        }
+        flush();
+        // les blocs qui ne sont pas des questions sont regroupes (un seul rendu Markdown)
+        const res = [];
+        for (const b of out) {
+            const q = !/^#{1,6} /.test(b.text) && !/^\|/.test(b.text) && isQuestion(b.text);
+            const last = res[res.length - 1];
+            if (!q && last && !last.q) last.text += '\n\n' + b.text; else res.push({ text: b.text, q });
+        }
+        return res;
+    }, [md]);
+    return blocks.map((b, i) => b.q ? (
+        <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '2px 0' }}>
+            <div style={{ flex: 1, minWidth: 0 }}><Markdown text={b.text} /></div>
+            <button type="button" onClick={() => onWhy(b.text)} title="Comprendre cette question" style={{ flexShrink: 0, marginTop: 2, height: 30, padding: '0 10px', borderRadius: 999, border: `1px solid ${K.greenLine}`, background: K.greenSoft, color: K.green, fontWeight: 700, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                <i className="fas fa-lightbulb" /> Comprendre
+            </button>
+        </div>
+    ) : <Markdown key={i} text={b.text} />);
+}
+
+/** Panneau : la notion, la section precise de la synthese, puis retour a la question. */
+function Comprendre({ sujetId, question, onClose }) {
+    const [d, setD] = useState(null);
+    const [err, setErr] = useState('');
+    const [full, setFull] = useState(false);
+    useEffect(() => {
+        api.post('/api/academic/bts/comprendre', { sujet_id: sujetId, question: question.slice(0, 2900) })
+            .then(r => setD(r.data)).catch(e => setErr(e.response?.data?.message || 'Impossible pour le moment.'));
+    }, [sujetId, question]);
+    useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
+    const syn = d?.synthese;
+    return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(10,30,25,.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+            <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 760, maxHeight: '86vh', overflowY: 'auto', background: '#fff', borderRadius: '22px 22px 0 0', padding: '16px 16px calc(16px + env(safe-area-inset-bottom))', boxShadow: '0 -10px 30px rgba(0,0,0,.15)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                    <i className="fas fa-lightbulb" style={{ fontSize: 22, color: K.gold }} />
+                    <b style={{ flex: 1, fontSize: 16, color: K.navy }}>Comprendre cette question</b>
+                    <button onClick={onClose} aria-label="Fermer" style={{ border: 0, background: 'none', fontSize: 20, color: K.muted, cursor: 'pointer' }}><i className="fas fa-xmark" /></button>
+                </div>
+                {!d && !err && <Loading text="Recherche de la notion dans vos cours…" />}
+                {err && <div style={{ color: K.muted, padding: 12 }}>{err}</div>}
+                {d && (
+                    <>
+                        <div style={{ padding: 12, borderRadius: 12, background: '#FFF6DD', marginBottom: 10 }}>
+                            <small style={{ color: '#9A6B00', fontWeight: 700 }}>Notion à maîtriser</small>
+                            <b style={{ display: 'block', fontSize: 16, color: K.navy }}>{d.notion}</b>
+                            {d.explication && <p style={{ margin: '6px 0 0', fontSize: 13.5 }}>{d.explication}</p>}
+                        </div>
+                        <small style={{ display: 'block', color: K.muted, marginBottom: 8 }}>
+                            <i className="fas fa-book" /> {d.cours.semestre ? `Semestre ${d.cours.semestre} • ` : ''}{d.cours.matiere} • {d.cours.chapter_title.replace(/^[^\p{L}\p{N}]+/u, '')}
+                        </small>
+                        {syn && (d.section && !full ? <Box style={{ padding: 14 }}><Markdown text={d.section} /></Box> : <Box style={{ padding: 14 }}><Markdown text={syn.markdown} /></Box>)}
+                        {!syn && <div style={{ color: K.muted, fontSize: 13.5 }}>La synthèse de ce chapitre n'a pas pu être préparée ; ouvrez le chapitre du cours.</div>}
+                        <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
+                            <GreenButton onClick={onClose}><i className="fas fa-arrow-left" /> Retour à ma question</GreenButton>
+                            {syn && d.section && !full && <GhostButton onClick={() => setFull(true)}><i className="fas fa-layer-group" /> Lire toute la synthèse du chapitre</GhostButton>}
+                            <GhostButton onClick={() => window.open(`/cours/${d.cours.document_id}/revision?${d.cours.ue_id ? `ue=${d.cours.ue_id}&` : ''}t=${encodeURIComponent(d.cours.chapter_title)}`, '_blank', 'noopener')}><i className="fas fa-book-open" /> Ouvrir le chapitre du cours (nouvel onglet)</GhostButton>
+                        </div>
+                    </>
+                )}
+            </div>
+        </div>
+    );
+}
+
+/* ---------------------------------- Syntheses ---------------------------------- */
+export function BtsSyntheses() {
+    const navigate = useNavigate();
+    const [d, setD] = useState(null);
+    const [q, setQ] = useState('');
+    useEffect(() => { api.get('/api/academic/bts/syntheses').then(r => setD(r.data.cours)).catch(() => setD([])); }, []);
+    const groups = useMemo(() => {
+        const m = new Map();
+        (d || []).forEach(c => { const k = c.semestre ? `Semestre ${c.semestre}` : 'Épreuves BTS'; if (!m.has(k)) m.set(k, []); m.get(k).push(c); });
+        return [...m.entries()].sort((a, b) => (a[0].startsWith('É') ? 1 : 0) - (b[0].startsWith('É') ? 1 : 0) || a[0].localeCompare(b[0], 'fr', { numeric: true }));
+    }, [d]);
+    const match = (c, t) => !q || `${c.matiere} ${t}`.toLowerCase().includes(q.toLowerCase());
+    return (
+        <AppShell>
+            <AppTitle title="Synthèses des cours" sub="L'essentiel de chaque chapitre, par notion" onBack={() => navigate('/parcours/preparation-bts')} />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher une matière ou un chapitre…" style={{ width: '100%', boxSizing: 'border-box', height: 44, borderRadius: 12, border: `1px solid ${K.line}`, padding: '0 14px', fontSize: 14, marginBottom: 12 }} />
+            {!d && <Loading />}
+            {groups.map(([g, list]) => (
+                <div key={g} style={{ marginBottom: 14 }}>
+                    <b style={{ display: 'block', fontSize: 15, margin: '6px 2px 8px' }}>{g}</b>
+                    {list.map(c => {
+                        const chs = c.chapitres.filter(x => match(c, x.title));
+                        if (!chs.length) return null;
+                        return (
+                            <Box key={c.document_id} style={{ padding: 6, marginBottom: 8 }}>
+                                <b style={{ display: 'block', fontSize: 14, color: K.navy, padding: '8px 10px 4px' }}>{c.matiere}</b>
+                                {chs.map(x => (
+                                    <div key={x.title} onClick={() => navigate(`/parcours/preparation-bts/synthese?doc=${c.document_id}&ch=${encodeURIComponent(x.title)}`)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px', cursor: 'pointer', borderTop: `1px solid ${K.line}` }}>
+                                        <i className={`fas ${x.synthese_id ? 'fa-file-lines' : 'fa-wand-magic-sparkles'}`} style={{ color: x.synthese_id ? K.green : K.muted, width: 18 }} />
+                                        <span style={{ flex: 1, fontSize: 13.5 }}>{x.title.replace(/^[^\p{L}\p{N}]+/u, '')}</span>
+                                        <i className="fas fa-chevron-right" style={{ color: K.muted, fontSize: 12 }} />
+                                    </div>
+                                ))}
+                            </Box>
+                        );
+                    })}
+                </div>
+            ))}
+            {d && !d.length && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>Aucun cours disponible pour le moment.</Box>}
+        </AppShell>
+    );
+}
+
+export function BtsSynthese() {
+    const [params] = useSearchParams();
+    const navigate = useNavigate();
+    const doc = Number(params.get('doc')), ch = params.get('ch') || '', n = params.get('n');
+    const [d, setD] = useState(null);
+    const [err, setErr] = useState('');
+    useEffect(() => {
+        api.post('/api/academic/bts/syntheses', { document_id: doc, chapter_title: ch }).then(r => setD(r.data.synthese)).catch(e => setErr(e.response?.data?.message || 'Synthèse indisponible.'));
+    }, [doc, ch]);
+    const sections = useMemo(() => (d ? d.markdown.split(/^(?=### )/m).filter(x => x.trim().startsWith('###')) : []), [d]);
+    useEffect(() => { if (d && n) setTimeout(() => document.getElementById(`notion-${n}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); }, [d, n]);
+    return (
+        <AppShell>
+            <AppTitle title="Synthèse" sub={ch.replace(/^[^\p{L}\p{N}]+/u, '')} onBack={() => navigate('/parcours/preparation-bts/syntheses')} />
+            {!d && !err && <Loading text="Préparation de la synthèse (la première fois, quelques secondes)…" />}
+            {err && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>{err}</Box>}
+            {d && (
+                <>
+                    <small style={{ display: 'block', color: K.muted, marginBottom: 8 }}>{d.semestre ? `Semestre ${d.semestre} • ` : ''}{d.matiere}</small>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+                        {d.notions.map(x => <button key={x.slug} onClick={() => document.getElementById(`notion-${x.slug}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} style={{ padding: '6px 12px', borderRadius: 999, border: `1px solid ${K.line}`, background: '#fff', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>{x.titre}</button>)}
+                    </div>
+                    {sections.map((sec, i) => (
+                        <Box key={i} id={`notion-${d.notions[i]?.slug || i}`} style={{ padding: 16, marginBottom: 10, scrollMarginTop: 80, borderColor: d.notions[i]?.slug === n ? K.green : K.line }}>
+                            <Markdown text={sec} />
+                        </Box>
+                    ))}
+                    <GhostButton onClick={() => navigate(`/cours/${d.document_id}/revision?t=${encodeURIComponent(d.chapter_title)}`)}><i className="fas fa-book-open" /> Voir le chapitre complet dans le cours</GhostButton>
+                </>
+            )}
         </AppShell>
     );
 }

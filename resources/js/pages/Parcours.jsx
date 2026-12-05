@@ -7,6 +7,7 @@ import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { isOverview } from './CourseRevision';
 import Markdown from '../components/v2/Markdown';
+import MathEditor, { insertAtCursor, needsMath } from '../components/v2/MathEditor';
 import { AppShell, AppTitle, Box, Bar, Ring, GreenButton, GhostButton, Pills, Tip, K, levelAccess, semText } from '../components/v2/app';
 
 // Barre du bas habituelle du site (demande de Chris, 30/11/2026 : ne pas la changer).
@@ -610,6 +611,7 @@ export function ParcoursExercices() {
     const [i, setI] = useState(0);
     const [st, setSt] = useState({}); // index -> { answer, hint, corr, ai, note, self }
     const [end, setEnd] = useState(null);
+    const answerRef = useRef(null);
 
     useEffect(() => {
         if (!chapter) return;
@@ -691,8 +693,20 @@ export function ParcoursExercices() {
                     <Box style={{ padding: 14, marginTop: 10 }}>
                         <b style={{ fontSize: 14 }}>Votre réponse</b>
                         <small style={{ display: 'block', color: K.muted, marginBottom: 6 }}>Rédigez votre démarche et vos résultats (vous pouvez aussi travailler sur papier, puis voir la correction).</small>
-                        <textarea value={cur.answer || ''} onChange={e => upd('answer', e.target.value)} rows={6} placeholder="Ma démarche… Mon résultat…"
+                        <textarea ref={answerRef} value={cur.answer || ''} onChange={e => upd('answer', e.target.value)} rows={6} placeholder="Ma démarche… Mon résultat…"
                             style={{ width: '100%', borderRadius: 12, border: `1px solid ${K.line}`, padding: 12, fontSize: 14, fontFamily: 'inherit', resize: 'vertical', boxSizing: 'border-box' }} />
+                        {/* Editeur de formules (point 5) : palette deduite de l'exercice et de son corrige. */}
+                        {needsMath(`${ex.enonce}\n${ex.correction}`) && (
+                            <div style={{ marginTop: 8 }}>
+                                <MathEditor key={i} context={`${ex.enonce}\n${ex.correction}`} onInsert={(latex) => insertAtCursor(answerRef.current, cur.answer || '', (v) => upd('answer', v), latex)} />
+                            </div>
+                        )}
+                        {/\$/.test(cur.answer || '') && (
+                            <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: '#F7F9FB', border: `1px dashed ${K.line}` }}>
+                                <small style={{ color: K.muted, fontWeight: 700 }}>Aperçu de ma réponse</small>
+                                <Markdown text={cur.answer} />
+                            </div>
+                        )}
                         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
                             <button onClick={correct} disabled={cur.loading} style={btn(K.green)}><i className={`fas ${cur.loading ? 'fa-spinner fa-spin' : 'fa-wand-magic-sparkles'}`} /> {cur.loading ? 'Correction…' : 'Faire corriger ma réponse'}</button>
                             {ex.indice && !cur.hint && <button onClick={() => upd('hint', true)} style={btn('#fff', K.text)}><i className="fas fa-lightbulb" style={{ color: '#C98A00' }} /> Indice</button>}
@@ -1124,7 +1138,10 @@ export function ParcoursProgramme() {
 /* ---------------------------------- Evaluation & Mon suivi ---------------------------------- */
 export function ParcoursEvaluation() {
     const navigate = useNavigate();
-    const [tab, setTab] = useState('global');
+    const [sp] = useSearchParams();
+    const [tab, setTab] = useState(sp.get('tab') || 'global');
+    const [nt, setNt] = useState(null);
+    useEffect(() => { if (tab === 'notions' && !nt) api.get('/api/academic/notions').then(r => setNt(r.data)).catch(() => setNt(false)); }, [tab]);
     const [ev, setEv] = useState(null);
     useEffect(() => { api.get('/api/academic/evaluations').then(r => setEv(r.data)).catch(() => setEv(false)); }, []);
     const s = ev?.suivi;
@@ -1134,7 +1151,7 @@ export function ParcoursEvaluation() {
     return (
         <Shell>
             <AppTitle title="Évaluation" sub="Mes résultats en un coup d'œil" onBack={() => navigate('/parcours')} />
-            <Pills items={[['global', 'Global'], ['cours', 'Cours'], ['bts', 'BTS'], ['examen', 'Examen']]} value={tab} onChange={setTab} />
+            <Pills items={[['global', 'Global'], ['notions', 'Notions'], ['cours', 'Cours'], ['bts', 'BTS'], ['examen', 'Examen']]} value={tab} onChange={setTab} />
             <div style={{ height: 12 }} />
             {ev === null && <Loading />}
             {ev === false && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>Impossible de charger vos résultats.</Box>}
@@ -1172,7 +1189,8 @@ export function ParcoursEvaluation() {
                     </div>
                 </>
             )}
-            {ev && tab !== 'global' && (
+            {tab === 'notions' && <Notions d={nt} />}
+            {ev && !['global', 'notions'].includes(tab) && (
                 list.length ? (
                     <div style={{ display: 'grid', gap: 8 }}>
                         {list.map((r, k) => (
@@ -1195,6 +1213,53 @@ export function ParcoursEvaluation() {
                 )
             )}
         </Shell>
+    );
+}
+
+/* Suivi par notion (cahier des charges du 04/12/2026, point 7). */
+function Notions({ d }) {
+    const navigate = useNavigate();
+    if (d === null) return <Loading />;
+    if (!d) return <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>Impossible de charger vos notions.</Box>;
+    const p = d.preparation;
+    const row = (x, color, icon, sub) => (
+        <div key={x.notion} onClick={() => x.document_id && navigate(`/parcours/preparation-bts/synthese?doc=${x.document_id}&ch=${encodeURIComponent(x.chapter_title || '')}`)}
+            style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 4px', borderTop: `1px solid ${K.line}`, cursor: x.document_id && x.chapter_title ? 'pointer' : 'default' }}>
+            <i className={`fas ${icon}`} style={{ color, width: 18 }} />
+            <span style={{ flex: 1, fontSize: 14 }}>{x.notion}</span>
+            <small style={{ color: K.muted }}>{sub}</small>
+        </div>
+    );
+    return (
+        <>
+            <Box style={{ display: 'flex', alignItems: 'center', gap: 16, padding: 16 }}>
+                <Ring pct={p.score} size={92} stroke={10} color={p.score >= 75 ? K.green : p.score >= 50 ? '#D97706' : K.blue}><b style={{ fontSize: 20 }}>{p.score}%</b></Ring>
+                <span style={{ flex: 1 }}>
+                    <small style={{ color: K.muted }}>Niveau de préparation BTS</small>
+                    <b style={{ display: 'block', fontSize: 18, color: K.navy }}>{p.niveau}</b>
+                    <small style={{ color: K.muted }}>{p.sujets_corriges} sujet{p.sujets_corriges > 1 ? 's' : ''} BTS corrigé{p.sujets_corriges > 1 ? 's' : ''}{p.moyenne_bts != null ? ` • moyenne ${p.moyenne_bts}/20` : ''} • {p.epreuves_travaillees}/{p.epreuves} épreuves travaillées • cours lus {p.cours_lus}%</small>
+                </span>
+            </Box>
+            <Box style={{ padding: 14, marginTop: 12 }}>
+                <b style={{ fontSize: 15, color: '#DC2626' }}><i className="fas fa-triangle-exclamation" /> À travailler ({d.a_travailler.length})</b>
+                {d.a_travailler.length ? d.a_travailler.map(x => row(x, '#DC2626', 'fa-circle-exclamation', `${x.difficultes} difficulté${x.difficultes > 1 ? 's' : ''}`)) : <p style={{ color: K.muted, fontSize: 13.5 }}>Rien à signaler pour l'instant : faites des exercices et des sujets BTS.</p>}
+            </Box>
+            <Box style={{ padding: 14, marginTop: 12 }}>
+                <b style={{ fontSize: 15, color: K.green }}><i className="fas fa-circle-check" /> Maîtrisées ({d.maitrisees.length})</b>
+                {d.maitrisees.length ? d.maitrisees.map(x => row(x, K.green, 'fa-check', `${x.reussites} réussite${x.reussites > 1 ? 's' : ''}`)) : <p style={{ color: K.muted, fontSize: 13.5 }}>Les notions réussies dans vos exercices apparaîtront ici.</p>}
+            </Box>
+            {d.erreurs_recurrentes.length > 0 && (
+                <Box style={{ padding: 14, marginTop: 12 }}>
+                    <b style={{ fontSize: 15, color: '#B45309' }}><i className="fas fa-rotate" /> Erreurs récurrentes</b>
+                    {d.erreurs_recurrentes.map(e => (
+                        <div key={e.notion} style={{ padding: '10px 4px', borderTop: `1px solid ${K.line}` }}>
+                            <b style={{ fontSize: 14 }}>{e.notion}</b> <small style={{ color: K.muted }}>• {e.fois} fois</small>
+                            <ul style={{ margin: '4px 0 0', paddingLeft: 18, fontSize: 13, color: K.text }}>{e.exemples.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                        </div>
+                    ))}
+                </Box>
+            )}
+        </>
     );
 }
 
