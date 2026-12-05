@@ -42,6 +42,8 @@ const navCSS = `
 
 export default function Navbar() {
     const { user, logout } = useAuth();
+    // Etudiant deja inscrit dans une specialite : « Mes cours » ouvre directement ses cours (05/12/2026).
+    const coursTo = user?.category_id ? '/parcours/semestres' : '/formations';
     const { t, lang, switchLang } = useLang();
     const navigate = useNavigate();
     const location = useLocation();
@@ -100,7 +102,7 @@ export default function Navbar() {
                 {/* Center nav (desktop) */}
                 <div className="nav-center">
                     <NavItem to="/" end>{t('nav.home')}</NavItem>
-                    <NavItem to="/formations">{t('nav.courses')}</NavItem>
+                    <NavItem to={coursTo}>{t('nav.courses')}</NavItem>
                     <NavItem to="/recherche">Rechercher</NavItem>
                     {user && <NavItem to="/dashboard">Dashboard</NavItem>}
 
@@ -238,7 +240,7 @@ export default function Navbar() {
                     {/* Nav links */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 20 }}>
                         <MobileNavItem to="/" end>{t('nav.home')}</MobileNavItem>
-                        <MobileNavItem to="/formations">{t('nav.courses')}</MobileNavItem>
+                        <MobileNavItem to={coursTo}>{t('nav.courses')}</MobileNavItem>
                         <MobileNavItem to="/recherche">Rechercher</MobileNavItem>
                         {user && <MobileNavItem to="/dashboard">Dashboard</MobileNavItem>}
                     </div>

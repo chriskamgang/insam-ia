@@ -47,6 +47,16 @@ function ProtectedRoute({ children }) {
 
 // Pages de la nouvelle charte (maquettes 26/11/2026) : elles ont leur propre en-tete,
 // sans la barre de navigation generale.
+/** Etudiant deja inscrit : plus de choix de filiere, on ouvre ses cours (?explorer pour voir toutes les filieres). */
+function FormationsGate() {
+    const { user } = useAuth();
+    const { search } = useLocation();
+    if (user?.category_id && !new URLSearchParams(search).has('explorer') && !new URLSearchParams(search).has('f')) {
+        return <Navigate to="/parcours/semestres" replace />;
+    }
+    return <Categories />;
+}
+
 const NO_NAVBAR = ['/', '/login', '/register', '/dashboard', '/profil', '/bibliotheque', '/formations',
     '/assistant', '/evaluations', '/progression', '/mes-cours', '/confidentialite', '/conditions',
     // Maquettes de Shalom (27/11/2026)
@@ -65,7 +75,7 @@ export default function AppRouter() {
                     <Route path="/" element={<Landing />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
-                    <Route path="/formations" element={<Categories />} />
+                    <Route path="/formations" element={<FormationsGate />} />
                     <Route path="/formations/:id" element={<CategoryDetail />} />
                     <Route path="/formations/:id/videos" element={<CategoryVideos />} />
                     <Route path="/formations/:id/roadmap" element={<CategoryRoadmap />} />
