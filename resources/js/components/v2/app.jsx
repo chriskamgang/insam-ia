@@ -86,6 +86,7 @@ const MENU_TOP = () => [
     { to: '/communaute', label: tr('Forum', 'Forum'), icon: 'fa-comment-dots' },
 ];
 const MENU_MID = () => [
+    { to: '/parcours/syllabus', label: tr('Mes syllabus', 'My syllabuses'), icon: 'fa-file-lines' },
     { to: '/assistant', label: tr('Assistant IA', 'AI Assistant'), icon: 'fa-robot' },
     { to: '/formations', label: tr('Programmes de formation (PI)', 'Training programmes (PI)'), icon: 'fa-book-open', badge: tr('Nouveau', 'New') },
 ];

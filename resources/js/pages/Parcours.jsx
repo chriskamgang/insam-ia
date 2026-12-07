@@ -1321,7 +1321,7 @@ export function ExamChoice() {
 export function ParcoursPlus() {
     const { user } = useAuth();
     const items = [
-        ['/parcours/programme', 'fa-calendar-days', tr('Programme', 'Syllabus')], ['/parcours/evaluation', 'fa-trophy', tr('Évaluation et suivi', 'Assessment and tracking')],
+        ['/parcours/syllabus', 'fa-file-lines', tr('Mes syllabus', 'My syllabuses')], ['/parcours/programme', 'fa-calendar-days', tr('Programme', 'Study programme')], ['/parcours/evaluation', 'fa-trophy', tr('Évaluation et suivi', 'Assessment and tracking')],
         ['/parcours/progression', 'fa-chart-column', tr('Ma progression', 'My progress')], ['/mes-cours', 'fa-book-open', tr('Mes cours', 'My courses')],
         ['/quiz', 'fa-circle-question', 'Quiz'], ['/fiches', 'fa-layer-group', tr('Fiches de révision', 'Revision sheets')],
         ['/bibliotheque', 'fa-book', tr('Bibliothèque', 'Library')], ['/assistant', 'fa-robot', tr('Aide et assistance', 'Help and support')],
