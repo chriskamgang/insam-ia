@@ -8,7 +8,6 @@ import { useAuth } from '../context/AuthContext';
 const ROWS = [
     { k: 'cours', title: 'Cours', icon: 'fa-book-open', color: K.blue, bg: '#E9F0FE', pill: '#DCE7FD', sub: (d) => `${d.chapitres_lus ?? 0} chapitre${(d.chapitres_lus ?? 0) > 1 ? 's' : ''} lu${(d.chapitres_lus ?? 0) > 1 ? 's' : ''} • ${d.done} / ${d.total} cours terminés`, to: '/parcours/semestres' },
     { k: 'exercices', title: 'Exercices', icon: 'fa-file-circle-check', color: '#10B981', bg: '#E5F7EF', pill: '#D3F2E4', sub: () => 'Exercices pratiques', to: '/quiz' },
-    { k: 'quiz', title: 'Quiz', icon: 'fa-gamepad', color: K.purple, bg: '#F0EAFE', pill: '#E7DDFD', sub: () => 'Quiz et évaluations', to: '/quiz' },
 ];
 
 const hours = (s) => {
@@ -40,22 +39,52 @@ function Batons({ items, height = 140, onClick }) {
     );
 }
 
-/** Progression par semestre (batons), puis par cours du semestre choisi (demande de Chris, 03/12/2026). */
-function ParSemestre({ cours, current }) {
+/** Barre horizontale : nom complet lisible, puis la barre (07/12/2026 : les intitules coupes etaient illisibles). */
+function Ligne({ titre, sous, pct, color = K.blue, onClick }) {
+    return (
+        <div onClick={onClick} style={{ padding: '10px 0', borderTop: `1px solid ${K.line}`, cursor: onClick ? 'pointer' : 'default' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: K.navy, lineHeight: 1.35 }}>{titre}</span>
+                <b style={{ fontSize: 14, color: pct >= 100 ? K.green : K.text }}>{pct}%</b>
+            </div>
+            <div style={{ margin: '6px 0 4px' }}><Bar pct={pct} color={pct >= 100 ? K.green : color} /></div>
+            {sous && <small style={{ color: K.muted }}>{sous}</small>}
+        </div>
+    );
+}
+
+/** Progression par semestre (batons, + BTS), puis detail du semestre choisi (cours) ou du BTS. */
+function ParSemestre({ cours, current, bts }) {
+    const navigate = useNavigate();
     const sems = [...new Set(cours.map(c => c.semestre))].sort((a, b) => a - b);
     const avg = (l) => (l.length ? Math.round(l.reduce((t, c) => t + c.progress, 0) / l.length) : 0);
     const started = sems.find(x => cours.some(c => c.semestre === x && c.progress > 0));
     const [sel, setSel] = useState(sems.includes(current) ? current : started || sems[0]);
     const list = cours.filter(c => c.semestre === sel);
-    const short = (n) => (n.length > 14 ? `${n.slice(0, 13)}…` : n);
+    const items = sems.map(x => ({ key: x, id: x, label: `Semestre ${x}`, pct: avg(cours.filter(c => c.semestre === x)), active: x === sel }));
+    if (bts) items.push({ key: 'bts', id: 'bts', label: 'BTS', pct: bts.pct, active: sel === 'bts' });
     return (
         <Box style={{ padding: 16, marginTop: 14 }}>
             <b style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16 }}><i className="fas fa-chart-column" style={{ color: K.blue }} /> Progression par semestre</b>
-            <small style={{ color: K.muted }}>Chapitres lus • touchez un semestre pour voir ses cours</small>
-            <Batons items={sems.map(x => ({ key: x, id: x, label: `Semestre ${x}`, pct: avg(cours.filter(c => c.semestre === x)), active: x === sel }))} height={120} onClick={(x) => setSel(x.id)} />
+            <small style={{ color: K.muted }}>Chapitres lus • touchez un semestre (ou BTS) pour voir le détail</small>
+            <Batons items={items} height={110} onClick={(x) => setSel(x.id)} />
             <div style={{ borderTop: `1px solid ${K.line}`, marginTop: 10, paddingTop: 12 }}>
-                <b style={{ fontSize: 15 }}>Semestre {sel} : progression par cours</b>
-                <Batons items={list.map(c => ({ key: c.id, label: short(c.nom), title: `${c.nom} (${c.code}) : ${c.chapters_done}/${c.chapters || '?'} chapitres lus`, pct: c.progress }))} height={120} />
+                {sel === 'bts' && bts ? (
+                    <>
+                        <b style={{ fontSize: 15 }}>Préparation BTS</b>
+                        <Ligne titre="Cours BTS (cours des épreuves) commencés" sous={`${bts.cours_lus} / ${bts.cours_total} épreuves`} pct={bts.cours_total ? Math.round(100 * bts.cours_lus / bts.cours_total) : 0} color={K.purple} onClick={() => navigate('/parcours/preparation-bts')} />
+                        <Ligne titre="Épreuves types BTS traitées" sous={`${bts.types_faits} / ${bts.types_total} sujets types corrigés`} pct={bts.types_total ? Math.round(100 * bts.types_faits / bts.types_total) : 0} color={K.purple} onClick={() => navigate('/parcours/preparation-bts')} />
+                        <Ligne titre="Anciens sujets BTS traités" sous={`${bts.anciens_faits} / ${bts.anciens_total} anciens sujets`} pct={bts.anciens_total ? Math.round(100 * bts.anciens_faits / bts.anciens_total) : 0} color="#B45309" onClick={() => navigate('/session-bts/sujets')} />
+                    </>
+                ) : (
+                    <>
+                        <b style={{ fontSize: 15 }}>Semestre {sel} : progression par cours</b>
+                        {list.map(c => (
+                            <Ligne key={c.id} titre={c.nom} pct={c.progress}
+                                sous={`${c.chapters_done || 0} / ${c.chapters || '?'} chapitres lus • ${c.exercices || 0} exercice${(c.exercices || 0) > 1 ? 's' : ''} traité${(c.exercices || 0) > 1 ? 's' : ''}`} />
+                        ))}
+                    </>
+                )}
             </div>
         </Box>
     );
@@ -66,7 +95,11 @@ export default function MaProgression() {
     const { user } = useAuth();
     const acc = levelAccess(user);
     const [d, setD] = useState(null);
-    useEffect(() => { api.get('/api/academic/progression').then(r => setD(r.data)).catch(() => setD(false)); }, []);
+    const [sem, setSem] = useState('');
+    const [base, setBase] = useState(null); // donnees « tous semestres » (graphiques, BTS)
+    useEffect(() => {
+        api.get('/api/academic/progression', { params: sem ? { semestre: sem } : {} }).then(r => { setD(r.data); if (!sem) setBase(r.data); }).catch(() => setD(false));
+    }, [sem]);
 
     if (d === null) return <AppShell><AppTitle title="Ma progression" sub="Suivez votre évolution en temps réel" /><div style={{ textAlign: 'center', padding: 40, color: K.muted }}><i className="fas fa-spinner fa-spin" /> Chargement…</div></AppShell>;
     if (d === false) return <AppShell><AppTitle title="Ma progression" /><Box style={{ padding: 22, textAlign: 'center', color: K.muted }}>Impossible de charger votre progression.</Box></AppShell>;
@@ -74,9 +107,10 @@ export default function MaProgression() {
     return (
         <AppShell>
             <AppTitle title="Ma progression" sub="Suivez votre évolution en temps réel" right={
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 12, background: '#fff', border: `1px solid ${K.line}`, fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap' }}>
-                    <i className="fas fa-graduation-cap" /> Session normale <i className="fas fa-chevron-down" style={{ fontSize: 10 }} />
-                </span>
+                <select value={sem} onChange={e => setSem(e.target.value)} aria-label="Semestre" style={{ width: 'auto', maxWidth: 170, flexShrink: 0, height: 38, padding: '0 8px', borderRadius: 12, background: '#fff', border: `1px solid ${K.line}`, fontSize: 13, fontWeight: 700, color: K.navy }}>
+                    <option value="">Tous les semestres</option>
+                    {(base?.semestres || d.semestres || []).map(x => <option key={x} value={x}>Semestre {x}</option>)}
+                </select>
             } />
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '18px 16px', borderRadius: 18, color: '#fff', background: `linear-gradient(135deg, ${K.navy}, #1B3766)` }}>
@@ -115,59 +149,26 @@ export default function MaProgression() {
                 })}
             </div>
 
-            {d.par_cours?.length > 0 && <ParSemestre cours={d.par_cours} current={Number(user?.semestre) || null} />}
+            {(base || d).par_cours?.length > 0 && <ParSemestre key={sem} cours={(base || d).par_cours} current={Number(sem) || Number(user?.semestre) || null} bts={(base || d).bts} />}
 
             <Box style={{ padding: 16, marginTop: 14 }}>
                 <b style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16 }}><i className="fas fa-chart-simple" style={{ color: K.blue }} /> Récapitulatif</b>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', marginTop: 12, textAlign: 'center' }}>
+                <div className="mp-recap" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', marginTop: 12, textAlign: 'center', rowGap: 14 }}>
                     {[
                         ['fa-book-open', K.blue, d.recap.cours_termines, 'Cours terminés'],
-                        ['fa-circle-check', '#10B981', d.recap.exercices_reussis, 'Exercices réussis'],
-                        ['fa-star', K.gold, `${d.recap.score_moyen}%`, 'Score moyen'],
+                        ['fa-graduation-cap', K.purple, (base || d).bts ? `${(base || d).bts.cours_lus}/${(base || d).bts.cours_total}` : '—', 'Cours BTS'],
+                        ['fa-file-signature', K.purple, (base || d).bts ? `${(base || d).bts.types_faits}/${(base || d).bts.types_total}` : '—', 'Épreuves types BTS'],
+                        ['fa-box-archive', '#B45309', (base || d).bts ? `${(base || d).bts.anciens_faits}/${(base || d).bts.anciens_total}` : '—', 'Anciens sujets BTS'],
                     ].map(([icon, color, v, l], i) => (
-                        <span key={l} style={{ borderLeft: i ? `1px solid ${K.line}` : 0 }}>
+                        <span key={l} style={{ borderLeft: i % 2 || i === 2 ? `1px solid ${K.line}` : 0 }}>
                             <i className={`fas ${icon}`} style={{ fontSize: 20, color }} />
                             <b style={{ display: 'block', fontSize: 22, margin: '4px 0' }}>{v}</b>
                             <small style={{ color: K.muted, fontSize: 12 }}>{l}</small>
                         </span>
                     ))}
                 </div>
+                <style>{'@media (max-width: 560px) { .mp-recap { grid-template-columns: repeat(2, 1fr) !important; } }'}</style>
             </Box>
-
-            <Box style={{ padding: 16, marginTop: 14 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <b style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16 }}><i className="fas fa-chart-column" style={{ color: K.text }} /> Détails de votre parcours</b>
-                    <button onClick={() => navigate('/resultats')} style={{ padding: '6px 12px', borderRadius: 999, border: `1px solid ${K.greenLine}`, background: K.greenSoft, color: K.green, fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
-                        Voir tout <i className="fas fa-arrow-right" />
-                    </button>
-                </div>
-                <div style={{ marginTop: 10 }}>
-                    {!d.details.length && <div style={{ fontSize: 13, color: K.muted, padding: '8px 0' }}>Aucune activité pour l'instant.</div>}
-                    {d.details.map((x, i) => (
-                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: i ? `1px solid ${K.line}` : 0 }}>
-                            <span style={{ width: 22, height: 22, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, color: '#fff',
-                                background: x.done ? K.green : '#fff', border: x.done ? 0 : '2px solid #C9D2D9' }}>{x.done && <i className="fas fa-check" />}</span>
-                            <span style={{ flex: 1, minWidth: 0 }}>
-                                <b style={{ display: 'block', fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.title}</b>
-                                <small style={{ color: K.muted }}>{x.at ? `${x.sub} • ${new Date(x.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : x.sub}</small>
-                            </span>
-                            <span style={{ padding: '3px 10px', borderRadius: 999, background: x.done ? K.greenSoft : '#EEF2F5', color: x.done ? K.green : K.muted, fontWeight: 700, fontSize: 12 }}>{x.pct}%</span>
-                        </div>
-                    ))}
-                </div>
-            </Box>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: 10, marginTop: 14 }}>
-                <Box style={{ padding: 14 }}>
-                    <b style={{ fontSize: 14 }}>Évolution</b>
-                    <Evolution points={d.evolution} />
-                </Box>
-                <Box style={{ padding: 14, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 6,
-                    background: d.global >= 50 ? K.greenSoft : '#F4F7FB' }}>
-                    <i className={`fas ${d.global >= 50 ? 'fa-circle-check' : 'fa-hourglass-half'}`} style={{ fontSize: 22, color: d.global >= 50 ? K.green : K.blue }} />
-                    <span style={{ fontSize: 12.5, fontWeight: 600 }}>{d.global >= 50 ? 'Vous êtes apte pour la prochaine étape !' : 'Encore quelques efforts pour la prochaine étape'}</span>
-                </Box>
-            </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
                 <Box style={{ padding: 14, textAlign: 'center' }}>

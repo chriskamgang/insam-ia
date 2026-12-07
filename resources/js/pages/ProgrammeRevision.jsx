@@ -15,6 +15,7 @@ const KIND = {
     exercices: ['Exercices', 'fa-pen-to-square', K.green, K.greenSoft],
     revision: ['Révision', 'fa-rotate', '#EA580C', '#FFF1E6'],
     sujet_bts: ['Sujet BTS', 'fa-trophy', K.purple, '#F1ECFE'],
+    sujet_cnoenc: ['Sujet type BTS', 'fa-file-signature', K.purple, '#F1ECFE'],
 };
 const PRESETS = {
     libre: { label: 'Je suis libre toute la journée', creneaux: [{ debut: '08:00', fin: '12:00' }, { debut: '14:00', fin: '18:00' }] },
@@ -60,7 +61,7 @@ function blocsOf(cours) {
 
 /** Programme par defaut : file de taches (3 cours a la fois en alternance), placee dans les creneaux libres. */
 export function buildProgramme({ mode, cours, sujets = [], dispo, now }) {
-    const queues = blocsOf(cours);
+    const queues = blocsOf(dispo.semestre ? cours.filter(c => c.semestre === dispo.semestre) : cours);
     const take = (() => {
         let turn = 0;
         return () => {
@@ -77,7 +78,9 @@ export function buildProgramme({ mode, cours, sujets = [], dispo, now }) {
         const sj = sujets.filter(s => !s.fait);
         let k = 0;
         for (;;) {
-            if (k < sj.length) list.push([{ kind: 'sujet_bts', minutes: 120, title: `Sujet BTS : ${sj[k].title}`, exam_id: sj[k].id, file_path: sj[k].file_path, correction_path: sj[k].correction_path }]);
+            if (k < sj.length) list.push([sj[k].kind === 'cnoenc'
+                ? { kind: 'sujet_cnoenc', minutes: 120, title: `Sujet type BTS : ${sj[k].title}`, exam_id: sj[k].id }
+                : { kind: 'sujet_bts', minutes: 120, title: `Sujet BTS : ${sj[k].title}`, exam_id: sj[k].id, file_path: sj[k].file_path, correction_path: sj[k].correction_path }]);
             k++;
             const a = take(), b = take();
             if (a) list.push(a); if (b) list.push(b);
@@ -96,8 +99,9 @@ export function buildProgramme({ mode, cours, sujets = [], dispo, now }) {
     let i = 0;
     for (let d = 0; d < 7 * (dispo.semaines || 1) && i < tasks.length; d++) {
         const day = new Date(start); day.setDate(start.getDate() + d);
-        if (!dispo.jours.includes(dayIdx(day))) continue;
-        for (const c of [...dispo.creneaux].sort((a, b) => toMin(a.debut) - toMin(b.debut))) {
+        // Creneaux propres a chaque jour (07/12/2026) : Lundi 18h-20h, Mardi 14h-16h…
+        const slots = dispo.parJour ? (dispo.parJour[dayIdx(day)] || []) : (dispo.jours.includes(dayIdx(day)) ? dispo.creneaux : []);
+        for (const c of [...slots].sort((a, b) => toMin(a.debut) - toMin(b.debut))) {
             let cur = toMin(c.debut);
             const end = toMin(c.fin);
             if (d === 0) cur = Math.max(cur, Math.ceil(nowMin / 5) * 5);
@@ -170,33 +174,37 @@ const byDay = (tasks) => {
 export function ProgrammeSetup() {
     const [params] = useSearchParams();
     const navigate = useNavigate();
-    const mode = params.get('mode') === 'bts' ? 'bts' : 'normale';
+    // Que reviser : un semestre, tous les semestres, ou le BTS (menu deroulant, 07/12/2026).
+    const [cible, setCible] = useState(params.get('mode') === 'bts' ? 'bts' : '');
+    const mode = cible === 'bts' ? 'bts' : 'normale';
     const [src, setSrc] = useState(null);
     const [err, setErr] = useState('');
-    const [preset, setPreset] = useState('matin_soir');
-    const [creneaux, setCreneaux] = useState(PRESETS.matin_soir.creneaux);
-    const [jours, setJours] = useState([0, 1, 2, 3, 4, 5]);
+    const DEF = { 0: [{ debut: '18:00', fin: '20:00' }], 1: [{ debut: '18:00', fin: '20:00' }], 2: [{ debut: '18:00', fin: '20:00' }], 3: [{ debut: '18:00', fin: '20:00' }], 4: [{ debut: '18:00', fin: '20:00' }], 5: [{ debut: '09:00', fin: '12:00' }], 6: [] };
+    const [parJour, setParJour] = useState(DEF);
     const [semaines, setSemaines] = useState(1);
     const [draft, setDraft] = useState(null);
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
+        setSrc(null); setErr('');
         api.get('/api/academic/programme/sources', { params: { mode } }).then(r => setSrc(r.data))
             .catch(e => setErr(e.response?.data?.message || 'Impossible de préparer votre programme.'));
     }, [mode]);
 
-    const pick = (k) => { setPreset(k); setCreneaux(PRESETS[k].creneaux); };
-    const parJour = creneaux.reduce((t, c) => t + Math.max(0, toMin(c.fin) - toMin(c.debut)), 0);
+    const semestres = useMemo(() => [...new Set((src?.cours || []).map(c => c.semestre))].sort((a, b) => a - b), [src]);
+    const semestre = /^S\d+$/.test(cible) ? Number(cible.slice(1)) : null;
+    const total = Object.values(parJour).flat().reduce((t, c) => t + Math.max(0, toMin(c.fin) - toMin(c.debut)), 0);
+    const setDay = (d, list) => setParJour(p => ({ ...p, [d]: list }));
     const generate = () => {
-        const p = buildProgramme({ mode, cours: src.cours, sujets: src.sujets, dispo: { jours, creneaux, semaines }, now: src.now });
-        if (!p.tasks.length) { toast.error('Aucune tâche à placer : vérifiez vos créneaux (au moins 15 minutes).'); return; }
+        const p = buildProgramme({ mode, cours: src.cours, sujets: src.sujets, dispo: { parJour, semaines, semestre }, now: src.now });
+        if (!p.tasks.length) { toast.error(mode === 'bts' && !src.sujets.length ? "Aucune épreuve BTS ouverte pour l'instant : lisez d'abord les UE qui la composent." : 'Aucune tâche à placer : ajoutez des créneaux (au moins 15 minutes).'); return; }
         setDraft(p);
     };
     const save = async () => {
         setSaving(true);
         try {
             const tasks = draft.tasks.filter(t => t.status !== 'saute').map(({ file_path, correction_path, status, ...t }) => t);
-            await api.post('/api/academic/programme', { mode, disponibilites: { jours, creneaux, semaines, preset }, start_date: draft.start_date, end_date: draft.end_date, tasks });
+            await api.post('/api/academic/programme', { mode, disponibilites: { parJour, semaines, semestre }, start_date: draft.start_date, end_date: draft.end_date, tasks });
             toast.success('Programme enregistré. Bon courage !');
             navigate(`/parcours/programme-revision?mode=${mode}`, { replace: true });
         } catch (e) { toast.error(e.response?.data?.message || "Impossible d'enregistrer le programme."); }
@@ -205,27 +213,25 @@ export function ProgrammeSetup() {
     const title = mode === 'bts' ? 'Programme BTS' : 'Programme de révision';
 
     if (draft) {
-        const total = draft.tasks.filter(t => t.status !== 'saute').reduce((t, x) => t + x.minutes, 0);
+        const tot = draft.tasks.filter(t => t.status !== 'saute').reduce((t, x) => t + x.minutes, 0);
         return (
             <AppShell>
                 <AppTitle title="Votre programme proposé" sub={`${title} • ${dateLabel(draft.start_date)} → ${dateLabel(draft.end_date)}`} onBack={() => setDraft(null)} />
                 <Tip icon="fa-wand-magic-sparkles" tone="blue">
-                    Programme par défaut : <b>{draft.tasks.length} tâches</b>, {dur(total)} au total. Modifiez une tâche avec <i className="fas fa-pen" /> (jour, heure, durée) ou passez-la, puis validez.
+                    Programme par défaut : <b>{draft.tasks.length} tâches</b>, {dur(tot)} au total. Modifiez une tâche avec <i className="fas fa-pen" /> (jour, heure, durée) ou passez-la, puis validez.
                     {draft.reste > 0 && <> Il reste {draft.reste} tâche{draft.reste > 1 ? 's' : ''} pour un prochain programme.</>}
                 </Tip>
                 {byDay(draft.tasks).map(([d, list]) => (
                     <div key={d} style={{ marginTop: 14 }}>
                         <b style={{ display: 'block', fontSize: 14.5, margin: '0 2px 8px' }}>{dateLabel(d)} <small style={{ color: K.muted }}>• {dur(list.reduce((t, x) => t + (x.status === 'saute' ? 0 : x.minutes), 0))}</small></b>
                         <div style={{ display: 'grid', gap: 8 }}>
-                            {list.map(t => (
-                                <TaskRow key={`${t.title}-${t.date}-${t.start_time}`} t={t} editable onChange={(ch) => setDraft(p => ({ ...p, tasks: p.tasks.map(x => (x === t ? { ...x, ...ch } : x)) }))} />
-                            ))}
+                            {list.map(t => <TaskRow key={`${t.title}-${t.date}-${t.start_time}`} t={t} editable onChange={(ch) => setDraft(p => ({ ...p, tasks: p.tasks.map(x => (x === t ? { ...x, ...ch } : x)) }))} />)}
                         </div>
                     </div>
                 ))}
                 <div style={{ display: 'grid', gap: 10, marginTop: 16 }}>
                     <GreenButton disabled={saving} onClick={save}>{saving ? 'Enregistrement…' : 'Valider et commencer'} <i className="fas fa-check" /></GreenButton>
-                    <GhostButton onClick={() => setDraft(null)}>Changer mes disponibilités</GhostButton>
+                    <GhostButton onClick={() => setDraft(null)}>Changer mes créneaux</GhostButton>
                 </div>
             </AppShell>
         );
@@ -233,47 +239,52 @@ export function ProgrammeSetup() {
 
     return (
         <AppShell>
-            <AppTitle title={title} sub="Quand êtes-vous disponible ?" onBack={() => navigate('/parcours/revision')} />
-            {err && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>{err}</Box>}
+            <AppTitle title={title} sub="Que révisez-vous, et quand ?" onBack={() => navigate('/parcours/revision')} />
+            <b style={{ display: 'block', fontSize: 15, margin: '4px 2px 8px' }}>Je révise</b>
+            <select value={cible} onChange={e => setCible(e.target.value)} style={{ width: '100%', height: 48, borderRadius: 12, border: `1.5px solid ${K.green}`, padding: '0 12px', fontSize: 15, fontWeight: 700, color: K.navy, background: '#fff' }}>
+                <option value="">Tous mes semestres</option>
+                {semestres.map(x => <option key={x} value={`S${x}`}>Semestre {x}</option>)}
+                <option value="bts">BTS (épreuves ouvertes)</option>
+            </select>
+            {err && <Box style={{ padding: 20, textAlign: 'center', color: K.muted, marginTop: 12 }}>{err}</Box>}
             {!err && !src && <Loading />}
             {src && (
                 <>
-                    {src.actif && <div style={{ marginBottom: 12 }}><Tip icon="fa-circle-info" tone="yellow">Vous avez déjà un programme en cours. Le nouveau le remplacera (l'ancien reste dans votre historique). <Link to={`/parcours/programme-revision?mode=${mode}`} style={{ color: K.green, fontWeight: 700 }}>Voir le programme en cours</Link></Tip></div>}
-                    <b style={{ display: 'block', fontSize: 15, margin: '4px 2px 8px' }}>Mes disponibilités</b>
+                    {src.actif && <div style={{ marginTop: 12 }}><Tip icon="fa-circle-info" tone="yellow">Vous avez déjà un programme en cours. Le nouveau le remplacera (l'ancien reste dans votre historique). <Link to={`/parcours/programme-revision?mode=${mode}`} style={{ color: K.green, fontWeight: 700 }}>Voir le programme en cours</Link></Tip></div>}
+                    {mode === 'bts' && <small style={{ display: 'block', color: K.muted, margin: '6px 2px 0' }}>{src.sujets.filter(x => !x.fait).length} sujets types à traiter dans les épreuves déjà ouvertes, en alternance avec la révision de vos cours.</small>}
+                    <b style={{ display: 'block', fontSize: 15, margin: '16px 2px 4px' }}>Mes créneaux</b>
+                    <small style={{ display: 'block', color: K.muted, margin: '0 2px 8px' }}>{dur(total)} par semaine</small>
                     <div style={{ display: 'grid', gap: 8 }}>
-                        {Object.entries(PRESETS).map(([k, p]) => (
-                            <Box key={k} onClick={() => pick(k)} style={{ padding: '12px 14px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, borderColor: preset === k ? K.green : K.line, background: preset === k ? K.greenSoft : '#fff' }}>
-                                <span style={{ width: 20, height: 20, borderRadius: '50%', border: preset === k ? `6px solid ${K.green}` : '2px solid #9AA8B4', flexShrink: 0 }} />
-                                <span style={{ flex: 1 }}><b style={{ fontSize: 14 }}>{p.label}</b>{k !== 'perso' && <small style={{ display: 'block', color: K.muted }}>{p.creneaux.map(c => `${c.debut}–${c.fin}`).join(' et ')}</small>}</span>
-                            </Box>
-                        ))}
-                    </div>
-                    <Box style={{ padding: 14, marginTop: 10 }}>
-                        <b style={{ fontSize: 14 }}>Mes créneaux</b> <small style={{ color: K.muted }}>• {dur(parJour)} par jour</small>
-                        {creneaux.map((c, i) => (
-                            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-                                <input type="time" value={c.debut} onChange={e => { setPreset('perso'); setCreneaux(cs => cs.map((x, j) => (j === i ? { ...x, debut: e.target.value } : x))); }} style={inp} />
-                                <span>à</span>
-                                <input type="time" value={c.fin} onChange={e => { setPreset('perso'); setCreneaux(cs => cs.map((x, j) => (j === i ? { ...x, fin: e.target.value } : x))); }} style={inp} />
-                                {creneaux.length > 1 && <button onClick={() => { setPreset('perso'); setCreneaux(cs => cs.filter((_, j) => j !== i)); }} style={{ border: 0, background: 'none', color: '#DC2626', cursor: 'pointer' }}><i className="fas fa-trash" /></button>}
-                            </div>
-                        ))}
-                        {creneaux.length < 4 && <button onClick={() => { setPreset('perso'); setCreneaux(cs => [...cs, { debut: '14:00', fin: '16:00' }]); }} style={{ marginTop: 10, border: 0, background: 'none', color: K.green, fontWeight: 700, cursor: 'pointer', padding: 0 }}><i className="fas fa-plus" /> Ajouter un créneau</button>}
-                    </Box>
-                    <b style={{ display: 'block', fontSize: 15, margin: '14px 2px 8px' }}>Mes jours</b>
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        {JOURS.map((j, i) => {
-                            const on = jours.includes(i);
-                            return <button key={j} onClick={() => setJours(js => (on ? js.filter(x => x !== i) : [...js, i]))} style={{ width: 52, height: 40, borderRadius: 10, cursor: 'pointer', fontWeight: 700, border: `1.5px solid ${on ? K.green : K.line}`, background: on ? K.green : '#fff', color: on ? '#fff' : K.text }}>{j}</button>;
+                        {JOURS_LONG.map((j, d) => {
+                            const list = parJour[d] || [];
+                            return (
+                                <Box key={j} style={{ padding: '10px 12px' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                        <b style={{ width: 86, fontSize: 14, color: list.length ? K.navy : K.muted }}>{j}</b>
+                                        <div style={{ flex: 1, display: 'grid', gap: 6 }}>
+                                            {!list.length && <small style={{ color: K.muted }}>Pas de révision</small>}
+                                            {list.map((c, i) => (
+                                                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                                    <input type="time" value={c.debut} onChange={e => setDay(d, list.map((x, k) => (k === i ? { ...x, debut: e.target.value } : x)))} style={{ ...inp, flex: 1, minWidth: 0 }} />
+                                                    <span style={{ fontSize: 13 }}>à</span>
+                                                    <input type="time" value={c.fin} onChange={e => setDay(d, list.map((x, k) => (k === i ? { ...x, fin: e.target.value } : x)))} style={{ ...inp, flex: 1, minWidth: 0 }} />
+                                                    <button onClick={() => setDay(d, list.filter((_, k) => k !== i))} aria-label="Retirer ce créneau" style={{ border: 0, background: 'none', color: '#DC2626', cursor: 'pointer', padding: 4 }}><i className="fas fa-trash" /></button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        {list.length < 3 && <button onClick={() => setDay(d, [...list, list.length ? { debut: '20:00', fin: '21:00' } : { debut: '18:00', fin: '20:00' }])} aria-label={`Ajouter un créneau le ${j}`} style={{ border: `1px solid ${K.greenLine}`, background: K.greenSoft, color: K.green, borderRadius: 10, width: 36, height: 36, cursor: 'pointer', flexShrink: 0 }}><i className="fas fa-plus" /></button>}
+                                    </div>
+                                </Box>
+                            );
                         })}
                     </div>
                     <b style={{ display: 'block', fontSize: 15, margin: '14px 2px 8px' }}>Durée du programme</b>
                     <Pills items={[[1, '1 semaine'], [2, '2 semaines']]} value={semaines} onChange={setSemaines} />
                     <div style={{ marginTop: 16 }}>
-                        <GreenButton disabled={!jours.length || !creneaux.length} onClick={generate}>Proposer mon programme <i className="fas fa-arrow-right" /></GreenButton>
+                        <GreenButton disabled={!total} onClick={generate}>Proposer mon programme <i className="fas fa-arrow-right" /></GreenButton>
                     </div>
                     <p style={{ fontSize: 12.5, color: K.muted, textAlign: 'center', marginTop: 10 }}>
-                        Le programme met d'abord la <b>lecture</b> des chapitres pas encore lus, puis les <b>exercices</b> des chapitres lus{mode === 'bts' ? <>, en alternance avec des <b>sujets BTS</b></> : ''}. Vous pourrez tout modifier.
+                        Le programme met d'abord la <b>lecture</b> des chapitres pas encore lus, puis les <b>exercices</b> des chapitres lus{mode === 'bts' ? <>, en alternance avec des <b>sujets types BTS</b></> : ''}. Vous pourrez tout modifier.
                     </p>
                 </>
             )}
@@ -314,6 +325,7 @@ export function ProgrammeView() {
         else if (t.kind === 'exercices') navigate(`/parcours/exercices/${t.document_id}?c=${t.chapter_index || 0}&t=${encodeURIComponent(t.chapter_title || '')}&${ue}`);
         else if (t.kind === 'revision') navigate(`/parcours/revision/quiz?mode=normale&ue=${t.ue_id}`);
         else if (t.kind === 'sujet_bts' && t.file_path) window.open(fileUrl(t.file_path), '_blank', 'noopener');
+        else if (t.kind === 'sujet_cnoenc') navigate(`/parcours/preparation-bts/sujet/${t.exam_id}`);
     };
     const done = (t) => api.post(`/api/academic/programme/tasks/${t.id}/done`).then(r => { set(r.data.task); toast.success('Tâche terminée !'); }).catch(() => toast.error('Impossible pour le moment.'));
 

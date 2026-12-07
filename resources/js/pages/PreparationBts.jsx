@@ -15,6 +15,27 @@ const dur = (m) => (!m ? null : m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` $
 const cap = (t = '') => (t === t.toUpperCase() ? (t.charAt(0) + t.slice(1).toLowerCase()).replace(/\(([^)]*)\)/g, (m, x) => `(${x.toUpperCase()})`) : t);
 const noteColor = (n) => (n == null ? K.muted : n >= 14 ? K.green : n >= 10 ? '#B45309' : '#DC2626');
 
+/** UE qui composent une epreuve et leur lecture (l'epreuve s'ouvre quand toutes sont lues, 07/12/2026). */
+function UesRequises({ e, compact }) {
+    const navigate = useNavigate();
+    if (!e?.ues?.length) return null;
+    const list = compact ? e.ues.filter(u => u.progress < 100).slice(0, 3) : e.ues;
+    return (
+        <div style={{ marginTop: 8 }}>
+            {!compact && <small style={{ display: 'block', color: K.muted, marginBottom: 6 }}>Cette épreuve s'appuie sur ces UE ({e.ues_lues} / {e.ues.length} lues) :</small>}
+            {list.map(u => (
+                <div key={u.id} onClick={(ev) => { ev.stopPropagation(); if (u.accessible) navigate(`/parcours/ue/${u.id}`); }} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', cursor: u.accessible ? 'pointer' : 'default' }}>
+                    <i className={`fas ${u.progress >= 100 ? 'fa-circle-check' : 'fa-book-open'}`} style={{ color: u.progress >= 100 ? K.green : K.blue, width: 16 }} />
+                    <span style={{ flex: 1, fontSize: 13, minWidth: 0 }}>{u.nom}{u.semestre ? <small style={{ color: K.muted }}> • S{u.semestre}</small> : null}</span>
+                    <span style={{ width: 70 }}><Bar pct={u.progress} color={u.progress >= 100 ? K.green : K.blue} /></span>
+                    <small style={{ width: 34, textAlign: 'right', color: K.muted }}>{u.progress}%</small>
+                </div>
+            ))}
+            {compact && e.ues.length - e.ues_lues > 3 && <small style={{ color: K.muted }}>et {e.ues.length - e.ues_lues - 3} autre(s)…</small>}
+        </div>
+    );
+}
+
 function useParcoursInfo() {
     const [p, setP] = useState(undefined);
     useEffect(() => { api.get('/api/academic/courses').then(r => setP(r.data.parcours || null)).catch(() => setP(null)); }, []);
@@ -36,15 +57,16 @@ export function PreparationBts() {
     const Card = ({ e }) => {
         const faits = e.sujets.filter(s => s.meilleure_note != null);
         return (
-            <Box onClick={() => navigate(`/parcours/preparation-bts/epreuve/${e.id}`)} style={{ padding: 14, cursor: 'pointer' }}>
+            <Box onClick={() => navigate(`/parcours/preparation-bts/epreuve/${e.id}`)} style={{ padding: 14, cursor: 'pointer', opacity: e.ouverte ? 1 : .92, background: e.ouverte ? '#fff' : '#FAFBFC' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <span style={{ width: 44, height: 44, borderRadius: 12, background: '#F1ECFE', color: K.purple, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, flexShrink: 0 }}><i className="fas fa-file-signature" /></span>
+                    <span style={{ width: 44, height: 44, borderRadius: 12, background: e.ouverte ? '#F1ECFE' : '#EEF1F4', color: e.ouverte ? K.purple : K.muted, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, flexShrink: 0 }}><i className={`fas ${e.ouverte ? 'fa-file-signature' : 'fa-lock'}`} /></span>
                     <span style={{ flex: 1, minWidth: 0 }}>
                         <b style={{ display: 'block', fontSize: 14.5, color: K.navy }}>{cap(e.titre)}</b>
                         <small style={{ color: K.muted }}>{[dur(e.duree), `${e.sujets.length} sujets corrigés`, e.cours_document_id && 'cours complet'].filter(Boolean).join(' • ')}</small>
                     </span>
                     <i className="fas fa-chevron-right" style={{ color: K.muted }} />
                 </div>
+                {!e.ouverte && <><div style={{ marginTop: 8 }}><Bar pct={e.pct} color={K.blue} /><small style={{ color: K.muted }}>S'ouvre quand vous aurez lu ses UE : {e.ues_lues} / {e.ues.length} lues</small></div><UesRequises e={e} compact /></>}
                 {faits.length > 0 && <div style={{ marginTop: 8 }}><Bar pct={100 * faits.length / e.sujets.length} color={K.purple} /><small style={{ color: K.muted }}>{faits.length} / {e.sujets.length} sujets traités • meilleure note {Math.max(...faits.map(s => s.meilleure_note))}/20</small></div>}
             </Box>
         );
@@ -55,21 +77,15 @@ export function PreparationBts() {
             <AppTitle title={`Préparation ${p?.diplome || 'BTS'}`} sub="Votre espace d'examen" onBack={() => navigate('/parcours/semestres')} />
             {(p === undefined || (!d && !err)) && <Loading />}
             {err && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>{err}</Box>}
-            {p !== undefined && d && !ouvert && (
-                <Box style={{ padding: 20, textAlign: 'center', marginBottom: 14 }}>
-                    <i className="fas fa-lock" style={{ fontSize: 30, color: K.muted }} />
-                    <p style={{ color: K.muted, fontSize: 14 }}>Cet espace s'ouvre quand vous avez validé les {p?.semestres || 4} semestres de votre parcours{p ? ` (${p.semestres_valides} / ${p.semestres} pour l'instant)` : ''}. Vous pouvez déjà découvrir les épreuves qui vous attendent.</p>
-                    <GreenButton onClick={() => navigate('/parcours/semestres')}>Voir mes semestres <i className="fas fa-arrow-right" /></GreenButton>
-                </Box>
-            )}
+            {d && <Tip icon="fa-circle-info" tone="blue">Chaque épreuve s'ouvre dès que vous avez lu les UE qui la composent. Le cours de l'épreuve reste accessible à tout moment.</Tip>}
             {d && (
                 <>
-                    {ouvert && (
-                        <Box style={{ display: 'flex', alignItems: 'center', gap: 16, padding: 16, background: 'linear-gradient(135deg, #F1ECFE, #FFF6DD)', borderColor: '#E3D7FB' }}>
+                    {d.epreuves.some(e => e.ouverte) && (
+                        <Box style={{ display: 'flex', alignItems: 'center', gap: 16, padding: 16, marginTop: 12, background: 'linear-gradient(135deg, #F1ECFE, #FFF6DD)', borderColor: '#E3D7FB' }}>
                             <Ring pct={total ? 100 * d.stats.sujets_faits / total : 0} size={76} stroke={8} color={K.purple}><b style={{ fontSize: 15 }}>{d.stats.sujets_faits}/{total}</b></Ring>
                             <span style={{ flex: 1 }}>
                                 <b style={{ display: 'block', fontSize: 16, color: K.navy }}>Préparation de l'examen</b>
-                                <small style={{ color: K.muted }}>{d.epreuves.length} épreuves • {total} sujets types corrigés{d.stats.moyenne != null ? ` • moyenne ${d.stats.moyenne}/20` : ''}</small>
+                                <small style={{ color: K.muted }}>{d.epreuves.filter(e => e.ouverte).length} / {d.epreuves.length} épreuves ouvertes • {total} sujets types corrigés{d.stats.moyenne != null ? ` • moyenne ${d.stats.moyenne}/20` : ''}</small>
                             </span>
                         </Box>
                     )}
@@ -122,12 +138,14 @@ export function BtsEpreuve() {
                     <i className="fas fa-chevron-right" style={{ color: K.blue }} />
                 </Box>
             )}
+            {!e.ouverte && <Box style={{ padding: 14, marginBottom: 12, borderColor: '#F5C77E', background: '#FFFBF2' }}><b style={{ color: '#B45309' }}><i className="fas fa-lock" /> Sujets verrouillés</b><UesRequises e={e} /></Box>}
+            {e.ouverte && e.ues?.length > 0 && <Box style={{ padding: 14, marginBottom: 12 }}><b style={{ color: K.green }}><i className="fas fa-lock-open" /> Épreuve ouverte</b><UesRequises e={e} /></Box>}
             <Pills items={[['sujets', 'Sujets types'], ['cadrage', "L'épreuve"], ...(e.matrice ? [['matrice', 'Programme couvert']] : []), ...(e.conseils ? [['conseils', 'Conseils']] : [])]} value={tab} onChange={setTab} />
             <div style={{ height: 12 }} />
             {tab === 'sujets' && (
                 <div style={{ display: 'grid', gap: 8 }}>
                     {d.sujets.map(s => (
-                        <Box key={s.id} onClick={() => navigate(`/parcours/preparation-bts/sujet/${s.id}`)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', cursor: 'pointer' }}>
+                        <Box key={s.id} onClick={() => e.ouverte && navigate(`/parcours/preparation-bts/sujet/${s.id}`)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', cursor: e.ouverte ? 'pointer' : 'default', opacity: e.ouverte ? 1 : .6 }}>
                             <span style={{ width: 36, height: 36, borderRadius: '50%', background: K.navySoft, color: K.navy, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, flexShrink: 0 }}>{s.numero}</span>
                             <span style={{ flex: 1, minWidth: 0 }}>
                                 <b style={{ display: 'block', fontSize: 14, color: K.navy }}>{s.titre}</b>
@@ -160,11 +178,17 @@ export function BtsSujet() {
     const copieRef = useRef(null);
     const [now, setNow] = useState(Date.now());
     const key = `bts-copie-${id}`;
-    useEffect(() => { api.get(`/api/academic/bts/sujets/${id}`).then(r => setD(r.data)).catch(() => setD(false)); setCopie(localStorage.getItem(key) || ''); }, [id]);
+    const [lock, setLock] = useState(null);
+    useEffect(() => { api.get(`/api/academic/bts/sujets/${id}`).then(r => setD(r.data)).catch(e => { if (e.response?.status === 403) setLock(e.response.data); setD(false); }); setCopie(localStorage.getItem(key) || ''); }, [id]);
     useEffect(() => { if (copie) localStorage.setItem(key, copie); }, [copie]);
     useEffect(() => { if (t?.mode !== 'examen' || t?.note != null) return; const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, [t]);
 
     if (d === null) return <AppShell><AppTitle title="Sujet" /><Loading /></AppShell>;
+    if (!d && lock) return (
+        <AppShell><AppTitle title="Sujet verrouillé" onBack={() => navigate(`/parcours/preparation-bts/epreuve/${lock.epreuve_id}`)} />
+            <Box style={{ padding: 16 }}><b style={{ color: '#B45309' }}><i className="fas fa-lock" /> {lock.message}</b><UesRequises e={lock.verrou} /></Box>
+        </AppShell>
+    );
     if (!d) return <AppShell><AppTitle title="Sujet" /><Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>Sujet introuvable.</Box></AppShell>;
     const s = d.sujet;
     const start = (mode) => api.post(`/api/academic/bts/sujets/${s.id}/commencer`, { mode }).then(r => { setT(r.data.tentative); window.scrollTo(0, 0); }).catch(() => toast.error('Impossible de commencer.'));

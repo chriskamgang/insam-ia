@@ -222,35 +222,18 @@ export function ParcoursSemestres() {
     );
 }
 
-/** Acces a la preparation BTS : ouvert apres validation du dernier semestre de la filiere (S4 ou S6). */
+/** Preparation BTS (07/12/2026) : chaque epreuve s'ouvre quand les UE qui la composent ont ete lues. */
 function BtsCard({ parcours }) {
     const navigate = useNavigate();
     if (!parcours?.parcours_bts) return null;
-    const p = parcours;
-    const pct = Math.round(100 * p.semestres_valides / p.semestres);
-    if (p.preparation_bts) {
-        return (
-            <Box style={{ padding: 16, marginTop: 14, background: 'linear-gradient(135deg, #F1ECFE, #FFF6DD)', borderColor: '#E3D7FB' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <i className="fas fa-trophy" style={{ fontSize: 34, color: K.gold }} />
-                    <span><b style={{ display: 'block', fontSize: 16, color: K.navy }}>Parcours validé !</b>
-                        <small style={{ color: K.muted }}>Vous avez validé les {p.semestres} semestres de votre {p.diplome}.</small></span>
-                </span>
-                <GreenButton style={{ marginTop: 12 }} onClick={() => navigate('/parcours/preparation-bts')}>Accéder à la préparation {p.diplome} <i className="fas fa-arrow-right" /></GreenButton>
-            </Box>
-        );
-    }
-    const reste = p.semestres_detail.filter(x => !x.valide).map(x => x.semestre);
     return (
-        <Box style={{ padding: 14, marginTop: 14 }}>
+        <Box style={{ padding: 16, marginTop: 14, background: 'linear-gradient(135deg, #F1ECFE, #FFF6DD)', borderColor: '#E3D7FB' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <i className="fas fa-lock" style={{ fontSize: 22, color: K.muted }} />
-                <span style={{ flex: 1 }}>
-                    <b style={{ display: 'block', fontSize: 14.5 }}>Préparation {p.diplome}</b>
-                    <small style={{ color: K.muted }}>S'ouvre après validation des {p.semestres} semestres ({p.duree} ans). {p.semestres_valides} / {p.semestres} validés{reste.length ? ` • reste : ${reste.map(x => `S${x}`).join(', ')}` : ''}.</small>
-                    <span style={{ display: 'block', marginTop: 6 }}><Bar pct={pct} color={K.purple} /></span>
-                </span>
+                <i className="fas fa-trophy" style={{ fontSize: 30, color: K.gold }} />
+                <span><b style={{ display: 'block', fontSize: 16, color: K.navy }}>Préparation {parcours.diplome}</b>
+                    <small style={{ color: K.muted }}>Chaque épreuve s'ouvre dès que vous avez lu les UE qui la composent.</small></span>
             </span>
+            <GreenButton style={{ marginTop: 12 }} onClick={() => navigate('/parcours/preparation-bts')}>Accéder à la préparation {parcours.diplome} <i className="fas fa-arrow-right" /></GreenButton>
         </Box>
     );
 }
@@ -986,15 +969,9 @@ export function RevisionModes() {
                         () => navigate('/parcours/programme-revision?mode=normale'), false)}
                     {card('bts', 'fa-trophy', K.purple, '#F1ECFE', 'Révision type BTS', 'Entraînez-vous sur les sujets BTS de votre spécialité.',
                         rev.bts ? <small style={{ color: K.purple, fontWeight: 700 }}>Sujets BTS + révision de vos cours</small> : <Lock>Disponible à partir du Niveau 2 (BTS)</Lock>, () => navigate('/parcours/programme-revision?mode=bts'), !rev.bts)}
-                    {card('generale', 'fa-star', '#EA580C', '#FFF1E6', 'Révision générale', "Préparez-vous à l'examen (composition complète).",
-                        rev.generale_ouverte
-                            ? <small style={{ color: K.green, fontWeight: 700 }}><i className="fas fa-lock-open" /> Ouverte : {rev.pct_lu} % des cours lus</small>
-                            : <span style={{ display: 'block' }}><Lock>S'ouvre à {rev.seuil} % des cours lus (vous : {rev.pct_lu} %)</Lock><span style={{ display: 'block', marginTop: 6 }}><Bar pct={100 * rev.pct_lu / rev.seuil} color="#EA580C" /></span></span>,
-                        () => navigate('/parcours/revision/quiz?mode=generale'), !rev.generale_ouverte)}
                     <Tip icon="fa-lightbulb" tone="yellow" title="Règles importantes">
                         Lisez d'abord les cours, puis faites les exercices. Vous ne pouvez réviser que ce que vous avez déjà lu. L'accès à l'examen dépend de votre progression.
                     </Tip>
-                    <Link to="/fiches/mes-fiches" style={{ textAlign: 'center', color: K.green, fontWeight: 700, fontSize: 14 }}><i className="fas fa-layer-group" /> Mes fiches de révision</Link>
                 </div>
             )}
         </Shell>
