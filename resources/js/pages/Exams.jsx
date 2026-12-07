@@ -3,6 +3,7 @@ import { useLang } from '../context/LangContext';
 import { useAuth } from '../context/AuthContext';
 import api from '../api';
 import toast from 'react-hot-toast';
+import { tr } from '../i18n';
 
 const TEAL = '#5BBCB4';
 const NAVY = '#1B2A4A';
@@ -42,12 +43,12 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
 
     const validate = () => {
         const e = {};
-        if (!form.title.trim()) e.title = 'Titre requis';
-        if (!form.matiere.trim()) e.matiere = 'Matière requise';
-        if (!form.filiere.trim()) e.filiere = 'Spécialité requise';
-        if (!form.niveau) e.niveau = 'Niveau requis';
-        if (!form.annee) e.annee = 'Année requise';
-        if (!form.file) e.file = 'Fichier requis';
+        if (!form.title.trim()) e.title = tr('Titre requis', 'Title required');
+        if (!form.matiere.trim()) e.matiere = tr('Matière requise', 'Subject required');
+        if (!form.filiere.trim()) e.filiere = tr('Spécialité requise', 'Specialty required');
+        if (!form.niveau) e.niveau = tr('Niveau requis', 'Level required');
+        if (!form.annee) e.annee = tr('Année requise', 'Year required');
+        if (!form.file) e.file = tr('Fichier requis', 'File required');
         return e;
     };
 
@@ -62,11 +63,11 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
             await api.post('/api/exams/upload', fd, {
                 headers: { 'Content-Type': 'multipart/form-data' },
             });
-            toast.success('Sujet soumis avec succès ! Il sera visible après validation.');
+            toast.success(tr('Sujet soumis avec succès ! Il sera visible après validation.', 'Paper submitted successfully! It will be visible after review.'));
             onSuccess();
             onClose();
         } catch (err) {
-            const msg = err.response?.data?.message || 'Une erreur est survenue.';
+            const msg = err.response?.data?.message || tr('Une erreur est survenue.', 'An error occurred.');
             toast.error(msg);
             if (err.response?.data?.errors) setErrors(err.response.data.errors);
         } finally {
@@ -103,7 +104,7 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
                 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'white' }}>
                         <i className="fas fa-upload" style={{ fontSize: 18 }}></i>
-                        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>Soumettre un sujet</h2>
+                        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>{tr('Soumettre un sujet', 'Submit a paper')}</h2>
                     </div>
                     <button onClick={onClose} style={{
                         background: 'rgba(255,255,255,0.2)', border: 'none', borderRadius: 8,
@@ -117,11 +118,11 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
                 {/* Form */}
                 <form onSubmit={handleSubmit} style={{ padding: 28, maxHeight: '70vh', overflowY: 'auto' }}>
                     <div style={{ marginBottom: 16 }}>
-                        <label style={labelStyle}>Titre du sujet *</label>
+                        <label style={labelStyle}>{tr('Titre du sujet *', 'Paper title *')}</label>
                         <input
                             value={form.title}
                             onChange={e => set('title', e.target.value)}
-                            placeholder="Ex: Examen final Réseaux 2024"
+                            placeholder={tr('Ex: Examen final Réseaux 2024', 'E.g. Networks final exam 2024')}
                             style={inputStyle('title')}
                             onFocus={e => e.target.style.borderColor = TEAL}
                             onBlur={e => e.target.style.borderColor = errors.title ? '#ef4444' : '#e5e7eb'}
@@ -131,11 +132,11 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
 
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 16 }}>
                         <div>
-                            <label style={labelStyle}>Matiere *</label>
+                            <label style={labelStyle}>{tr('Matiere *', 'Subject *')}</label>
                             <input
                                 value={form.matiere}
                                 onChange={e => set('matiere', e.target.value)}
-                                placeholder="Ex: Reseaux Informatiques"
+                                placeholder={tr('Ex: Reseaux Informatiques', 'E.g. Computer Networks')}
                                 style={inputStyle('matiere')}
                                 onFocus={e => e.target.style.borderColor = TEAL}
                                 onBlur={e => e.target.style.borderColor = errors.matiere ? '#ef4444' : '#e5e7eb'}
@@ -143,7 +144,7 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
                             {errors.matiere && <span style={{ color: '#ef4444', fontSize: 11 }}>{errors.matiere}</span>}
                         </div>
                         <div>
-                            <label style={labelStyle}>Specialite *</label>
+                            <label style={labelStyle}>{tr('Specialite *', 'Specialty *')}</label>
                             <select
                                 value={form.filiere}
                                 onChange={e => set('filiere', e.target.value)}
@@ -151,7 +152,7 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
                                 onFocus={e => e.target.style.borderColor = TEAL}
                                 onBlur={e => e.target.style.borderColor = errors.filiere ? '#ef4444' : '#e5e7eb'}
                             >
-                                <option value="">Selectionnez une specialite</option>
+                                <option value="">{tr('Selectionnez une specialite', 'Select a specialty')}</option>
                                 {specialites.map(s => (
                                     <option key={s.id || s.name} value={s.name}>{s.name}</option>
                                 ))}
@@ -162,7 +163,7 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
 
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 16 }}>
                         <div>
-                            <label style={labelStyle}>Niveau *</label>
+                            <label style={labelStyle}>{tr('Niveau *', 'Level *')}</label>
                             <select
                                 value={form.niveau}
                                 onChange={e => set('niveau', e.target.value)}
@@ -176,7 +177,7 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
                             {errors.niveau && <span style={{ color: '#ef4444', fontSize: 11 }}>{errors.niveau}</span>}
                         </div>
                         <div>
-                            <label style={labelStyle}>Annee *</label>
+                            <label style={labelStyle}>{tr('Annee *', 'Year *')}</label>
                             <select
                                 value={form.annee}
                                 onChange={e => set('annee', e.target.value)}
@@ -193,7 +194,7 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
 
                     {categories.length > 0 && (
                         <div style={{ marginBottom: 16 }}>
-                            <label style={labelStyle}>Formation / Categorie</label>
+                            <label style={labelStyle}>{tr('Formation / Categorie', 'Programme / Category')}</label>
                             <select
                                 value={form.category_id}
                                 onChange={e => set('category_id', e.target.value)}
@@ -201,14 +202,14 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
                                 onFocus={e => e.target.style.borderColor = TEAL}
                                 onBlur={e => e.target.style.borderColor = '#e5e7eb'}
                             >
-                                <option value="">Aucune categorie</option>
+                                <option value="">{tr('Aucune categorie', 'No category')}</option>
                                 {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                             </select>
                         </div>
                     )}
 
                     <div style={{ marginBottom: 22 }}>
-                        <label style={labelStyle}>Fichier (PDF, DOC, DOCX) *</label>
+                        <label style={labelStyle}>{tr('Fichier (PDF, DOC, DOCX) *', 'File (PDF, DOC, DOCX) *')}</label>
                         <label style={{
                             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
                             gap: 8, padding: '22px 20px',
@@ -223,8 +224,8 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
                             {form.file
                                 ? <span style={{ fontSize: 13, color: TEAL, fontWeight: 600 }}>{form.file.name}</span>
                                 : <>
-                                    <span style={{ fontSize: 13, color: '#374151', fontWeight: 600 }}>Glissez ou cliquez pour choisir</span>
-                                    <span style={{ fontSize: 11, color: '#9ca3af' }}>PDF, DOC, DOCX · max 20 Mo</span>
+                                    <span style={{ fontSize: 13, color: '#374151', fontWeight: 600 }}>{tr('Glissez ou cliquez pour choisir', 'Drag or click to choose')}</span>
+                                    <span style={{ fontSize: 11, color: '#9ca3af' }}>{tr('PDF, DOC, DOCX · max 20 Mo', 'PDF, DOC, DOCX · max 20 MB')}</span>
                                 </>
                             }
                             <input
@@ -233,7 +234,7 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
                                 onChange={e => {
                                     const f = e.target.files?.[0];
                                     if (!f) return;
-                                    if (f.size > 20 * 1024 * 1024) { toast.error('Fichier trop volumineux (max 20 Mo)'); return; }
+                                    if (f.size > 20 * 1024 * 1024) { toast.error(tr('Fichier trop volumineux (max 20 Mo)', 'File too large (max 20 MB)')); return; }
                                     set('file', f);
                                     setErrors(prev => ({ ...prev, file: undefined }));
                                 }}
@@ -251,7 +252,7 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
                                 cursor: 'pointer', fontFamily: 'inherit', transition: 'all .2s',
                             }}
                         >
-                            Annuler
+                            {tr('Annuler', 'Cancel')}
                         </button>
                         <button
                             type="submit" disabled={submitting}
@@ -265,8 +266,8 @@ function UploadModal({ categories, specialites, onClose, onSuccess }) {
                             }}
                         >
                             {submitting
-                                ? <><i className="fas fa-circle-notch fa-spin" style={{ marginRight: 8 }}></i>Envoi en cours...</>
-                                : <><i className="fas fa-paper-plane" style={{ marginRight: 8 }}></i>Soumettre le sujet</>
+                                ? <><i className="fas fa-circle-notch fa-spin" style={{ marginRight: 8 }}></i>{tr('Envoi en cours...', 'Submitting...')}</>
+                                : <><i className="fas fa-paper-plane" style={{ marginRight: 8 }}></i>{tr('Soumettre le sujet', 'Submit paper')}</>
                             }
                         </button>
                     </div>
@@ -306,9 +307,9 @@ function ExamTaker({ exam, onClose }) {
         setShowCorrection(true);
         try {
             const res = await api.get(`/api/exams/${exam.id}/ai-correction`);
-            setAiCorrectionText(res.data?.correction || 'Correction non disponible.');
+            setAiCorrectionText(res.data?.correction || tr('Correction non disponible.', 'Solution not available.'));
         } catch {
-            setAiCorrectionText('Erreur lors du chargement de la correction.');
+            setAiCorrectionText(tr('Erreur lors du chargement de la correction.', 'Error loading the solution.'));
         } finally {
             setLoadingAiCorrection(false);
         }
@@ -333,7 +334,7 @@ function ExamTaker({ exam, onClose }) {
     const handleSubmit = async () => {
         if (!answers.trim()) return;
         if (answers.trim().length < 10) {
-            toast.error('Vos réponses doivent contenir au moins 10 caractères.');
+            toast.error(tr('Vos réponses doivent contenir au moins 10 caractères.', 'Your answers must contain at least 10 characters.'));
             return;
         }
         setSubmitting(true);
@@ -346,7 +347,7 @@ function ExamTaker({ exam, onClose }) {
             setCorrection(res.data?.correction || res.data);
             setStarted(false);
         } catch (err) {
-            const msg = err.response?.data?.message || err.response?.data?.error || 'Erreur lors de la correction. Réessayez.';
+            const msg = err.response?.data?.message || err.response?.data?.error || tr('Erreur lors de la correction. Réessayez.', 'Error during marking. Please try again.');
             toast.error(msg);
         } finally {
             setSubmitting(false);
@@ -399,8 +400,8 @@ function ExamTaker({ exam, onClose }) {
                             }}
                         >
                             {loadingAiCorrection
-                                ? <><i className="fas fa-circle-notch fa-spin"></i> Chargement...</>
-                                : <><i className="fas fa-check-circle"></i> Correction</>
+                                ? <><i className="fas fa-circle-notch fa-spin"></i> {tr('Chargement...', 'Loading...')}</>
+                                : <><i className="fas fa-check-circle"></i> {tr('Correction', 'Solution')}</>
                             }
                         </button>
                     )}
@@ -422,12 +423,12 @@ function ExamTaker({ exam, onClose }) {
                 {/* Left: PDF */}
                 <div className="exam-taker-pdf" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                     {showCorrection && correctionUrl ? (
-                        <iframe src={correctionUrl} style={{ flex: 1, border: 'none', background: 'white' }} title="Correction" />
+                        <iframe src={correctionUrl} style={{ flex: 1, border: 'none', background: 'white' }} title={tr('Correction', 'Solution')} />
                     ) : showCorrection && aiCorrectionText ? (
                         <div style={{ flex: 1, overflow: 'auto', background: 'white', padding: '24px 32px' }}>
                             <div style={{ maxWidth: 800, margin: '0 auto' }}>
                                 <h3 style={{ color: TEAL, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-                                    <i className="fas fa-check-circle"></i> Correction IA
+                                    <i className="fas fa-check-circle"></i> {tr('Correction IA', 'AI solution')}
                                 </h3>
                                 <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.7, fontSize: 14, color: '#1f2937' }}>
                                     {aiCorrectionText}
@@ -438,11 +439,11 @@ function ExamTaker({ exam, onClose }) {
                         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'white' }}>
                             <div style={{ textAlign: 'center', color: '#6b7280' }}>
                                 <i className="fas fa-circle-notch fa-spin" style={{ fontSize: 32, color: TEAL, marginBottom: 12 }}></i>
-                                <p>Génération de la correction en cours...</p>
+                                <p>{tr('Génération de la correction en cours...', 'Generating the solution...')}</p>
                             </div>
                         </div>
                     ) : (
-                        <iframe src={fileUrl} style={{ flex: 1, border: 'none', background: 'white' }} title="Epreuve" />
+                        <iframe src={fileUrl} style={{ flex: 1, border: 'none', background: 'white' }} title={tr('Epreuve', 'Paper')} />
                     )}
                 </div>
 
@@ -457,10 +458,10 @@ function ExamTaker({ exam, onClose }) {
                             <div style={{ padding: '16px 18px 12px', borderBottom: '1px solid #e5e7eb' }}>
                                 <h4 style={{ fontSize: 14, fontWeight: 700, color: NAVY, margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: 8 }}>
                                     <i className="fas fa-edit" style={{ color: TEAL }}></i>
-                                    Vos réponses
+                                    {tr('Vos réponses', 'Your answers')}
                                 </h4>
                                 <p style={{ fontSize: 11, color: '#9ca3af', margin: 0 }}>
-                                    Lisez l'épreuve à gauche et rédigez vos réponses ci-dessous
+                                    {tr("Lisez l'épreuve à gauche et rédigez vos réponses ci-dessous", 'Read the paper on the left and write your answers below')}
                                 </p>
                             </div>
 
@@ -474,10 +475,10 @@ function ExamTaker({ exam, onClose }) {
                                         }}>
                                             <i className="fas fa-play" style={{ fontSize: 28, color: TEAL, marginLeft: 4 }}></i>
                                         </div>
-                                        <h4 style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 8 }}>Prêt à composer ?</h4>
+                                        <h4 style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 8 }}>{tr('Prêt à composer ?', 'Ready to start?')}</h4>
                                         <p style={{ fontSize: 12, color: '#9ca3af', marginBottom: 20, lineHeight: 1.6 }}>
-                                            Le chronomètre démarrera quand vous commencerez.<br />
-                                            Rédigez vos réponses puis soumettez pour correction IA.
+                                            {tr('Le chronomètre démarrera quand vous commencerez.', 'The timer will start when you begin.')}<br />
+                                            {tr('Rédigez vos réponses puis soumettez pour correction IA.', 'Write your answers then submit for AI marking.')}
                                         </p>
                                         <button
                                             onClick={() => setStarted(true)}
@@ -489,7 +490,7 @@ function ExamTaker({ exam, onClose }) {
                                             }}
                                         >
                                             <i className="fas fa-play" style={{ marginRight: 8 }}></i>
-                                            Commencer l'examen
+                                            {tr("Commencer l'examen", 'Start the exam')}
                                         </button>
                                     </div>
                                 </div>
@@ -498,7 +499,7 @@ function ExamTaker({ exam, onClose }) {
                                     <textarea
                                         value={answers}
                                         onChange={e => setAnswers(e.target.value)}
-                                        placeholder={"Exercice 1:\nQuestion a) ...\nReponse: ...\n\nQuestion b) ...\nReponse: ...\n\nExercice 2:\n..."}
+                                        placeholder={tr("Exercice 1:\nQuestion a) ...\nReponse: ...\n\nQuestion b) ...\nReponse: ...\n\nExercice 2:\n...", "Exercise 1:\nQuestion a) ...\nAnswer: ...\n\nQuestion b) ...\nAnswer: ...\n\nExercise 2:\n...")}
                                         style={{
                                             flex: 1, border: 'none', outline: 'none', resize: 'none',
                                             padding: '16px 18px', fontSize: 13, lineHeight: 1.7,
@@ -512,7 +513,7 @@ function ExamTaker({ exam, onClose }) {
                                         background: 'white',
                                     }}>
                                         <span style={{ fontSize: 11, color: '#9ca3af' }}>
-                                            {answers.length} caractères
+                                            {answers.length} {tr('caractères', 'characters')}
                                         </span>
                                         <button
                                             onClick={handleSubmit}
@@ -527,9 +528,9 @@ function ExamTaker({ exam, onClose }) {
                                             }}
                                         >
                                             {submitting ? (
-                                                <><i className="fas fa-circle-notch fa-spin"></i> Correction en cours...</>
+                                                <><i className="fas fa-circle-notch fa-spin"></i> {tr('Correction en cours...', 'Marking in progress...')}</>
                                             ) : (
-                                                <><i className="fas fa-paper-plane"></i> Soumettre pour correction</>
+                                                <><i className="fas fa-paper-plane"></i> {tr('Soumettre pour correction', 'Submit for marking')}</>
                                             )}
                                         </button>
                                     </div>
@@ -546,9 +547,9 @@ function ExamTaker({ exam, onClose }) {
                                 }}>
                                     <i className="fas fa-check-double" style={{ fontSize: 26, color: TEAL }}></i>
                                 </div>
-                                <h4 style={{ fontSize: 16, fontWeight: 800, color: NAVY, marginBottom: 4 }}>Correction terminée</h4>
+                                <h4 style={{ fontSize: 16, fontWeight: 800, color: NAVY, marginBottom: 4 }}>{tr('Correction terminée', 'Marking complete')}</h4>
                                 <p style={{ fontSize: 12, color: '#9ca3af' }}>
-                                    Temps: {formatTime(timer)}
+                                    {tr('Temps', 'Time')}: {formatTime(timer)}
                                 </p>
                                 {correction.note && (
                                     <div style={{
@@ -576,7 +577,7 @@ function ExamTaker({ exam, onClose }) {
                                 }}
                             >
                                 <i className="fas fa-redo" style={{ marginRight: 8 }}></i>
-                                Recommencer
+                                {tr('Recommencer', 'Restart')}
                             </button>
                         </div>
                     )}
@@ -620,7 +621,7 @@ function ExamCard({ exam, onView }) {
                         border: `1px solid ${isAdmin ? TEAL + '30' : '#fcd34d'}`,
                     }}>
                         <i className={`fas fa-${isAdmin ? 'shield-alt' : 'user-graduate'}`} style={{ marginRight: 4 }}></i>
-                        {isAdmin ? 'Officiel' : 'Etudiant'}
+                        {isAdmin ? tr('Officiel', 'Official') : tr('Etudiant', 'Student')}
                     </span>
                     {exam.annee && (
                         <span style={{ fontSize: 10, fontWeight: 600, padding: '3px 9px', borderRadius: 20, background: '#f3f4f6', color: '#6b7280' }}>
@@ -678,7 +679,7 @@ function ExamCard({ exam, onView }) {
             }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#9ca3af' }}>
                     <i className="fas fa-eye"></i>
-                    <span>Consulter</span>
+                    <span>{tr('Consulter', 'View')}</span>
                 </div>
                 <button
                     onClick={() => onView(exam)}
@@ -694,7 +695,7 @@ function ExamCard({ exam, onView }) {
                     onMouseLeave={e => e.currentTarget.style.boxShadow = '0 2px 6px rgba(91,188,180,0.30)'}
                 >
                     <i className="fas fa-pen-fancy"></i>
-                    Passer l'examen
+                    {tr("Passer l'examen", 'Take the exam')}
                 </button>
             </div>
         </div>
@@ -801,10 +802,10 @@ export default function Exams() {
                                 INSAM-IA
                             </span>
                             <h1 style={{ fontSize: 30, fontWeight: 800, color: NAVY, margin: '8px 0 10px', lineHeight: 1.2 }}>
-                                Bibliothèque de sujets d'examens
+                                {tr("Bibliothèque de sujets d'examens", 'Exam paper library')}
                             </h1>
                             <p style={{ color: '#6b7280', fontSize: 14, lineHeight: 1.6, maxWidth: 560, margin: 0 }}>
-                                Accès aux sujets d'examens classés par spécialité, matière et niveau. Consultez ou partagez vos propres sujets.
+                                {tr("Accès aux sujets d'examens classés par spécialité, matière et niveau. Consultez ou partagez vos propres sujets.", 'Access exam papers sorted by specialty, subject and level. Browse or share your own papers.')}
                             </p>
                         </div>
                         <button
@@ -821,17 +822,17 @@ export default function Exams() {
                             onMouseLeave={e => e.currentTarget.style.boxShadow = '0 4px 14px rgba(91,188,180,0.35)'}
                         >
                             <i className="fas fa-plus"></i>
-                            Soumettre un sujet
+                            {tr('Soumettre un sujet', 'Submit a paper')}
                         </button>
                     </div>
 
                     {/* Stats bar */}
                     <div style={{ display: 'flex', gap: 24, marginTop: 28, flexWrap: 'wrap' }}>
                         {[
-                            { icon: 'fas fa-file-alt', val: exams.length, label: 'sujets disponibles', color: TEAL },
-                            { icon: 'fas fa-shield-alt', val: exams.filter(e => !e.student_id).length, label: 'officiels', color: NAVY },
-                            { icon: 'fas fa-user-graduate', val: exams.filter(e => !!e.student_id).length, label: 'etudiant(s)', color: '#F5A623' },
-                            { icon: 'fas fa-eye', val: exams.reduce((s, e) => s + (e.views_count || 0), 0), label: 'consultations', color: '#6366f1' },
+                            { icon: 'fas fa-file-alt', val: exams.length, label: tr('sujets disponibles', 'papers available'), color: TEAL },
+                            { icon: 'fas fa-shield-alt', val: exams.filter(e => !e.student_id).length, label: tr('officiels', 'official'), color: NAVY },
+                            { icon: 'fas fa-user-graduate', val: exams.filter(e => !!e.student_id).length, label: tr('etudiant(s)', 'student(s)'), color: '#F5A623' },
+                            { icon: 'fas fa-eye', val: exams.reduce((s, e) => s + (e.views_count || 0), 0), label: tr('consultations', 'views'), color: '#6366f1' },
                         ].map((s, i) => (
                             <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                 <div style={{ width: 36, height: 36, borderRadius: 10, background: `${s.color}12`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: s.color, fontSize: 15 }}>
@@ -856,7 +857,7 @@ export default function Exams() {
                         <input
                             value={search}
                             onChange={e => setSearch(e.target.value)}
-                            placeholder="Rechercher un sujet..."
+                            placeholder={tr('Rechercher un sujet...', 'Search for a paper...')}
                             style={{
                                 width: '100%', paddingLeft: 36, paddingRight: 14, paddingTop: 9, paddingBottom: 9,
                                 border: '1.5px solid #e5e7eb', borderRadius: 10, fontSize: 13,
@@ -869,27 +870,27 @@ export default function Exams() {
                     </div>
 
                     <FilterSelect
-                        label="Categorie" value={filters.category_id} icon="fas fa-tag"
+                        label={tr('Categorie', 'Category')} value={filters.category_id} icon="fas fa-tag"
                         onChange={v => setFilter('category_id', v)}
                         options={categories.map(c => ({ value: String(c.id), label: c.name }))}
                     />
                     <FilterSelect
-                        label="Specialite" value={filters.filiere} icon="fas fa-graduation-cap"
+                        label={tr('Specialite', 'Specialty')} value={filters.filiere} icon="fas fa-graduation-cap"
                         onChange={v => setFilter('filiere', v)}
                         options={filiereOptions}
                     />
                     <FilterSelect
-                        label="Matiere" value={filters.matiere} icon="fas fa-book"
+                        label={tr('Matiere', 'Subject')} value={filters.matiere} icon="fas fa-book"
                         onChange={v => setFilter('matiere', v)}
                         options={matiereOptions}
                     />
                     <FilterSelect
-                        label="Niveau" value={filters.niveau} icon="fas fa-layer-group"
+                        label={tr('Niveau', 'Level')} value={filters.niveau} icon="fas fa-layer-group"
                         onChange={v => setFilter('niveau', v)}
                         options={NIVEAUX}
                     />
                     <FilterSelect
-                        label="Annee" value={filters.annee} icon="fas fa-calendar"
+                        label={tr('Annee', 'Year')} value={filters.annee} icon="fas fa-calendar"
                         onChange={v => setFilter('annee', v)}
                         options={ANNEES}
                     />
@@ -905,7 +906,7 @@ export default function Exams() {
                             }}
                         >
                             <i className="fas fa-times"></i>
-                            Effacer
+                            {tr('Effacer', 'Clear')}
                         </button>
                     )}
                 </div>
@@ -919,10 +920,10 @@ export default function Exams() {
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
                         <p style={{ fontSize: 13, color: '#6b7280', margin: 0 }}>
                             {exams.length === 0
-                                ? 'Aucun sujet trouvé'
-                                : `${exams.length} sujet${exams.length > 1 ? 's' : ''} trouve${exams.length > 1 ? 's' : ''}`
+                                ? tr('Aucun sujet trouvé', 'No papers found')
+                                : tr(`${exams.length} sujet${exams.length > 1 ? 's' : ''} trouve${exams.length > 1 ? 's' : ''}`, `${exams.length} paper${exams.length > 1 ? 's' : ''} found`)
                             }
-                            {hasActiveFilters && <span style={{ color: TEAL, fontWeight: 600 }}> · filtres actifs</span>}
+                            {hasActiveFilters && <span style={{ color: TEAL, fontWeight: 600 }}> · {tr('filtres actifs', 'filters active')}</span>}
                         </p>
                     </div>
                 )}
@@ -964,19 +965,19 @@ export default function Exams() {
                             <i className="fas fa-file-alt"></i>
                         </div>
                         <h3 style={{ fontSize: 18, fontWeight: 700, color: NAVY, marginBottom: 8 }}>
-                            {hasActiveFilters ? 'Aucun sujet pour ces filtres' : 'Aucun sujet disponible'}
+                            {hasActiveFilters ? tr('Aucun sujet pour ces filtres', 'No papers match these filters') : tr('Aucun sujet disponible', 'No papers available')}
                         </h3>
                         <p style={{ color: '#9ca3af', fontSize: 14, marginBottom: 24 }}>
                             {hasActiveFilters
-                                ? 'Essayez de modifier vos criteres de recherche.'
-                                : 'Soyez le premier a soumettre un sujet d\'examen !'}
+                                ? tr('Essayez de modifier vos criteres de recherche.', 'Try changing your search criteria.')
+                                : tr('Soyez le premier a soumettre un sujet d\'examen !', 'Be the first to submit an exam paper!')}
                         </p>
                         {hasActiveFilters
                             ? <button onClick={clearFilters} style={{ background: TEAL, color: 'white', border: 'none', borderRadius: 10, padding: '10px 24px', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-                                Effacer les filtres
+                                {tr('Effacer les filtres', 'Clear filters')}
                             </button>
                             : <button onClick={() => setShowUpload(true)} style={{ background: `linear-gradient(135deg, ${TEAL}, #3da89e)`, color: 'white', border: 'none', borderRadius: 10, padding: '12px 28px', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 12px rgba(91,188,180,0.35)' }}>
-                                <i className="fas fa-plus" style={{ marginRight: 8 }}></i>Soumettre un sujet
+                                <i className="fas fa-plus" style={{ marginRight: 8 }}></i>{tr('Soumettre un sujet', 'Submit a paper')}
                             </button>
                         }
                     </div>

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api';
+import { tr, isEn } from '../i18n';
 
 const TEAL = '#5BBCB4';
 const NAVY = '#1B2A4A';
@@ -105,7 +106,7 @@ export default function Community() {
         return (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '80vh', color: '#9ca3af' }}>
                 <i className="fas fa-spinner fa-spin" style={{ fontSize: 24, marginRight: 12 }}></i>
-                Chargement...
+                {tr('Chargement...', 'Loading...')}
             </div>
         );
     }
@@ -116,13 +117,13 @@ export default function Community() {
             {/* Header */}
             <div className="comm-hero" style={{ background: NAVY, padding: '24px 0' }}>
                 <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 24px' }}>
-                    <span style={{ color: TEAL, fontWeight: 700, fontSize: 12, letterSpacing: 1 }}>COMMUNAUTE</span>
+                    <span style={{ color: TEAL, fontWeight: 700, fontSize: 12, letterSpacing: 1 }}>{tr('COMMUNAUTE', 'COMMUNITY')}</span>
                     <h1 style={{ fontSize: 26, fontWeight: 800, color: 'white', margin: '6px 0 0' }}>
                         <i className="fas fa-comments" style={{ marginRight: 10, color: TEAL }}></i>
-                        Chat Communautaire
+                        {tr('Chat Communautaire', 'Community Chat')}
                     </h1>
                     <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, marginTop: 4 }}>
-                        Discutez avec les etudiants de votre filiere et niveau
+                        {tr('Discutez avec les etudiants de votre filiere et niveau', 'Chat with students in your field of study and level')}
                     </p>
                 </div>
             </div>
@@ -141,7 +142,7 @@ export default function Community() {
                     }}
                 >
                     <i className={`fas fa-${showSidebar ? 'comments' : 'list'}`} style={{ marginRight: 6 }}></i>
-                    {showSidebar ? 'Voir le chat' : 'Voir les canaux'}
+                    {showSidebar ? tr('Voir le chat', 'View chat') : tr('Voir les canaux', 'View channels')}
                 </button>
 
                 {/* Sidebar - Channels */}
@@ -152,7 +153,7 @@ export default function Community() {
                 }}>
                     <h3 style={{ fontSize: 13, fontWeight: 800, color: NAVY, marginBottom: 14 }}>
                         <i className="fas fa-hashtag" style={{ color: TEAL, marginRight: 6 }}></i>
-                        Canaux
+                        {tr('Canaux', 'Channels')}
                     </h3>
                     {channels.map(ch => (
                         <button
@@ -191,7 +192,7 @@ export default function Community() {
                     <div style={{ marginTop: 20, padding: '14px 12px', background: '#f8fafb', borderRadius: 10, border: '1px solid #f0f0f0' }}>
                         <div style={{ fontSize: 12, fontWeight: 700, color: NAVY }}>{user?.prenom || user?.name}</div>
                         <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 2 }}>
-                            {user?.filiere || 'Filiere non definie'} {user?.niveau ? `- ${user.niveau}` : ''}
+                            {user?.filiere || tr('Filiere non definie', 'Field of study not set')} {user?.niveau ? `- ${user.niveau}` : ''}
                         </div>
                     </div>
                 </div>
@@ -212,9 +213,9 @@ export default function Community() {
                                 {activeChannelInfo?.name || activeChannel}
                             </div>
                             <div style={{ fontSize: 11, color: '#9ca3af' }}>
-                                {activeChannelInfo?.type === 'filiere_niveau' ? 'Canal de votre filiere et niveau' :
-                                 activeChannelInfo?.type === 'filiere' ? 'Canal general de la filiere' :
-                                 'Canal ouvert a tous'}
+                                {activeChannelInfo?.type === 'filiere_niveau' ? tr('Canal de votre filiere et niveau', 'Channel for your field of study and level') :
+                                 activeChannelInfo?.type === 'filiere' ? tr('Canal general de la filiere', 'General channel for the field of study') :
+                                 tr('Canal ouvert a tous', 'Channel open to everyone')}
                             </div>
                         </div>
                     </div>
@@ -224,8 +225,8 @@ export default function Community() {
                         {messages.length === 0 ? (
                             <div style={{ textAlign: 'center', padding: 40, color: '#9ca3af' }}>
                                 <i className="fas fa-comments" style={{ fontSize: 40, marginBottom: 12, color: '#e5e7eb' }}></i>
-                                <p style={{ fontSize: 14 }}>Aucun message pour le moment.</p>
-                                <p style={{ fontSize: 12 }}>Soyez le premier a ecrire !</p>
+                                <p style={{ fontSize: 14 }}>{tr('Aucun message pour le moment.', 'No messages yet.')}</p>
+                                <p style={{ fontSize: 12 }}>{tr('Soyez le premier a ecrire !', 'Be the first to write!')}</p>
                             </div>
                         ) : (
                             messages.map(msg => (
@@ -250,7 +251,7 @@ export default function Community() {
                         }}>
                             <div style={{ fontSize: 12, color: NAVY }}>
                                 <i className="fas fa-reply" style={{ color: TEAL, marginRight: 6 }}></i>
-                                Reponse a <strong>{replyTo.user?.prenom || replyTo.user?.name}</strong>:
+                                {tr('Reponse a', 'Reply to')} <strong>{replyTo.user?.prenom || replyTo.user?.name}</strong>:
                                 <span style={{ color: '#9ca3af', marginLeft: 6 }}>
                                     {replyTo.content?.substring(0, 50)}{replyTo.content?.length > 50 ? '...' : ''}
                                 </span>
@@ -271,7 +272,7 @@ export default function Community() {
                         <input
                             value={text}
                             onChange={e => setText(e.target.value)}
-                            placeholder="Ecrivez votre message..."
+                            placeholder={tr('Ecrivez votre message...', 'Write your message...')}
                             style={{
                                 flex: 1, padding: '12px 18px', borderRadius: 50,
                                 border: '1.5px solid #e5e7eb', fontSize: 14,
@@ -328,7 +329,7 @@ function MessageBubble({ msg, isOwn, onReply, onDelete }) {
                     flexDirection: isOwn ? 'row-reverse' : 'row',
                 }}>
                     <span style={{ fontSize: 12, fontWeight: 700, color: NAVY }}>
-                        {msg.user?.prenom || msg.user?.name || 'Anonyme'}
+                        {msg.user?.prenom || msg.user?.name || tr('Anonyme', 'Anonymous')}
                     </span>
                     {msg.user?.niveau && (
                         <span style={{ fontSize: 9, background: '#f0f4ff', color: NAVY, padding: '1px 6px', borderRadius: 10, fontWeight: 600 }}>
@@ -345,7 +346,7 @@ function MessageBubble({ msg, isOwn, onReply, onDelete }) {
                         borderLeft: `3px solid ${TEAL}`, background: '#f8fafb',
                         borderRadius: '0 6px 6px 0', fontSize: 11, color: '#6b7280',
                     }}>
-                        <strong>{msg.parent.user?.prenom || 'Anonyme'}:</strong> {msg.parent.content?.substring(0, 60)}
+                        <strong>{msg.parent.user?.prenom || tr('Anonyme', 'Anonymous')}:</strong> {msg.parent.content?.substring(0, 60)}
                     </div>
                 )}
 
@@ -370,14 +371,14 @@ function MessageBubble({ msg, isOwn, onReply, onDelete }) {
                         background: 'none', border: 'none', cursor: 'pointer',
                         fontSize: 11, color: '#9ca3af', display: 'flex', alignItems: 'center', gap: 4,
                     }}>
-                        <i className="fas fa-reply" style={{ fontSize: 10 }}></i> Repondre
+                        <i className="fas fa-reply" style={{ fontSize: 10 }}></i> {tr('Repondre', 'Reply')}
                     </button>
                     {isOwn && (
                         <button onClick={onDelete} style={{
                             background: 'none', border: 'none', cursor: 'pointer',
                             fontSize: 11, color: '#ef4444', display: 'flex', alignItems: 'center', gap: 4,
                         }}>
-                            <i className="fas fa-trash" style={{ fontSize: 10 }}></i> Supprimer
+                            <i className="fas fa-trash" style={{ fontSize: 10 }}></i> {tr('Supprimer', 'Delete')}
                         </button>
                     )}
                 </div>
@@ -387,13 +388,13 @@ function MessageBubble({ msg, isOwn, onReply, onDelete }) {
                     <div style={{ marginTop: 8, paddingLeft: 12, borderLeft: `2px solid #e5e7eb` }}>
                         {msg.replies.slice(0, 3).map(reply => (
                             <div key={reply.id} style={{ marginBottom: 6, fontSize: 12 }}>
-                                <span style={{ fontWeight: 700, color: NAVY }}>{reply.user?.prenom || 'Anonyme'}</span>
+                                <span style={{ fontWeight: 700, color: NAVY }}>{reply.user?.prenom || tr('Anonyme', 'Anonymous')}</span>
                                 <span style={{ color: '#6b7280', marginLeft: 6 }}>{reply.content}</span>
                             </div>
                         ))}
                         {msg.replies.length > 3 && (
                             <div style={{ fontSize: 11, color: TEAL, fontWeight: 600 }}>
-                                +{msg.replies.length - 3} autres reponses
+                                {tr(`+${msg.replies.length - 3} autres reponses`, `+${msg.replies.length - 3} more replies`)}
                             </div>
                         )}
                     </div>
@@ -409,11 +410,11 @@ function formatTime(dateStr) {
     const now = new Date();
     const diffMs = now - d;
     const diffMin = Math.floor(diffMs / 60000);
-    if (diffMin < 1) return "a l'instant";
-    if (diffMin < 60) return `il y a ${diffMin}min`;
+    if (diffMin < 1) return tr("a l'instant", 'just now');
+    if (diffMin < 60) return tr(`il y a ${diffMin}min`, `${diffMin}min ago`);
     const diffH = Math.floor(diffMin / 60);
-    if (diffH < 24) return `il y a ${diffH}h`;
+    if (diffH < 24) return tr(`il y a ${diffH}h`, `${diffH}h ago`);
     const diffD = Math.floor(diffH / 24);
-    if (diffD < 7) return `il y a ${diffD}j`;
-    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    if (diffD < 7) return tr(`il y a ${diffD}j`, `${diffD}d ago`);
+    return d.toLocaleDateString(isEn() ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short' });
 }

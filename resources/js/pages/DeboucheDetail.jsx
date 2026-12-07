@@ -1,6 +1,7 @@
 import { useParams, Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import api from '../api';
+import { tr } from '../i18n';
 
 const W = { maxWidth: 900, margin: '0 auto', padding: '0 24px' };
 
@@ -100,7 +101,7 @@ export default function DeboucheDetail() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 400 }}>
                 <div style={{ textAlign: 'center' }}>
                     <div style={{ width: 44, height: 44, border: '3px solid #e5e7eb', borderTopColor: '#E74C3C', borderRadius: '50%', margin: '0 auto 14px', animation: 'spin 0.8s linear infinite' }}></div>
-                    <span style={{ color: '#9ca3af', fontSize: 14 }}>Chargement...</span>
+                    <span style={{ color: '#9ca3af', fontSize: 14 }}>{tr('Chargement...', 'Loading...')}</span>
                     <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
                 </div>
             </div>
@@ -111,8 +112,8 @@ export default function DeboucheDetail() {
         return (
             <div style={{ ...W, padding: '80px 24px', textAlign: 'center' }}>
                 <i className="fas fa-exclamation-circle" style={{ fontSize: 48, color: '#d1d5db', marginBottom: 16 }}></i>
-                <p style={{ color: '#9ca3af', fontSize: 16 }}>Debouche introuvable.</p>
-                <Link to="/formations" style={{ color: '#5BBCB4', fontWeight: 600, textDecoration: 'none', marginTop: 12, display: 'inline-block' }}>&larr; Retour aux formations</Link>
+                <p style={{ color: '#9ca3af', fontSize: 16 }}>{tr('Debouche introuvable.', 'Career not found.')}</p>
+                <Link to="/formations" style={{ color: '#5BBCB4', fontWeight: 600, textDecoration: 'none', marginTop: 12, display: 'inline-block' }}>&larr; {tr('Retour aux formations', 'Back to programmes')}</Link>
             </div>
         );
     }
@@ -141,7 +142,7 @@ export default function DeboucheDetail() {
                 <div style={W}>
                     {/* Breadcrumb */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 24, flexWrap: 'wrap' }}>
-                        <Link to="/formations" style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, textDecoration: 'none' }}>Formations</Link>
+                        <Link to="/formations" style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, textDecoration: 'none' }}>{tr('Formations', 'Programmes')}</Link>
                         <i className="fas fa-chevron-right" style={{ fontSize: 9, color: 'rgba(255,255,255,0.35)' }}></i>
                         {cat && (
                             <>
@@ -164,7 +165,7 @@ export default function DeboucheDetail() {
                         </div>
                         <div>
                             <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: '#E74C3C', textTransform: 'uppercase', background: 'rgba(231,76,60,0.15)', padding: '4px 12px', borderRadius: 20, border: '1px solid rgba(231,76,60,0.3)', display: 'inline-block', marginBottom: 10 }}>
-                                Debouche professionnel
+                                {tr('Debouche professionnel', 'Professional career')}
                             </span>
                             <h1 className="deb-hero-title" style={{ fontSize: 32, fontWeight: 800, color: 'white', margin: '0 0 8px', lineHeight: 1.2 }}>
                                 {debouche.title}
@@ -186,8 +187,8 @@ export default function DeboucheDetail() {
                     <div style={W}>
                         <div style={{ background: 'white', borderRadius: 18, padding: '32px', border: '1px solid #f0f0f0', textAlign: 'center' }}>
                             <div style={{ width: 48, height: 48, border: '3px solid #e5e7eb', borderTopColor: '#E74C3C', borderRadius: '50%', margin: '0 auto 16px', animation: 'spin 0.8s linear infinite' }}></div>
-                            <p style={{ fontSize: 15, fontWeight: 600, color: '#1B2A4A', marginBottom: 6 }}>Generation de la fiche metier en cours...</p>
-                            <p style={{ fontSize: 13, color: '#9ca3af', margin: 0 }}>L'IA analyse et prepare les details de ce metier</p>
+                            <p style={{ fontSize: 15, fontWeight: 600, color: '#1B2A4A', marginBottom: 6 }}>{tr('Generation de la fiche metier en cours...', 'Generating the career sheet...')}</p>
+                            <p style={{ fontSize: 13, color: '#9ca3af', margin: 0 }}>{tr("L'IA analyse et prepare les details de ce metier", 'The AI is analysing and preparing the details of this career')}</p>
                         </div>
                     </div>
                 </section>
@@ -196,9 +197,9 @@ export default function DeboucheDetail() {
             {/* Resume / Description */}
             <section style={{ padding: '32px 0 0' }}>
                 <div style={W}>
-                    <InfoCard icon="fas fa-info-circle" title="Description du metier" color="#E74C3C" bg="#fef2f2">
+                    <InfoCard icon="fas fa-info-circle" title={tr('Description du metier', 'Job description')} color="#E74C3C" bg="#fef2f2">
                         <p style={{ fontSize: 15, color: '#4b5563', lineHeight: 1.85, margin: 0 }}>
-                            {ai.resume || debouche.description || 'Aucune description disponible.'}
+                            {ai.resume || debouche.description || tr('Aucune description disponible.', 'No description available.')}
                         </p>
                     </InfoCard>
                 </div>
@@ -210,12 +211,12 @@ export default function DeboucheDetail() {
                     <div style={W}>
                         <div className="deb-grid2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
                             {ai.missions && (
-                                <InfoCard icon="fas fa-tasks" title="Missions principales" color="#3B82F6" bg="#eff6ff">
+                                <InfoCard icon="fas fa-tasks" title={tr('Missions principales', 'Main duties')} color="#3B82F6" bg="#eff6ff">
                                     <BulletList items={ai.missions} />
                                 </InfoCard>
                             )}
                             {ai.competences && (
-                                <InfoCard icon="fas fa-star" title="Competences requises" color="#F59E0B" bg="#fffbeb">
+                                <InfoCard icon="fas fa-star" title={tr('Competences requises', 'Required skills')} color="#F59E0B" bg="#fffbeb">
                                     <TagList items={ai.competences} color="#92400e" bg="#fef3c7" border="#fde68a" />
                                 </InfoCard>
                             )}
@@ -228,17 +229,17 @@ export default function DeboucheDetail() {
             {(ai.salaire_debutant || ai.salaire_senior) && (
                 <section style={{ padding: '20px 0 0' }}>
                     <div style={W}>
-                        <InfoCard icon="fas fa-money-bill-wave" title="Remuneration" color="#10B981" bg="#ecfdf5">
+                        <InfoCard icon="fas fa-money-bill-wave" title={tr('Remuneration', 'Salary')} color="#10B981" bg="#ecfdf5">
                             <div className="deb-salary-row" style={{ display: 'flex', gap: 16 }}>
                                 {ai.salaire_debutant && (
                                     <div style={{ flex: 1, background: '#f0fdf4', borderRadius: 14, padding: '18px 20px', border: '1px solid #bbf7d0' }}>
-                                        <div style={{ fontSize: 12, fontWeight: 600, color: '#6b7280', marginBottom: 6 }}>Debutant</div>
+                                        <div style={{ fontSize: 12, fontWeight: 600, color: '#6b7280', marginBottom: 6 }}>{tr('Debutant', 'Beginner')}</div>
                                         <div style={{ fontSize: 18, fontWeight: 800, color: '#16a34a' }}>{ai.salaire_debutant}</div>
                                     </div>
                                 )}
                                 {ai.salaire_senior && (
                                     <div style={{ flex: 1, background: '#ecfdf5', borderRadius: 14, padding: '18px 20px', border: '1px solid #a7f3d0' }}>
-                                        <div style={{ fontSize: 12, fontWeight: 600, color: '#6b7280', marginBottom: 6 }}>Senior / Experimente</div>
+                                        <div style={{ fontSize: 12, fontWeight: 600, color: '#6b7280', marginBottom: 6 }}>{tr('Senior / Experimente', 'Senior / Experienced')}</div>
                                         <div style={{ fontSize: 18, fontWeight: 800, color: '#059669' }}>{ai.salaire_senior}</div>
                                     </div>
                                 )}
@@ -254,12 +255,12 @@ export default function DeboucheDetail() {
                     <div style={W}>
                         <div className="deb-grid2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
                             {ai.outils && (
-                                <InfoCard icon="fas fa-tools" title="Outils & Technologies" color="#8B5CF6" bg="#f5f3ff">
+                                <InfoCard icon="fas fa-tools" title={tr('Outils & Technologies', 'Tools & Technologies')} color="#8B5CF6" bg="#f5f3ff">
                                     <TagList items={ai.outils} color="#6d28d9" bg="#ede9fe" border="#ddd6fe" />
                                 </InfoCard>
                             )}
                             {ai.secteurs && (
-                                <InfoCard icon="fas fa-building" title="Secteurs d'activite" color="#06B6D4" bg="#ecfeff">
+                                <InfoCard icon="fas fa-building" title={tr("Secteurs d'activite", 'Industry sectors')} color="#06B6D4" bg="#ecfeff">
                                     <BulletList items={ai.secteurs} />
                                 </InfoCard>
                             )}
@@ -274,12 +275,12 @@ export default function DeboucheDetail() {
                     <div style={W}>
                         <div className="deb-grid2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
                             {ai.formations_requises && (
-                                <InfoCard icon="fas fa-graduation-cap" title="Formations recommandees" color="#EC4899" bg="#fdf2f8">
+                                <InfoCard icon="fas fa-graduation-cap" title={tr('Formations recommandees', 'Recommended programmes')} color="#EC4899" bg="#fdf2f8">
                                     <BulletList items={ai.formations_requises} />
                                 </InfoCard>
                             )}
                             {ai.evolution && (
-                                <InfoCard icon="fas fa-chart-line" title="Evolution de carriere" color="#F97316" bg="#fff7ed">
+                                <InfoCard icon="fas fa-chart-line" title={tr('Evolution de carriere', 'Career progression')} color="#F97316" bg="#fff7ed">
                                     <BulletList items={ai.evolution} />
                                 </InfoCard>
                             )}
@@ -297,7 +298,7 @@ export default function DeboucheDetail() {
                                 <i className="fas fa-lightbulb"></i>
                             </div>
                             <div>
-                                <h3 style={{ fontSize: 15, fontWeight: 700, color: '#5BBCB4', margin: '0 0 8px' }}>Conseil pratique</h3>
+                                <h3 style={{ fontSize: 15, fontWeight: 700, color: '#5BBCB4', margin: '0 0 8px' }}>{tr('Conseil pratique', 'Practical tip')}</h3>
                                 <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', lineHeight: 1.75, margin: 0 }}>{ai.conseil}</p>
                             </div>
                         </div>
@@ -311,8 +312,8 @@ export default function DeboucheDetail() {
                     <div style={W}>
                         <div style={{ background: 'white', borderRadius: 18, padding: '24px 28px', border: '1px solid #f0f0f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap' }}>
                             <div>
-                                <h3 style={{ fontSize: 16, fontWeight: 700, color: '#1B2A4A', margin: '0 0 4px' }}>Formation associee</h3>
-                                <p style={{ fontSize: 13, color: '#9ca3af', margin: 0 }}>{cat.name} - Consultez le parcours et les videos TP</p>
+                                <h3 style={{ fontSize: 16, fontWeight: 700, color: '#1B2A4A', margin: '0 0 4px' }}>{tr('Formation associee', 'Related programme')}</h3>
+                                <p style={{ fontSize: 13, color: '#9ca3af', margin: 0 }}>{cat.name} - {tr('Consultez le parcours et les videos TP', 'Browse the path and the practical videos')}</p>
                             </div>
                             <Link to={`/formations/${cat.id}`} style={{
                                 background: '#5BBCB4', color: 'white', padding: '10px 24px', borderRadius: 50,
@@ -320,7 +321,7 @@ export default function DeboucheDetail() {
                                 display: 'flex', alignItems: 'center', gap: 8,
                             }}>
                                 <i className="fas fa-arrow-right"></i>
-                                Voir la formation
+                                {tr('Voir la formation', 'View the programme')}
                             </Link>
                         </div>
                     </div>
@@ -331,7 +332,7 @@ export default function DeboucheDetail() {
             {siblings.length > 0 && (
                 <section style={{ padding: '12px 0 60px' }}>
                     <div style={W}>
-                        <h2 style={{ fontSize: 18, fontWeight: 800, color: '#1B2A4A', marginBottom: 16 }}>Autres debouches de cette formation</h2>
+                        <h2 style={{ fontSize: 18, fontWeight: 800, color: '#1B2A4A', marginBottom: 16 }}>{tr('Autres debouches de cette formation', 'Other careers in this programme')}</h2>
                         <div className="deb-siblings-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14 }}>
                             {siblings.map(s => (
                                 <Link

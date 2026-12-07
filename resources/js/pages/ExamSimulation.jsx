@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useLang } from '../context/LangContext';
 import api from '../api';
+import { tr, isEn } from '../i18n';
 
 const TEAL = '#5BBCB4';
 const NAVY = '#1B2A4A';
@@ -35,7 +36,7 @@ function scoreBg(score) {
 function formatDate(dateStr) {
     if (!dateStr) return '';
     const d = new Date(dateStr);
-    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+    return d.toLocaleDateString(isEn() ? 'en-GB' : 'fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 // Simple markdown renderer: handles **bold**, ## headings, - bullets, newlines
@@ -137,7 +138,7 @@ function ConfirmModal({ exam, onClose, onStart }) {
                         <div style={{ width: 38, height: 38, borderRadius: 10, background: 'rgba(255,255,255,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17 }}>
                             <i className="fas fa-clock"></i>
                         </div>
-                        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>Lancer la simulation</h2>
+                        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>{tr('Lancer la simulation', 'Start the simulation')}</h2>
                     </div>
                     <button onClick={onClose} style={{
                         background: 'rgba(255,255,255,0.12)', border: 'none', borderRadius: 8,
@@ -174,7 +175,7 @@ function ConfirmModal({ exam, onClose, onStart }) {
                     <div style={{ marginBottom: 24 }}>
                         <label style={{ fontSize: 13, fontWeight: 700, color: NAVY, display: 'block', marginBottom: 12 }}>
                             <i className="fas fa-hourglass-half" style={{ marginRight: 7, color: TEAL }}></i>
-                            Choisissez la duree
+                            {tr('Choisissez la duree', 'Choose the duration')}
                         </label>
                         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                             {DURATIONS.map(d => (
@@ -203,7 +204,7 @@ function ConfirmModal({ exam, onClose, onStart }) {
                     }}>
                         <i className="fas fa-exclamation-triangle" style={{ color: '#f59e0b', fontSize: 14, marginTop: 1, flexShrink: 0 }}></i>
                         <p style={{ margin: 0, fontSize: 12, color: '#92400e', lineHeight: 1.6 }}>
-                            Une fois lance, le chronometre ne peut pas etre mis en pause. Assurez-vous d'etre pret avant de commencer.
+                            {tr("Une fois lance, le chronometre ne peut pas etre mis en pause. Assurez-vous d'etre pret avant de commencer.", 'Once started, the timer cannot be paused. Make sure you are ready before you begin.')}
                         </p>
                     </div>
 
@@ -218,7 +219,7 @@ function ConfirmModal({ exam, onClose, onStart }) {
                                 cursor: 'pointer', fontFamily: 'inherit',
                             }}
                         >
-                            Annuler
+                            {tr('Annuler', 'Cancel')}
                         </button>
                         <button
                             onClick={handleStart}
@@ -233,8 +234,8 @@ function ConfirmModal({ exam, onClose, onStart }) {
                             }}
                         >
                             {starting
-                                ? <><i className="fas fa-circle-notch fa-spin" style={{ marginRight: 8 }}></i>Lancement...</>
-                                : <><i className="fas fa-play" style={{ marginRight: 8 }}></i>Commencer ({duration} min)</>
+                                ? <><i className="fas fa-circle-notch fa-spin" style={{ marginRight: 8 }}></i>{tr('Lancement...', 'Starting...')}</>
+                                : <><i className="fas fa-play" style={{ marginRight: 8 }}></i>{tr('Commencer', 'Start')} ({duration} min)</>
                             }
                         </button>
                     </div>
@@ -334,7 +335,7 @@ function ExamCard({ exam, onStart }) {
                     onMouseLeave={e => e.currentTarget.style.boxShadow = '0 2px 8px rgba(91,188,180,0.30)'}
                 >
                     <i className="fas fa-play"></i>
-                    Commencer
+                    {tr('Commencer', 'Start')}
                 </button>
             </div>
         </div>
@@ -379,7 +380,7 @@ function SimulationRow({ sim, onView }) {
             {/* Info */}
             <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 14, fontWeight: 700, color: NAVY, marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {sim.exam?.title || sim.exam_title || 'Examen'}
+                    {sim.exam?.title || sim.exam_title || tr('Examen', 'Exam')}
                 </div>
                 <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 11, color: '#9ca3af' }}>
@@ -406,11 +407,11 @@ function SimulationRow({ sim, onView }) {
                         fontSize: 11, fontWeight: 700, padding: '4px 12px', borderRadius: 20,
                         background: scoreBg(score), color: scoreColor(score),
                     }}>
-                        {score >= 70 ? 'Reussi' : score >= 50 ? 'Passable' : 'A revoir'}
+                        {score >= 70 ? tr('Reussi', 'Passed') : score >= 50 ? tr('Passable', 'Fair') : tr('A revoir', 'Needs review')}
                     </span>
                 ) : (
                     <span style={{ fontSize: 11, fontWeight: 700, padding: '4px 12px', borderRadius: 20, background: '#fef3c7', color: '#b45309' }}>
-                        En cours
+                        {tr('En cours', 'In progress')}
                     </span>
                 )}
                 <i className="fas fa-chevron-right" style={{ fontSize: 11, color: '#d1d5db' }}></i>
@@ -494,10 +495,10 @@ function AILoadingScreen() {
                 </div>
 
                 <h2 style={{ fontSize: 22, fontWeight: 800, color: 'white', marginBottom: 10 }}>
-                    L'IA evalue vos reponses{dots}
+                    {tr("L'IA evalue vos reponses", 'The AI is marking your answers')}{dots}
                 </h2>
                 <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', maxWidth: 360, margin: '0 auto', lineHeight: 1.7 }}>
-                    Notre intelligence artificielle analyse votre copie et prepare un retour personnalise. Cela peut prendre quelques secondes.
+                    {tr('Notre intelligence artificielle analyse votre copie et prepare un retour personnalise. Cela peut prendre quelques secondes.', 'Our artificial intelligence is analysing your answers and preparing personalised feedback. This may take a few seconds.')}
                 </p>
 
                 <style>{`
@@ -606,7 +607,7 @@ export default function ExamSimulation() {
             fetchStats();
             setView('results');
         } catch (err) {
-            setError('Erreur lors de la soumission automatique. Veuillez reessayer.');
+            setError(tr('Erreur lors de la soumission automatique. Veuillez reessayer.', 'Error during automatic submission. Please try again.'));
             setView('simulation');
             setAutoSubmitted(false);
         } finally {
@@ -660,7 +661,7 @@ export default function ExamSimulation() {
             setConfirmExam(null);
             setView('simulation');
         } catch (err) {
-            const msg = err.response?.data?.message || 'Impossible de lancer la simulation.';
+            const msg = err.response?.data?.message || tr('Impossible de lancer la simulation.', 'Unable to start the simulation.');
             setError(msg);
         }
     };
@@ -686,7 +687,7 @@ export default function ExamSimulation() {
     const handleManualSubmit = async () => {
         if (submitting || !activeSimulation) return;
         if (!answers.trim() && uploadedImages.length === 0) {
-            setError('Veuillez rediger vos reponses ou ajouter des photos de votre copie.');
+            setError(tr('Veuillez rediger vos reponses ou ajouter des photos de votre copie.', 'Please write your answers or add photos of your answer sheet.'));
             return;
         }
         setError(null);
@@ -726,7 +727,7 @@ export default function ExamSimulation() {
             fetchStats();
             setView('results');
         } catch (err) {
-            setError(err.response?.data?.message || err.response?.data?.error || 'Erreur lors de la soumission.');
+            setError(err.response?.data?.message || err.response?.data?.error || tr('Erreur lors de la soumission.', 'Error during submission.'));
             setView('simulation');
         } finally {
             setSubmitting(false);
@@ -805,7 +806,7 @@ export default function ExamSimulation() {
                         {/* Exam title */}
                         <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: 11, color: TEAL, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                                Simulation en cours
+                                {tr('Simulation en cours', 'Simulation in progress')}
                             </div>
                             <div style={{
                                 fontSize: 14, fontWeight: 700, color: NAVY,
@@ -821,7 +822,7 @@ export default function ExamSimulation() {
                             minWidth: 120,
                         }}>
                             <div style={{ fontSize: 9, fontWeight: 700, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 2 }}>
-                                Temps restant
+                                {tr('Temps restant', 'Time left')}
                             </div>
                             <div style={{
                                 fontSize: 28, fontWeight: 800, color: timerColor,
@@ -855,7 +856,7 @@ export default function ExamSimulation() {
                                 }}
                             >
                                 <i className="fas fa-paper-plane"></i>
-                                Soumettre
+                                {tr('Soumettre', 'Submit')}
                             </button>
                         </div>
                     </div>
@@ -887,8 +888,8 @@ export default function ExamSimulation() {
                         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'white' }}>
                             <div style={{ textAlign: 'center', color: '#9ca3af' }}>
                                 <i className="fas fa-file-pdf" style={{ fontSize: 48, marginBottom: 12, color: '#e5e7eb' }}></i>
-                                <p style={{ fontSize: 14 }}>Aucun fichier PDF disponible pour ce sujet.</p>
-                                <p style={{ fontSize: 12 }}>Redigez vos reponses directement.</p>
+                                <p style={{ fontSize: 14 }}>{tr('Aucun fichier PDF disponible pour ce sujet.', 'No PDF file available for this paper.')}</p>
+                                <p style={{ fontSize: 12 }}>{tr('Redigez vos reponses directement.', 'Write your answers directly.')}</p>
                             </div>
                         </div>
                     )}
@@ -919,8 +920,8 @@ export default function ExamSimulation() {
                         }}>
                             <i className="fas fa-pen-alt" style={{ color: TEAL, fontSize: 14 }}></i>
                             <div style={{ flex: 1 }}>
-                                <div style={{ fontSize: 14, fontWeight: 700, color: NAVY }}>Vos reponses</div>
-                                <div style={{ fontSize: 11, color: '#9ca3af' }}>Lisez le sujet a gauche et redigez ici</div>
+                                <div style={{ fontSize: 14, fontWeight: 700, color: NAVY }}>{tr('Vos reponses', 'Your answers')}</div>
+                                <div style={{ fontSize: 11, color: '#9ca3af' }}>{tr('Lisez le sujet a gauche et redigez ici', 'Read the paper on the left and write here')}</div>
                             </div>
                         </div>
 
@@ -928,7 +929,7 @@ export default function ExamSimulation() {
                         <textarea
                             value={answers}
                             onChange={e => setAnswers(e.target.value)}
-                            placeholder={"Redigez vos reponses ici...\nOu utilisez le bouton photo ci-dessous pour envoyer une photo de votre copie papier."}
+                            placeholder={tr("Redigez vos reponses ici...\nOu utilisez le bouton photo ci-dessous pour envoyer une photo de votre copie papier.", "Write your answers here...\nOr use the photo button below to send a photo of your paper answer sheet.")}
                             style={{
                                 flex: 1, border: 'none', outline: 'none', resize: 'none',
                                 padding: '16px 18px', fontSize: 13, lineHeight: 1.7,
@@ -953,7 +954,7 @@ export default function ExamSimulation() {
                                     ))}
                                 </div>
                                 <p style={{ fontSize: 10, color: '#9ca3af', margin: '6px 0 0' }}>
-                                    {uploadedImages.length}/5 photo{uploadedImages.length > 1 ? 's' : ''} — L'IA analysera vos reponses manuscrites
+                                    {uploadedImages.length}/5 photo{uploadedImages.length > 1 ? 's' : ''} — {tr("L'IA analysera vos reponses manuscrites", 'The AI will analyse your handwritten answers')}
                                 </p>
                             </div>
                         )}
@@ -986,11 +987,11 @@ export default function ExamSimulation() {
                                         display: 'flex', alignItems: 'center', gap: 5, fontFamily: 'inherit',
                                     }}
                                 >
-                                    <i className="fas fa-camera"></i> Photo
+                                    <i className="fas fa-camera"></i> {tr('Photo', 'Photo')}
                                     {uploadedImages.length > 0 && <span style={{ fontSize: 10 }}>({uploadedImages.length})</span>}
                                 </button>
                                 <span style={{ fontSize: 10, color: '#9ca3af' }}>
-                                    {answers.length > 0 ? `${answers.length} car.` : ''}
+                                    {answers.length > 0 ? `${answers.length} ${tr('car.', 'char.')}` : ''}
                                 </span>
                             </div>
                             <button
@@ -1007,9 +1008,9 @@ export default function ExamSimulation() {
                                 }}
                             >
                                 {submitting ? (
-                                    <><i className="fas fa-circle-notch fa-spin"></i> Correction...</>
+                                    <><i className="fas fa-circle-notch fa-spin"></i> {tr('Correction...', 'Marking...')}</>
                                 ) : (
-                                    <><i className="fas fa-paper-plane"></i> Soumettre</>
+                                    <><i className="fas fa-paper-plane"></i> {tr('Soumettre', 'Submit')}</>
                                 )}
                             </button>
                         </div>
@@ -1037,7 +1038,7 @@ export default function ExamSimulation() {
                     <div style={{ ...W, textAlign: 'center' }}>
                         <div style={{ fontSize: 12, fontWeight: 700, color: TEAL, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 20 }}>
                             <i className="fas fa-check-circle" style={{ marginRight: 6 }}></i>
-                            Simulation terminee
+                            {tr('Simulation terminee', 'Simulation complete')}
                         </div>
 
                         <ScoreCircle score={score} />
@@ -1047,8 +1048,8 @@ export default function ExamSimulation() {
                                 fontSize: 20, fontWeight: 800, color: 'white', marginBottom: 6,
                             }}>
                                 {score !== null
-                                    ? (score >= 70 ? 'Excellent travail !' : score >= 50 ? 'Travail correct' : 'A renforcer')
-                                    : 'Evaluation terminee'
+                                    ? (score >= 70 ? tr('Excellent travail !', 'Excellent work!') : score >= 50 ? tr('Travail correct', 'Decent work') : tr('A renforcer', 'Needs improvement'))
+                                    : tr('Evaluation terminee', 'Evaluation complete')
                                 }
                             </div>
                             {exam?.title && (
@@ -1075,7 +1076,7 @@ export default function ExamSimulation() {
                                     <div style={{ width: 1, background: 'rgba(255,255,255,0.12)' }} />
                                     <div style={{ textAlign: 'center' }}>
                                         <div style={{ fontSize: 20, fontWeight: 800, color: 'white' }}>{sim.duration_minutes || currentResult.duration_minutes} min</div>
-                                        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', marginTop: 2 }}>Duree</div>
+                                        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', marginTop: 2 }}>{tr('Duree', 'Duration')}</div>
                                     </div>
                                 </>}
                             </div>
@@ -1104,8 +1105,8 @@ export default function ExamSimulation() {
                                     <i className="fas fa-robot"></i>
                                 </div>
                                 <div>
-                                    <div style={{ fontSize: 15, fontWeight: 800, color: NAVY }}>Correction par IA</div>
-                                    <div style={{ fontSize: 11, color: '#9ca3af' }}>Analyse detaillee de votre copie</div>
+                                    <div style={{ fontSize: 15, fontWeight: 800, color: NAVY }}>{tr('Correction par IA', 'AI marking')}</div>
+                                    <div style={{ fontSize: 11, color: '#9ca3af' }}>{tr('Analyse detaillee de votre copie', 'Detailed analysis of your answers')}</div>
                                 </div>
                             </div>
                             <div style={{ padding: '24px 28px' }}>
@@ -1118,7 +1119,7 @@ export default function ExamSimulation() {
                             padding: '40px', textAlign: 'center', marginBottom: 24,
                         }}>
                             <i className="fas fa-clock" style={{ fontSize: 32, color: '#d1d5db', marginBottom: 12, display: 'block' }}></i>
-                            <p style={{ color: '#9ca3af', fontSize: 14 }}>L'evaluation IA n'est pas encore disponible pour cette simulation.</p>
+                            <p style={{ color: '#9ca3af', fontSize: 14 }}>{tr("L'evaluation IA n'est pas encore disponible pour cette simulation.", 'AI evaluation is not yet available for this simulation.')}</p>
                         </div>
                     )}
 
@@ -1134,7 +1135,7 @@ export default function ExamSimulation() {
                                 display: 'flex', alignItems: 'center', gap: 8,
                             }}>
                                 <i className="fas fa-pen-alt" style={{ color: TEAL, fontSize: 14 }}></i>
-                                <span style={{ fontSize: 14, fontWeight: 700, color: NAVY }}>Votre copie</span>
+                                <span style={{ fontSize: 14, fontWeight: 700, color: NAVY }}>{tr('Votre copie', 'Your answers')}</span>
                             </div>
                             <div style={{ padding: '20px 28px' }}>
                                 <p style={{ fontSize: 13, color: '#374151', lineHeight: 1.8, whiteSpace: 'pre-wrap', margin: 0 }}>
@@ -1158,7 +1159,7 @@ export default function ExamSimulation() {
                             }}
                         >
                             <i className="fas fa-play"></i>
-                            Nouvelle simulation
+                            {tr('Nouvelle simulation', 'New simulation')}
                         </button>
                         <button
                             onClick={handleBackToList}
@@ -1171,7 +1172,7 @@ export default function ExamSimulation() {
                             }}
                         >
                             <i className="fas fa-list"></i>
-                            Retour a la liste
+                            {tr('Retour a la liste', 'Back to list')}
                         </button>
                     </div>
                 </div>
@@ -1195,10 +1196,10 @@ export default function ExamSimulation() {
                             INSAM-IA
                         </span>
                         <h1 style={{ fontSize: 30, fontWeight: 800, color: 'white', margin: '10px 0 10px', lineHeight: 1.2 }}>
-                            Simulation d'Examen
+                            {tr("Simulation d'Examen", 'Exam Simulation')}
                         </h1>
                         <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14, lineHeight: 1.6, maxWidth: 520, margin: 0 }}>
-                            Testez-vous en conditions reelles avec chronometre et correction IA
+                            {tr('Testez-vous en conditions reelles avec chronometre et correction IA', 'Test yourself in real exam conditions with a timer and AI marking')}
                         </p>
                     </div>
 
@@ -1206,10 +1207,10 @@ export default function ExamSimulation() {
                     {stats && (
                         <div style={{ display: 'flex', gap: 0, flexWrap: 'wrap', marginBottom: 0 }}>
                             {[
-                                { icon: 'fas fa-clipboard-list', val: stats.total ?? 0, label: 'Simulations', color: TEAL },
-                                { icon: 'fas fa-chart-bar', val: stats.average_score != null ? `${Math.round(stats.average_score)}/100` : '–', label: 'Score moyen', color: '#fbbf24' },
-                                { icon: 'fas fa-trophy', val: stats.best_score != null ? `${stats.best_score}/100` : '–', label: 'Meilleur score', color: '#34d399' },
-                                { icon: 'fas fa-check-circle', val: stats.completed ?? 0, label: 'Terminees', color: '#818cf8' },
+                                { icon: 'fas fa-clipboard-list', val: stats.total ?? 0, label: tr('Simulations', 'Simulations'), color: TEAL },
+                                { icon: 'fas fa-chart-bar', val: stats.average_score != null ? `${Math.round(stats.average_score)}/100` : '–', label: tr('Score moyen', 'Average score'), color: '#fbbf24' },
+                                { icon: 'fas fa-trophy', val: stats.best_score != null ? `${stats.best_score}/100` : '–', label: tr('Meilleur score', 'Best score'), color: '#34d399' },
+                                { icon: 'fas fa-check-circle', val: stats.completed ?? 0, label: tr('Terminees', 'Completed'), color: '#818cf8' },
                             ].map((s, i) => (
                                 <div key={i} style={{
                                     display: 'flex', alignItems: 'center', gap: 12,
@@ -1237,8 +1238,8 @@ export default function ExamSimulation() {
                     {/* Tabs */}
                     <div style={{ display: 'flex', gap: 0, marginTop: stats ? 8 : 0 }}>
                         {[
-                            { key: 'start', label: 'Lancer une simulation', icon: 'fas fa-play' },
-                            { key: 'results', label: 'Mes resultats', icon: 'fas fa-chart-line' },
+                            { key: 'start', label: tr('Lancer une simulation', 'Start a simulation'), icon: 'fas fa-play' },
+                            { key: 'results', label: tr('Mes resultats', 'My results'), icon: 'fas fa-chart-line' },
                         ].map(tab => (
                             <button
                                 key={tab.key}
@@ -1302,7 +1303,7 @@ export default function ExamSimulation() {
                                         minWidth: 200,
                                     }}
                                 >
-                                    <option value="">Toutes les categories</option>
+                                    <option value="">{tr('Toutes les categories', 'All categories')}</option>
                                     {categories.map(c => (
                                         <option key={c.id} value={c.id}>{c.name}</option>
                                     ))}
@@ -1315,7 +1316,7 @@ export default function ExamSimulation() {
 
                             {!loadingExams && (
                                 <span style={{ fontSize: 13, color: '#6b7280' }}>
-                                    {exams.length} examen{exams.length !== 1 ? 's' : ''} disponible{exams.length !== 1 ? 's' : ''}
+                                    {tr(`${exams.length} examen${exams.length !== 1 ? 's' : ''} disponible${exams.length !== 1 ? 's' : ''}`, `${exams.length} exam${exams.length !== 1 ? 's' : ''} available`)}
                                 </span>
                             )}
                         </div>
@@ -1355,10 +1356,10 @@ export default function ExamSimulation() {
                                     <i className="fas fa-file-alt"></i>
                                 </div>
                                 <h3 style={{ fontSize: 18, fontWeight: 700, color: NAVY, marginBottom: 8 }}>
-                                    Aucun examen disponible
+                                    {tr('Aucun examen disponible', 'No exams available')}
                                 </h3>
                                 <p style={{ color: '#9ca3af', fontSize: 14 }}>
-                                    {categoryFilter ? 'Aucun examen pour cette categorie.' : 'Aucun examen disponible pour le moment.'}
+                                    {categoryFilter ? tr('Aucun examen pour cette categorie.', 'No exams in this category.') : tr('Aucun examen disponible pour le moment.', 'No exams available at the moment.')}
                                 </p>
                                 {categoryFilter && (
                                     <button
@@ -1369,7 +1370,7 @@ export default function ExamSimulation() {
                                             fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
                                         }}
                                     >
-                                        Voir tous les examens
+                                        {tr('Voir tous les examens', 'View all exams')}
                                     </button>
                                 )}
                             </div>
@@ -1421,10 +1422,10 @@ export default function ExamSimulation() {
                                     <i className="fas fa-chart-line"></i>
                                 </div>
                                 <h3 style={{ fontSize: 18, fontWeight: 700, color: NAVY, marginBottom: 8 }}>
-                                    Aucune simulation pour le moment
+                                    {tr('Aucune simulation pour le moment', 'No simulations yet')}
                                 </h3>
                                 <p style={{ color: '#9ca3af', fontSize: 14, marginBottom: 20 }}>
-                                    Lancez votre premiere simulation pour voir vos resultats ici.
+                                    {tr('Lancez votre premiere simulation pour voir vos resultats ici.', 'Start your first simulation to see your results here.')}
                                 </p>
                                 <button
                                     onClick={() => setActiveTab('start')}
@@ -1438,7 +1439,7 @@ export default function ExamSimulation() {
                                     }}
                                 >
                                     <i className="fas fa-play"></i>
-                                    Lancer une simulation
+                                    {tr('Lancer une simulation', 'Start a simulation')}
                                 </button>
                             </div>
                         )}

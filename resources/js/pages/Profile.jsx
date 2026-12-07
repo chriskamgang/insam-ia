@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
 import { C, GRADIENT, PageShell } from '../components/v2/ui';
 import { useMyStats, formatDuration as fmtActivity, PointsPanel } from '../components/v2/activity';
+import { tr, isEn } from '../i18n';
 
 // Profil (maquette du 26/11/2026) : avatar, 3 statistiques, menu, deconnexion.
 // Les anciennes fonctions (edition, langue, infos du compte) s'ouvrent depuis le menu.
@@ -147,7 +148,7 @@ export default function Profile() {
                 setFiliere(u.filiere || '');
                 setNiveau(u.niveau || '');
             })
-            .catch(() => setError('Impossible de charger le profil.'))
+            .catch(() => setError(tr('Impossible de charger le profil.', 'Unable to load the profile.')))
             .finally(() => setLoading(false));
 
         api.get('/api/my-results')
@@ -178,7 +179,7 @@ export default function Profile() {
             setSaved(true);
             setTimeout(() => setSaved(false), 3000);
         } catch (err) {
-            setError(err.response?.data?.message || 'Erreur lors de la sauvegarde.');
+            setError(err.response?.data?.message || tr('Erreur lors de la sauvegarde.', 'Error while saving.'));
         } finally {
             setSaving(false);
         }
@@ -206,48 +207,48 @@ export default function Profile() {
                 <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <div style={{ textAlign: 'center', color: C.muted }}>
                         <i className="fas fa-spinner fa-spin" style={{ fontSize: 34, color: C.green700, marginBottom: 14 }} />
-                        <p style={{ fontSize: 15 }}>Chargement du profil...</p>
+                        <p style={{ fontSize: 15 }}>{tr('Chargement du profil...', 'Loading profile...')}</p>
                     </div>
                 </div>
             </PageShell>
         );
     }
 
-    const displayName = profile?.name || [prenom, nom].filter(Boolean).join(' ') || 'Utilisateur';
+    const displayName = profile?.name || [prenom, nom].filter(Boolean).join(' ') || tr('Utilisateur', 'User');
     const email = profile?.email || '';
     const role = profile?.role || 'etudiant';
     const photo = profile?.avatar_url || profile?.avatar || profile?.photo || user?.avatar_url || user?.avatar || user?.photo;
 
     const roleLabel = {
-        admin: 'Administrateur',
-        teacher: 'Enseignant',
-        etudiant: 'Étudiant',
-        student: 'Étudiant',
+        admin: tr('Administrateur', 'Administrator'),
+        teacher: tr('Enseignant', 'Teacher'),
+        etudiant: tr('Étudiant', 'Student'),
+        student: tr('Étudiant', 'Student'),
     }[role] || role;
 
     const levelLabel = stats.avg_score === null ? '—'
         : stats.avg_score >= 80 ? 'Expert'
-            : stats.avg_score >= 60 ? 'Intermédiaire'
-                : 'Débutant';
+            : stats.avg_score >= 60 ? tr('Intermédiaire', 'Intermediate')
+                : tr('Débutant', 'Beginner');
 
     const timeLabel = formatDuration(stats.time_spent);
     const statCards = [
         followed !== null
-            ? { icon: 'fa-book-open', value: followed, label: 'Cours suivis' }
-            : { icon: 'fa-clipboard-check', value: stats.quiz_count, label: 'Quiz complétés' },
-        { icon: 'fa-trophy', value: stats.avg_score !== null ? `${stats.avg_score}%` : '—', label: 'Score moyen' },
+            ? { icon: 'fa-book-open', value: followed, label: tr('Cours suivis', 'Courses followed') }
+            : { icon: 'fa-clipboard-check', value: stats.quiz_count, label: tr('Quiz complétés', 'Quizzes completed') },
+        { icon: 'fa-trophy', value: stats.avg_score !== null ? `${stats.avg_score}%` : '—', label: tr('Score moyen', 'Average score') },
         myStats
-            ? { icon: 'fa-clock', value: fmtActivity(myStats.time.total_seconds), label: 'Temps passé' }
+            ? { icon: 'fa-clock', value: fmtActivity(myStats.time.total_seconds), label: tr('Temps passé', 'Time spent') }
             : timeLabel
-                ? { icon: 'fa-clock', value: timeLabel, label: 'Temps passé' }
-                : { icon: 'fa-star', value: levelLabel, label: 'Niveau' },
+                ? { icon: 'fa-clock', value: timeLabel, label: tr('Temps passé', 'Time spent') }
+                : { icon: 'fa-star', value: levelLabel, label: tr('Niveau', 'Level') },
     ];
 
     const MENU = [
-        { key: 'profil', icon: 'fa-user', label: 'Mon Profil' },
-        { key: 'resultats', icon: 'fa-chart-simple', label: 'Mes Résultats' },
-        { key: 'parametres', icon: 'fa-gear', label: 'Paramètres' },
-        { key: 'aide', icon: 'fa-circle-question', label: 'Aide & Support' },
+        { key: 'profil', icon: 'fa-user', label: tr('Mon Profil', 'My Profile') },
+        { key: 'resultats', icon: 'fa-chart-simple', label: tr('Mes Résultats', 'My Results') },
+        { key: 'parametres', icon: 'fa-gear', label: tr('Paramètres', 'Settings') },
+        { key: 'aide', icon: 'fa-circle-question', label: tr('Aide & Support', 'Help & Support') },
     ];
 
     return (
@@ -255,7 +256,7 @@ export default function Profile() {
             <style>{css}</style>
             <div className="pf">
                 <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '14px 0 0' }}>
-                        <button type="button" onClick={() => openSection('parametres')} aria-label="Paramètres"
+                        <button type="button" onClick={() => openSection('parametres')} aria-label={tr('Paramètres', 'Settings')}
                             style={{ width: 40, height: 40, borderRadius: '50%', border: 0, background: '#fff', boxShadow: '0 4px 12px rgba(20,60,50,.10)', cursor: 'pointer', color: C.green700, fontSize: 17 }}>
                             <i className="fas fa-gear" />
                         </button>
@@ -303,7 +304,7 @@ export default function Profile() {
 
                         <button type="button" className="pf-logout" onClick={handleLogout} disabled={loggingOut}>
                             <i className={`fas ${loggingOut ? 'fa-spinner fa-spin' : 'fa-right-from-bracket'}`} />
-                            Se déconnecter
+                            {tr('Se déconnecter', 'Log out')}
                         </button>
                     </div>
 
@@ -311,7 +312,7 @@ export default function Profile() {
                     <div ref={panelRef} style={{ minWidth: 0, scrollMarginTop: 16 }}>
                         {section === 'profil' && (
                             <div className="pf-card">
-                                <h3 className="pf-h3">Informations personnelles</h3>
+                                <h3 className="pf-h3">{tr('Informations personnelles', 'Personal information')}</h3>
 
                                 {error && (
                                     <div className="pf-alert" style={{ background: '#FDECEA', color: '#C0392B' }}>
@@ -320,55 +321,55 @@ export default function Profile() {
                                 )}
                                 {saved && (
                                     <div className="pf-alert" style={{ background: C.mint, color: C.green700 }}>
-                                        <i className="fas fa-circle-check" />Profil mis à jour avec succès !
+                                        <i className="fas fa-circle-check" />{tr('Profil mis à jour avec succès !', 'Profile updated successfully!')}
                                     </div>
                                 )}
 
                                 <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                                     <div className="pf-2">
                                         <div className="pf-field">
-                                            <label htmlFor="pf-prenom">Prénom</label>
-                                            <input id="pf-prenom" className="pf-input" value={prenom} onChange={e => setPrenom(e.target.value)} placeholder="Votre prénom" />
+                                            <label htmlFor="pf-prenom">{tr('Prénom', 'First name')}</label>
+                                            <input id="pf-prenom" className="pf-input" value={prenom} onChange={e => setPrenom(e.target.value)} placeholder={tr('Votre prénom', 'Your first name')} />
                                         </div>
                                         <div className="pf-field">
-                                            <label htmlFor="pf-nom">Nom</label>
-                                            <input id="pf-nom" className="pf-input" value={nom} onChange={e => setNom(e.target.value)} placeholder="Votre nom" />
+                                            <label htmlFor="pf-nom">{tr('Nom', 'Last name')}</label>
+                                            <input id="pf-nom" className="pf-input" value={nom} onChange={e => setNom(e.target.value)} placeholder={tr('Votre nom', 'Your last name')} />
                                         </div>
                                     </div>
 
                                     <div className="pf-field">
-                                        <label htmlFor="pf-email">Adresse e-mail</label>
+                                        <label htmlFor="pf-email">{tr('Adresse e-mail', 'Email address')}</label>
                                         <div style={{ position: 'relative' }}>
                                             <input id="pf-email" className="pf-input" value={email} readOnly />
                                             <i className="fas fa-lock" style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', color: C.green300, fontSize: 13 }} />
                                         </div>
-                                        <span style={{ fontSize: 12, color: C.muted }}>L'e-mail ne peut pas être modifié.</span>
+                                        <span style={{ fontSize: 12, color: C.muted }}>{tr("L'e-mail ne peut pas être modifié.", 'The email cannot be changed.')}</span>
                                     </div>
 
                                     <div className="pf-2">
                                         <div className="pf-field">
-                                            <label htmlFor="pf-filiere">Filière</label>
+                                            <label htmlFor="pf-filiere">{tr('Filière', 'Field of study')}</label>
                                             <select id="pf-filiere" className="pf-input" value={filiere} onChange={e => setFiliere(e.target.value)}>
-                                                <option value="">Sélectionnez votre filière</option>
+                                                <option value="">{tr('Sélectionnez votre filière', 'Select your field of study')}</option>
                                                 {categories.map(cat => (
                                                     <option key={cat.id} value={cat.name}>{cat.name}</option>
                                                 ))}
                                             </select>
                                         </div>
                                         <div className="pf-field">
-                                            <label htmlFor="pf-niveau">Niveau</label>
+                                            <label htmlFor="pf-niveau">{tr('Niveau', 'Level')}</label>
                                             <select id="pf-niveau" className="pf-input" value={niveau} onChange={e => setNiveau(e.target.value)}>
-                                                <option value="">Sélectionnez</option>
-                                                <option value="BTS1">Niveau 1 – Début BTS</option>
-                                                <option value="BTS2">Niveau 2 – BTS</option>
-                                                <option value="LICENCE">Niveau 3 – Licence</option>
-                                                <option value="BTS3">Niveau 3 – BTS 3 (santé)</option>
-                                                <option value="M1">Niveau 4 – Master 1</option>
-                                                <option value="M2">Niveau 5 – Master 2</option>
+                                                <option value="">{tr('Sélectionnez', 'Select')}</option>
+                                                <option value="BTS1">{tr('Niveau 1 – Début BTS', 'Level 1 – BTS Start')}</option>
+                                                <option value="BTS2">{tr('Niveau 2 – BTS', 'Level 2 – BTS')}</option>
+                                                <option value="LICENCE">{tr('Niveau 3 – Licence', "Level 3 – Bachelor's")}</option>
+                                                <option value="BTS3">{tr('Niveau 3 – BTS 3 (santé)', 'Level 3 – BTS 3 (health)')}</option>
+                                                <option value="M1">{tr('Niveau 4 – Master 1', 'Level 4 – Master 1')}</option>
+                                                <option value="M2">{tr('Niveau 5 – Master 2', 'Level 5 – Master 2')}</option>
                                                 <option value="HND1">HND – Level 1</option>
                                                 <option value="HND2">HND – Level 2</option>
                                                 {niveau === 'HND3' && <option value="HND3">HND 3</option>}
-                                                {/^L\d$/.test(niveau) && <option value={niveau}>Licence ({niveau})</option>}
+                                                {/^L\d$/.test(niveau) && <option value={niveau}>{tr('Licence', "Bachelor's")} ({niveau})</option>}
                                             </select>
                                         </div>
                                     </div>
@@ -380,8 +381,8 @@ export default function Profile() {
                                         cursor: saving ? 'not-allowed' : 'pointer', alignSelf: 'flex-start',
                                     }}>
                                         {saving
-                                            ? <><i className="fas fa-spinner fa-spin" /> Sauvegarde...</>
-                                            : <><i className="fas fa-floppy-disk" /> Sauvegarder</>}
+                                            ? <><i className="fas fa-spinner fa-spin" /> {tr('Sauvegarde...', 'Saving...')}</>
+                                            : <><i className="fas fa-floppy-disk" /> {tr('Sauvegarder', 'Save')}</>}
                                     </button>
                                 </form>
                             </div>
@@ -389,16 +390,16 @@ export default function Profile() {
 
                         {section === 'resultats' && (
                             <div className="pf-card">
-                                <h3 className="pf-h3">Mes statistiques</h3>
-                                <div className="pf-row"><span>Quiz complétés</span><b>{stats.quiz_count}</b></div>
-                                <div className="pf-row"><span>Score moyen</span><b style={{ color: C.green700 }}>{stats.avg_score !== null ? `${stats.avg_score}%` : '—'}</b></div>
-                                <div className="pf-row"><span>Niveau</span><b>{levelLabel}</b></div>
-                                {timeLabel && <div className="pf-row"><span>Temps passé</span><b>{timeLabel}</b></div>}
+                                <h3 className="pf-h3">{tr('Mes statistiques', 'My statistics')}</h3>
+                                <div className="pf-row"><span>{tr('Quiz complétés', 'Quizzes completed')}</span><b>{stats.quiz_count}</b></div>
+                                <div className="pf-row"><span>{tr('Score moyen', 'Average score')}</span><b style={{ color: C.green700 }}>{stats.avg_score !== null ? `${stats.avg_score}%` : '—'}</b></div>
+                                <div className="pf-row"><span>{tr('Niveau', 'Level')}</span><b>{levelLabel}</b></div>
+                                {timeLabel && <div className="pf-row"><span>{tr('Temps passé', 'Time spent')}</span><b>{timeLabel}</b></div>}
                                 <Link to="/progression" style={{
                                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, height: 48, marginTop: 16, borderRadius: 16,
                                     background: GRADIENT, color: '#fff', fontWeight: 700, fontSize: 15, textDecoration: 'none',
                                 }}>
-                                    Voir toute ma progression <i className="fas fa-arrow-right" />
+                                    {tr('Voir toute ma progression', 'View all my progress')} <i className="fas fa-arrow-right" />
                                 </Link>
                             </div>
                         )}
@@ -406,7 +407,7 @@ export default function Profile() {
                         {section === 'parametres' && (
                             <>
                                 <div className="pf-card">
-                                    <h3 className="pf-h3">Langue de l'interface</h3>
+                                    <h3 className="pf-h3">{tr("Langue de l'interface", 'Interface language')}</h3>
                                     <div className="pf-lang">
                                         {[{ code: 'fr', label: 'Français', flag: '🇫🇷' }, { code: 'en', label: 'English', flag: '🇬🇧' }].map(l => (
                                             <button key={l.code} type="button" onClick={() => switchLang(l.code)} style={{
@@ -422,18 +423,18 @@ export default function Profile() {
                                     </div>
                                 </div>
                                 <div className="pf-card">
-                                    <h3 className="pf-h3">Informations du compte</h3>
-                                    <div className="pf-row"><span>Rôle</span><b>{roleLabel}</b></div>
+                                    <h3 className="pf-h3">{tr('Informations du compte', 'Account information')}</h3>
+                                    <div className="pf-row"><span>{tr('Rôle', 'Role')}</span><b>{roleLabel}</b></div>
                                     <div className="pf-row">
-                                        <span>Statut</span>
+                                        <span>{tr('Statut', 'Status')}</span>
                                         <b style={{ color: C.green500, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                                            <span style={{ width: 8, height: 8, borderRadius: '50%', background: C.green500, display: 'inline-block' }} />Actif
+                                            <span style={{ width: 8, height: 8, borderRadius: '50%', background: C.green500, display: 'inline-block' }} />{tr('Actif', 'Active')}
                                         </b>
                                     </div>
                                     {profile?.created_at && (
                                         <div className="pf-row">
-                                            <span>Membre depuis</span>
-                                            <b>{new Date(profile.created_at).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</b>
+                                            <span>{tr('Membre depuis', 'Member since')}</span>
+                                            <b>{new Date(profile.created_at).toLocaleDateString(isEn() ? 'en-GB' : 'fr-FR', { month: 'long', year: 'numeric' })}</b>
                                         </div>
                                     )}
                                 </div>
@@ -442,20 +443,20 @@ export default function Profile() {
 
                         {section === 'aide' && (
                             <div className="pf-card">
-                                <h3 className="pf-h3">Aide & Support</h3>
+                                <h3 className="pf-h3">{tr('Aide & Support', 'Help & Support')}</h3>
                                 <Link to="/assistant" className="pf-link">
                                     <span className="ic"><i className="fas fa-robot" /></span>
-                                    <span>Assistant IA<small>Posez vos questions sur vos cours</small></span>
+                                    <span>{tr('Assistant IA', 'AI Assistant')}<small>{tr('Posez vos questions sur vos cours', 'Ask questions about your courses')}</small></span>
                                     <i className="fas fa-chevron-right" style={{ marginLeft: 'auto', fontSize: 12, color: C.muted }} />
                                 </Link>
                                 <Link to="/communaute" className="pf-link">
                                     <span className="ic"><i className="fas fa-comments" /></span>
-                                    <span>Forum communautaire<small>Échangez avec les autres étudiants</small></span>
+                                    <span>{tr('Forum communautaire', 'Community forum')}<small>{tr('Échangez avec les autres étudiants', 'Chat with other students')}</small></span>
                                     <i className="fas fa-chevron-right" style={{ marginLeft: 'auto', fontSize: 12, color: C.muted }} />
                                 </Link>
                                 <a href="mailto:contact@insam-ia.com" className="pf-link">
                                     <span className="ic"><i className="fas fa-envelope" /></span>
-                                    <span>Nous contacter<small>contact@insam-ia.com</small></span>
+                                    <span>{tr('Nous contacter', 'Contact us')}<small>contact@insam-ia.com</small></span>
                                     <i className="fas fa-chevron-right" style={{ marginLeft: 'auto', fontSize: 12, color: C.muted }} />
                                 </a>
                             </div>

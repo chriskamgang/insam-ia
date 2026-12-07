@@ -1,16 +1,17 @@
 import { useEffect, useState, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../api';
+import { tr } from '../i18n';
 
 const TEAL = '#0E7A4F';
 const NAVY = '#14284B';
 const W = { maxWidth: 1200, margin: '0 auto', padding: '0 24px' };
 
-const TYPE_LABELS = {
-    all: 'Tout',
-    category: 'Formations',
-    video: 'Videos',
-};
+const TYPE_LABELS = () => ({
+    all: tr('Tout', 'All'),
+    category: tr('Formations', 'Programmes'),
+    video: tr('Videos', 'Videos'),
+});
 
 const TYPE_ICONS = {
     all: 'fas fa-th-large',
@@ -50,7 +51,7 @@ function CategoryCard({ cat }) {
                         fontSize: 10, fontWeight: 700, color: TEAL,
                         background: '#e8f8f5', padding: '2px 8px', borderRadius: 4,
                         textTransform: 'uppercase', letterSpacing: 0.3,
-                    }}>Formation</span>
+                    }}>{tr('Formation', 'Programme')}</span>
                 </div>
                 <h3 style={{ fontSize: 15, fontWeight: 800, color: NAVY, margin: '0 0 6px', lineHeight: 1.3 }}>
                     {cat.name}
@@ -67,7 +68,7 @@ function CategoryCard({ cat }) {
                     {cat.videos_count > 0 && (
                         <span style={{ fontSize: 11, color: '#9ca3af', display: 'flex', alignItems: 'center', gap: 4 }}>
                             <i className="fas fa-play-circle" style={{ color: TEAL }}></i>
-                            {cat.videos_count} video{cat.videos_count !== 1 ? 's' : ''}
+                            {cat.videos_count} {tr('video', 'video')}{cat.videos_count !== 1 ? 's' : ''}
                         </span>
                     )}
                 </div>
@@ -116,7 +117,7 @@ function VideoCard({ video }) {
                     fontSize: 9, fontWeight: 700, color: TEAL,
                     background: '#e8f8f5', padding: '2px 8px', borderRadius: 4,
                     textTransform: 'uppercase', letterSpacing: 0.3,
-                }}>Video TP</span>
+                }}>{tr('Video TP', 'Practical video')}</span>
             </div>
 
             <div style={{ padding: '14px 16px', flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -130,7 +131,7 @@ function VideoCard({ video }) {
                     {video.title}
                 </h3>
                 <div style={{ display: 'flex', gap: 10, color: '#9ca3af', fontSize: 11, marginTop: 'auto' }}>
-                    <span><i className="fas fa-eye" style={{ marginRight: 3 }}></i>{video.views_count || 0} vues</span>
+                    <span><i className="fas fa-eye" style={{ marginRight: 3 }}></i>{video.views_count || 0} {tr('vues', 'views')}</span>
                 </div>
             </div>
         </Link>
@@ -198,7 +199,7 @@ export default function Search() {
     };
 
     /* ── POPULAR SUGGESTIONS ── */
-    const suggestions = ['Python', 'Reseau', 'Algorithmique', 'Base de donnees', 'Securite', 'Web'];
+    const suggestions = [['Python', 'Python'], ['Reseau', 'Networks'], ['Algorithmique', 'Algorithms'], ['Base de donnees', 'Databases'], ['Securite', 'Security'], ['Web', 'Web']];
 
     return (
         <div style={{ background: '#F8FAFB', minHeight: '100vh', paddingBottom: 60 }}>
@@ -209,12 +210,12 @@ export default function Search() {
                 padding: '52px 0 60px',
             }}>
                 <div style={{ ...W, textAlign: 'center' }}>
-                    <span style={{ color: TEAL, fontWeight: 700, fontSize: 13, letterSpacing: 1 }}>RECHERCHE</span>
+                    <span style={{ color: TEAL, fontWeight: 700, fontSize: 13, letterSpacing: 1 }}>{tr('RECHERCHE', 'SEARCH')}</span>
                     <h1 style={{ fontSize: 36, fontWeight: 900, color: 'white', margin: '12px 0 8px', lineHeight: 1.2 }}>
-                        Trouvez vos <span style={{ color: TEAL }}>formations</span>
+                        {tr('Trouvez vos', 'Find your')} <span style={{ color: TEAL }}>{tr('formations', 'programmes')}</span>
                     </h1>
                     <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 15, marginBottom: 32, maxWidth: 480, margin: '0 auto 32px' }}>
-                        Recherchez parmi nos formations, videos TP et ressources pedagogiques.
+                        {tr('Recherchez parmi nos formations, videos TP et ressources pedagogiques.', 'Search our programmes, practical videos and teaching resources.')}
                     </p>
 
                     {/* Search form */}
@@ -228,7 +229,7 @@ export default function Search() {
                                 ref={inputRef}
                                 value={inputVal}
                                 onChange={e => setInputVal(e.target.value)}
-                                placeholder="Rechercher une formation, video, sujet..."
+                                placeholder={tr('Rechercher une formation, video, sujet...', 'Search for a programme, video, paper...')}
                                 style={{
                                     flex: 1, padding: '16px 48px 16px 52px',
                                     border: 'none', outline: 'none', fontSize: 15,
@@ -256,7 +257,7 @@ export default function Search() {
                                     transition: 'background .2s',
                                 }}
                             >
-                                Rechercher
+                                {tr('Rechercher', 'Search')}
                             </button>
                         </div>
                     </form>
@@ -264,8 +265,8 @@ export default function Search() {
                     {/* Suggestions */}
                     {!query && (
                         <div style={{ marginTop: 20, display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-                            <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, alignSelf: 'center' }}>Populaire :</span>
-                            {suggestions.map(s => (
+                            <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, alignSelf: 'center' }}>{tr('Populaire :', 'Popular:')}</span>
+                            {suggestions.map(([s, sEn]) => (
                                 <button
                                     key={s}
                                     onClick={() => { setInputVal(s); setQuery(s); setSearchParams({ q: s }); }}
@@ -280,7 +281,7 @@ export default function Search() {
                                     onMouseEnter={e => { e.currentTarget.style.background = 'rgba(91,188,180,0.3)'; e.currentTarget.style.borderColor = TEAL; e.currentTarget.style.color = 'white'; }}
                                     onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.12)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; e.currentTarget.style.color = 'rgba(255,255,255,0.8)'; }}
                                 >
-                                    {s}
+                                    {tr(s, sEn)}
                                 </button>
                             ))}
                         </div>
@@ -292,7 +293,7 @@ export default function Search() {
 
                 {/* ── FILTER CHIPS ── */}
                 <div style={{ display: 'flex', gap: 8, marginBottom: 28, flexWrap: 'wrap' }}>
-                    {Object.entries(TYPE_LABELS).map(([key, label]) => {
+                    {Object.entries(TYPE_LABELS()).map(([key, label]) => {
                         const active = type === key;
                         const count = key === 'all' ? totalResults : key === 'category' ? filteredCats.length : filteredVids.length;
                         return (
@@ -329,7 +330,7 @@ export default function Search() {
                     {query && fetched && (
                         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', fontSize: 13, color: '#6b7280' }}>
                             <i className="fas fa-search" style={{ marginRight: 6 }}></i>
-                            <strong style={{ color: NAVY }}>{totalResults}</strong>&nbsp;resultat{totalResults !== 1 ? 's' : ''} pour &quot;<strong style={{ color: TEAL }}>{query}</strong>&quot;
+                            <strong style={{ color: NAVY }}>{totalResults}</strong>&nbsp;{tr('resultat', 'result')}{totalResults !== 1 ? 's' : ''} {tr('pour', 'for')} &quot;<strong style={{ color: TEAL }}>{query}</strong>&quot;
                         </div>
                     )}
                 </div>
@@ -338,7 +339,7 @@ export default function Search() {
                 {loading && (
                     <div style={{ textAlign: 'center', padding: 60, color: '#9ca3af' }}>
                         <i className="fas fa-spinner fa-spin" style={{ fontSize: 30, color: TEAL, marginBottom: 14 }}></i>
-                        <p style={{ fontSize: 14 }}>Chargement...</p>
+                        <p style={{ fontSize: 14 }}>{tr('Chargement...', 'Loading...')}</p>
                     </div>
                 )}
 
@@ -349,9 +350,9 @@ export default function Search() {
                         textAlign: 'center', border: '1px solid #f0f0f0',
                     }}>
                         <i className="fas fa-search" style={{ fontSize: 40, color: '#e5e7eb', marginBottom: 16 }}></i>
-                        <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, marginBottom: 8 }}>Aucun resultat</h3>
+                        <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, marginBottom: 8 }}>{tr('Aucun resultat', 'No results')}</h3>
                         <p style={{ fontSize: 14, color: '#6b7280', marginBottom: 20 }}>
-                            Aucun contenu ne correspond a &quot;<strong>{query}</strong>&quot;. Essayez un autre terme.
+                            {tr('Aucun contenu ne correspond a', 'No content matches')} &quot;<strong>{query}</strong>&quot;. {tr('Essayez un autre terme.', 'Try another term.')}
                         </p>
                         <button
                             onClick={clearSearch}
@@ -361,7 +362,7 @@ export default function Search() {
                                 color: TEAL, fontWeight: 700, fontSize: 14, cursor: 'pointer',
                             }}
                         >
-                            Effacer la recherche
+                            {tr('Effacer la recherche', 'Clear search')}
                         </button>
                     </div>
                 )}
@@ -371,7 +372,7 @@ export default function Search() {
                     <div style={{ marginBottom: 40 }}>
                         <h2 style={{ fontSize: 17, fontWeight: 800, color: NAVY, marginBottom: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
                             <i className="fas fa-graduation-cap" style={{ color: TEAL, fontSize: 15 }}></i>
-                            Formations
+                            {tr('Formations', 'Programmes')}
                             <span style={{ fontSize: 12, fontWeight: 600, color: '#9ca3af', marginLeft: 4 }}>({filteredCats.length})</span>
                         </h2>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 16 }}>
@@ -385,7 +386,7 @@ export default function Search() {
                     <div style={{ marginBottom: 40 }}>
                         <h2 style={{ fontSize: 17, fontWeight: 800, color: NAVY, marginBottom: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
                             <i className="fas fa-play-circle" style={{ color: TEAL, fontSize: 15 }}></i>
-                            Videos TP
+                            {tr('Videos TP', 'Practical videos')}
                             <span style={{ fontSize: 12, fontWeight: 600, color: '#9ca3af', marginLeft: 4 }}>({filteredVids.length})</span>
                         </h2>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 16 }}>
@@ -406,10 +407,10 @@ export default function Search() {
                             <i className="fas fa-search"></i>
                         </div>
                         <h3 style={{ fontSize: 18, fontWeight: 700, color: NAVY, marginBottom: 8 }}>
-                            Commencez votre recherche
+                            {tr('Commencez votre recherche', 'Start your search')}
                         </h3>
                         <p style={{ fontSize: 14, maxWidth: 380, margin: '0 auto' }}>
-                            Tapez un mot-cle pour trouver des formations, videos TP ou ressources.
+                            {tr('Tapez un mot-cle pour trouver des formations, videos TP ou ressources.', 'Type a keyword to find programmes, practical videos or resources.')}
                         </p>
                     </div>
                 )}

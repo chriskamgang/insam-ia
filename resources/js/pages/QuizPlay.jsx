@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../api';
+import { tr } from '../i18n';
 
 const TEAL = '#5BBCB4';
 const NAVY = '#1B2A4A';
@@ -37,7 +38,7 @@ export default function QuizPlay() {
                     setSecondsLeft(q.duration_minutes * 60);
                 }
             })
-            .catch(() => setError('Impossible de charger ce quiz.'))
+            .catch(() => setError(tr('Impossible de charger ce quiz.', 'Unable to load this quiz.')))
             .finally(() => setLoading(false));
     }, [id]);
 
@@ -83,7 +84,7 @@ export default function QuizPlay() {
             <div style={{ minHeight: '100vh', background: '#F8FAFB', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <div style={{ textAlign: 'center', color: '#9ca3af' }}>
                     <i className="fas fa-spinner fa-spin" style={{ fontSize: 36, color: TEAL, marginBottom: 16 }}></i>
-                    <p style={{ fontSize: 15 }}>Chargement du quiz...</p>
+                    <p style={{ fontSize: 15 }}>{tr('Chargement du quiz...', 'Loading quiz...')}</p>
                 </div>
             </div>
         );
@@ -95,10 +96,10 @@ export default function QuizPlay() {
                 <div style={{ textAlign: 'center', color: '#9ca3af', maxWidth: 400 }}>
                     <i className="fas fa-exclamation-circle" style={{ fontSize: 40, color: '#ef4444', marginBottom: 16 }}></i>
                     <p style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 8 }}>
-                        {error || 'Quiz introuvable'}
+                        {error || tr('Quiz introuvable', 'Quiz not found')}
                     </p>
                     <Link to="/evaluations" style={{ color: TEAL, fontWeight: 600, textDecoration: 'none', fontSize: 14 }}>
-                        &larr; Retour aux evaluations
+                        &larr; {tr('Retour aux evaluations', 'Back to assessments')}
                     </Link>
                 </div>
             </div>
@@ -119,7 +120,7 @@ export default function QuizPlay() {
                 <div style={{ background: 'white', borderBottom: '1px solid #f0f0f0', padding: '0 24px' }}>
                     <div style={{ maxWidth: 780, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 16, height: 60 }}>
                         <Link to="/evaluations" style={{ color: '#9ca3af', textDecoration: 'none', fontSize: 13, fontWeight: 600 }}>
-                            <i className="fas fa-arrow-left" style={{ marginRight: 6 }}></i>Evaluations
+                            <i className="fas fa-arrow-left" style={{ marginRight: 6 }}></i>{tr('Evaluations', 'Assessments')}
                         </Link>
                         <span style={{ color: '#e5e7eb' }}>/</span>
                         <span style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>{quiz.title}</span>
@@ -161,17 +162,17 @@ export default function QuizPlay() {
                                 <span style={{ fontSize: 30, fontWeight: 900, color: passed ? TEAL : '#ef4444', lineHeight: 1 }}>
                                     {pct}%
                                 </span>
-                                <span style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>score</span>
+                                <span style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>{tr('score', 'score')}</span>
                             </div>
                         </div>
 
                         <h2 style={{ fontSize: 24, fontWeight: 800, color: NAVY, marginBottom: 8 }}>
-                            {passed ? 'Felicitations !' : 'Pas encore...'}
+                            {passed ? tr('Felicitations !', 'Congratulations!') : tr('Pas encore...', 'Not yet...')}
                         </h2>
                         <p style={{ fontSize: 15, color: '#6b7280', marginBottom: 28, lineHeight: 1.6 }}>
                             {passed
-                                ? `Vous avez reussi avec un score de ${pct}%. Excellent travail !`
-                                : `Vous avez obtenu ${pct}%. Continuez a pratiquer et reessayez !`}
+                                ? tr(`Vous avez reussi avec un score de ${pct}%. Excellent travail !`, `You passed with a score of ${pct}%. Excellent work!`)
+                                : tr(`Vous avez obtenu ${pct}%. Continuez a pratiquer et reessayez !`, `You scored ${pct}%. Keep practising and try again!`)}
                         </p>
 
                         {/* Detail */}
@@ -182,12 +183,12 @@ export default function QuizPlay() {
                         }}>
                             <div>
                                 <div style={{ fontSize: 22, fontWeight: 800, color: NAVY }}>{result.score ?? '—'}</div>
-                                <div style={{ fontSize: 12, color: '#9ca3af' }}>Correctes</div>
+                                <div style={{ fontSize: 12, color: '#9ca3af' }}>{tr('Correctes', 'Correct')}</div>
                             </div>
                             <div style={{ width: 1, background: '#f3f4f6' }}></div>
                             <div>
                                 <div style={{ fontSize: 22, fontWeight: 800, color: NAVY }}>{result.total ?? total}</div>
-                                <div style={{ fontSize: 12, color: '#9ca3af' }}>Total</div>
+                                <div style={{ fontSize: 12, color: '#9ca3af' }}>{tr('Total', 'Total')}</div>
                             </div>
                             <div style={{ width: 1, background: '#f3f4f6' }}></div>
                             <div>
@@ -198,7 +199,7 @@ export default function QuizPlay() {
                                     padding: '4px 12px', borderRadius: 8,
                                     display: 'inline-block',
                                 }}>
-                                    {passed ? 'Reussi' : 'Echoue'}
+                                    {passed ? tr('Reussi', 'Passed') : tr('Echoue', 'Failed')}
                                 </div>
                             </div>
                         </div>
@@ -212,7 +213,7 @@ export default function QuizPlay() {
                                     color: TEAL, fontWeight: 700, fontSize: 14, cursor: 'pointer',
                                 }}
                             >
-                                <i className="fas fa-redo" style={{ marginRight: 8 }}></i>Reessayer
+                                <i className="fas fa-redo" style={{ marginRight: 8 }}></i>{tr('Reessayer', 'Try again')}
                             </button>
                             <Link
                                 to="/evaluations"
@@ -223,7 +224,7 @@ export default function QuizPlay() {
                                     textDecoration: 'none',
                                 }}
                             >
-                                <i className="fas fa-th-list"></i>Tous les quiz
+                                <i className="fas fa-th-list"></i>{tr('Tous les quiz', 'All quizzes')}
                             </Link>
                         </div>
                     </div>
@@ -237,7 +238,7 @@ export default function QuizPlay() {
                         }}>
                             <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 10 }}>
                                 <i className="fas fa-check-double" style={{ color: TEAL }}></i>
-                                Corrections detaillees
+                                {tr('Corrections detaillees', 'Detailed corrections')}
                             </h3>
                             {result.corrections.map((c, i) => {
                                 const opts = c.options || [];
@@ -309,7 +310,7 @@ export default function QuizPlay() {
                         }}>
                             <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10 }}>
                                 <i className="fas fa-robot" style={{ color: TEAL }}></i>
-                                Analyse IA de votre evaluation
+                                {tr('Analyse IA de votre evaluation', 'AI analysis of your assessment')}
                             </h3>
                             <div style={{
                                 fontSize: 14, color: '#374151', lineHeight: 1.8,
@@ -348,7 +349,7 @@ export default function QuizPlay() {
                             {quiz.title}
                         </div>
                         <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 1 }}>
-                            Question {current + 1} sur {total} &bull; {answeredCount} repondu{answeredCount !== 1 ? 's' : ''}
+                            {tr('Question', 'Question')} {current + 1} {tr('sur', 'of')} {total} &bull; {answeredCount} {tr(`repondu${answeredCount !== 1 ? 's' : ''}`, 'answered')}
                         </div>
                     </div>
 
@@ -496,14 +497,14 @@ export default function QuizPlay() {
                         }}
                     >
                         <i className="fas fa-arrow-left"></i>
-                        Precedent
+                        {tr('Precedent', 'Previous')}
                     </button>
 
                     {/* Center: unanswered info */}
                     <span style={{ fontSize: 12, color: '#9ca3af' }}>
                         {total - answeredCount > 0
-                            ? `${total - answeredCount} sans reponse`
-                            : <span style={{ color: TEAL, fontWeight: 600 }}><i className="fas fa-check-circle" style={{ marginRight: 4 }}></i>Tout reponde</span>
+                            ? tr(`${total - answeredCount} sans reponse`, `${total - answeredCount} unanswered`)
+                            : <span style={{ color: TEAL, fontWeight: 600 }}><i className="fas fa-check-circle" style={{ marginRight: 4 }}></i>{tr('Tout reponde', 'All answered')}</span>
                         }
                     </span>
 
@@ -523,7 +524,7 @@ export default function QuizPlay() {
                             }}
                         >
                             {submitting ? <i className="fas fa-spinner fa-spin"></i> : <i className="fas fa-paper-plane"></i>}
-                            {submitting ? 'Envoi...' : 'Soumettre le quiz'}
+                            {submitting ? tr('Envoi...', 'Submitting...') : tr('Soumettre le quiz', 'Submit quiz')}
                         </button>
                     ) : (
                         <button
@@ -538,7 +539,7 @@ export default function QuizPlay() {
                                 transition: 'all .2s',
                             }}
                         >
-                            Suivant
+                            {tr('Suivant', 'Next')}
                             <i className="fas fa-arrow-right"></i>
                         </button>
                     )}

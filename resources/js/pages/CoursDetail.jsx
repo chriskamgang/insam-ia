@@ -1,6 +1,7 @@
 import { useParams, Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import api from '../api';
+import { tr } from '../i18n';
 
 const TEAL = '#5BBCB4';
 const NAVY = '#1B2A4A';
@@ -66,7 +67,7 @@ export default function CoursDetail() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
                 <div style={{ textAlign: 'center' }}>
                     <div style={{ width: 40, height: 40, border: '3px solid #e5e7eb', borderTopColor: TEAL, borderRadius: '50%', margin: '0 auto 14px', animation: 'spin 0.8s linear infinite' }}></div>
-                    <p style={{ color: '#9ca3af', fontSize: 14 }}>Chargement du cours...</p>
+                    <p style={{ color: '#9ca3af', fontSize: 14 }}>{tr('Chargement du cours...', 'Loading course...')}</p>
                     <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
                 </div>
             </div>
@@ -77,10 +78,10 @@ export default function CoursDetail() {
         return (
             <div style={{ maxWidth: 600, margin: '80px auto', textAlign: 'center', padding: '0 24px' }}>
                 <i className="fas fa-exclamation-triangle" style={{ fontSize: 40, color: '#e5e7eb', marginBottom: 16 }}></i>
-                <h2 style={{ color: NAVY, fontSize: 20, marginBottom: 8 }}>Cours introuvable</h2>
-                <p style={{ color: '#9ca3af', fontSize: 14, marginBottom: 20 }}>Ce cours n'existe pas ou a ete supprime.</p>
+                <h2 style={{ color: NAVY, fontSize: 20, marginBottom: 8 }}>{tr('Cours introuvable', 'Course not found')}</h2>
+                <p style={{ color: '#9ca3af', fontSize: 14, marginBottom: 20 }}>{tr("Ce cours n'existe pas ou a ete supprime.", 'This course does not exist or has been deleted.')}</p>
                 <Link to="/dashboard" style={{ color: TEAL, fontWeight: 600, textDecoration: 'none' }}>
-                    <i className="fas fa-arrow-left" style={{ marginRight: 6 }}></i>Retour au tableau de bord
+                    <i className="fas fa-arrow-left" style={{ marginRight: 6 }}></i>{tr('Retour au tableau de bord', 'Back to dashboard')}
                 </Link>
             </div>
         );
@@ -94,7 +95,7 @@ export default function CoursDetail() {
             <div style={{ background: `linear-gradient(135deg, ${NAVY} 0%, #243758 60%, #2d4470 100%)`, padding: '32px 0 28px' }}>
                 <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 24px' }}>
                     <Link to="/dashboard" style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 14 }}>
-                        <i className="fas fa-arrow-left"></i> Tableau de bord
+                        <i className="fas fa-arrow-left"></i> {tr('Tableau de bord', 'Dashboard')}
                     </Link>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
                         <div style={{ width: 52, height: 52, borderRadius: 14, background: 'rgba(91,188,180,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -104,8 +105,8 @@ export default function CoursDetail() {
                             <h1 style={{ fontSize: 24, fontWeight: 800, color: 'white', margin: 0 }}>{ue.nom}</h1>
                             <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13, marginTop: 4 }}>
                                 {ue.code && <span style={{ marginRight: 12 }}><i className="fas fa-tag" style={{ marginRight: 4 }}></i>{ue.code}</span>}
-                                {ue.semestre && <span style={{ marginRight: 12 }}><i className="fas fa-calendar" style={{ marginRight: 4 }}></i>Semestre {ue.semestre}</span>}
-                                <span><i className="fas fa-file-alt" style={{ marginRight: 4 }}></i>{docs.length} document{docs.length !== 1 ? 's' : ''}</span>
+                                {ue.semestre && <span style={{ marginRight: 12 }}><i className="fas fa-calendar" style={{ marginRight: 4 }}></i>{tr('Semestre', 'Semester')} {ue.semestre}</span>}
+                                <span><i className="fas fa-file-alt" style={{ marginRight: 4 }}></i>{docs.length} {tr('document', 'document')}{docs.length !== 1 ? 's' : ''}</span>
                             </div>
                         </div>
                     </div>
@@ -116,8 +117,8 @@ export default function CoursDetail() {
                 {docs.length === 0 ? (
                     <div style={{ background: 'white', borderRadius: 16, padding: '48px 24px', textAlign: 'center', border: '1px solid #f0f0f0' }}>
                         <i className="fas fa-folder-open" style={{ fontSize: 40, color: '#e5e7eb', marginBottom: 14, display: 'block' }}></i>
-                        <h3 style={{ color: NAVY, fontSize: 18, marginBottom: 8 }}>Aucun cours disponible</h3>
-                        <p style={{ color: '#9ca3af', fontSize: 14 }}>Le contenu de ce cours n'a pas encore ete ajoute.</p>
+                        <h3 style={{ color: NAVY, fontSize: 18, marginBottom: 8 }}>{tr('Aucun cours disponible', 'No course available')}</h3>
+                        <p style={{ color: '#9ca3af', fontSize: 14 }}>{tr("Le contenu de ce cours n'a pas encore ete ajoute.", 'The content of this course has not been added yet.')}</p>
                     </div>
                 ) : (
                     <div style={{ display: 'grid', gridTemplateColumns: docs.length > 1 ? '280px 1fr' : '1fr', gap: 24, alignItems: 'start' }}>
@@ -127,7 +128,7 @@ export default function CoursDetail() {
                                 <div style={{ padding: '16px 18px', borderBottom: '1px solid #f0f0f0' }}>
                                     <h3 style={{ fontSize: 13, fontWeight: 700, color: NAVY, margin: 0 }}>
                                         <i className="fas fa-list" style={{ color: TEAL, marginRight: 8 }}></i>
-                                        Documents ({docs.length})
+                                        {tr('Documents', 'Documents')} ({docs.length})
                                     </h3>
                                 </div>
                                 {docs.map((doc, i) => (
@@ -181,7 +182,7 @@ export default function CoursDetail() {
                                                background: TEAL, color: 'white',
                                                fontSize: 12, fontWeight: 600, textDecoration: 'none',
                                            }}>
-                                            <i className="fas fa-download"></i> Telecharger PDF
+                                            <i className="fas fa-download"></i> {tr('Telecharger PDF', 'Download PDF')}
                                         </a>
                                     )}
                                 </div>
@@ -191,7 +192,7 @@ export default function CoursDetail() {
                                     ) : selectedDoc.file_path ? (
                                         <div style={{ textAlign: 'center', padding: '32px 0' }}>
                                             <i className="fas fa-file-pdf" style={{ fontSize: 48, color: '#E74C3C', marginBottom: 14, display: 'block' }}></i>
-                                            <p style={{ color: '#9ca3af', fontSize: 14, marginBottom: 16 }}>Ce document est un fichier PDF.</p>
+                                            <p style={{ color: '#9ca3af', fontSize: 14, marginBottom: 16 }}>{tr('Ce document est un fichier PDF.', 'This document is a PDF file.')}</p>
                                             <a href={`/storage/${selectedDoc.file_path}`} target="_blank" rel="noopener noreferrer"
                                                style={{
                                                    display: 'inline-flex', alignItems: 'center', gap: 8,
@@ -199,13 +200,13 @@ export default function CoursDetail() {
                                                    background: TEAL, color: 'white',
                                                    fontSize: 14, fontWeight: 600, textDecoration: 'none',
                                                }}>
-                                                <i className="fas fa-external-link-alt"></i> Ouvrir le PDF
+                                                <i className="fas fa-external-link-alt"></i> {tr('Ouvrir le PDF', 'Open PDF')}
                                             </a>
                                         </div>
                                     ) : (
                                         <div style={{ textAlign: 'center', padding: '32px 0', color: '#9ca3af' }}>
                                             <i className="fas fa-info-circle" style={{ fontSize: 24, marginBottom: 8, display: 'block' }}></i>
-                                            <p>Aucun contenu disponible pour ce document.</p>
+                                            <p>{tr('Aucun contenu disponible pour ce document.', 'No content available for this document.')}</p>
                                         </div>
                                     )}
                                 </div>

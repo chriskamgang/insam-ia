@@ -1,13 +1,14 @@
 import { useParams, Link } from 'react-router-dom';
 import { useEffect, useState, useRef } from 'react';
 import api from '../api';
+import { tr, isEn } from '../i18n';
 
 const W = { maxWidth: 1100, margin: '0 auto', padding: '0 24px' };
 
 function formatDate(str) {
     if (!str) return '';
     const d = new Date(str);
-    return d.toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' });
+    return d.toLocaleDateString(isEn() ? 'en-GB' : 'fr-FR', { year: 'numeric', month: 'long', day: 'numeric' });
 }
 
 function RelatedCard({ video }) {
@@ -117,7 +118,7 @@ export default function VideoPlayer() {
                         .catch(() => {});
                 }
             })
-            .catch(() => setError('Impossible de charger la video.'))
+            .catch(() => setError(true))
             .finally(() => setLoading(false));
     }, [id]);
 
@@ -136,7 +137,7 @@ export default function VideoPlayer() {
                 <div style={W}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <Link to="/formations" style={{ color: 'rgba(255,255,255,0.5)', textDecoration: 'none', fontSize: 12, fontWeight: 500 }}>
-                            Formations
+                            {tr('Formations', 'Courses')}
                         </Link>
                         {video?.category?.name && (
                             <>
@@ -175,7 +176,7 @@ export default function VideoPlayer() {
                             animation: 'spin 0.8s linear infinite',
                             margin: '0 auto 16px',
                         }} />
-                        <p style={{ color: '#9ca3af', fontSize: 14 }}>Chargement de la video...</p>
+                        <p style={{ color: '#9ca3af', fontSize: 14 }}>{tr('Chargement de la video...', 'Loading video...')}</p>
                         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
                     </div>
                 )}
@@ -193,7 +194,7 @@ export default function VideoPlayer() {
                         gap: 12,
                     }}>
                         <i className="fas fa-exclamation-circle" style={{ fontSize: 18 }}></i>
-                        <span>{error}</span>
+                        <span>{tr('Impossible de charger la video.', 'Unable to load the video.')}</span>
                     </div>
                 )}
 
@@ -221,10 +222,10 @@ export default function VideoPlayer() {
                                 }}>
                                     <i className="fas fa-video-slash" style={{ fontSize: 48 }}></i>
                                     <p style={{ fontSize: 15, margin: 0 }}>
-                                        La video n'est pas disponible actuellement.
+                                        {tr("La video n'est pas disponible actuellement.", 'The video is not currently available.')}
                                     </p>
                                     <p style={{ fontSize: 12, margin: 0, opacity: 0.5 }}>
-                                        Fichier : {video.filename}
+                                        {tr('Fichier', 'File')} : {video.filename}
                                     </p>
                                 </div>
                             ) : (
@@ -240,7 +241,7 @@ export default function VideoPlayer() {
                                     src={`/storage/${video.filename}`}
                                     onError={() => setVideoError(true)}
                                 >
-                                    Votre navigateur ne supporte pas la lecture video.
+                                    {tr('Votre navigateur ne supporte pas la lecture video.', 'Your browser does not support video playback.')}
                                 </video>
                             )}
                         </div>
@@ -290,7 +291,7 @@ export default function VideoPlayer() {
                                     gap: 5,
                                 }}>
                                     <i className="fas fa-eye" style={{ fontSize: 11 }}></i>
-                                    {video.views_count || 0} vue{(video.views_count || 0) !== 1 ? 's' : ''}
+                                    {video.views_count || 0} {tr(`vue${(video.views_count || 0) !== 1 ? 's' : ''}`, `view${(video.views_count || 0) !== 1 ? 's' : ''}`)}
                                 </span>
                             </div>
 
@@ -321,7 +322,7 @@ export default function VideoPlayer() {
                                 </p>
                             ) : (
                                 <p style={{ fontSize: 14, color: '#9ca3af', fontStyle: 'italic', margin: 0 }}>
-                                    Aucune description disponible.
+                                    {tr('Aucune description disponible.', 'No description available.')}
                                 </p>
                             )}
 
@@ -345,7 +346,7 @@ export default function VideoPlayer() {
                                         }}
                                     >
                                         <i className="fas fa-th-list"></i>
-                                        Toutes les videos
+                                        {tr('Toutes les videos', 'All videos')}
                                     </Link>
                                 )}
                             </div>
@@ -368,8 +369,8 @@ export default function VideoPlayer() {
                                     <i className="fas fa-clipboard-check"></i>
                                 </div>
                                 <div>
-                                    <div style={{ fontSize: 14, fontWeight: 700, color: '#1B2A4A' }}>Quiz de cette lecon</div>
-                                    <div style={{ fontSize: 12, color: '#6b7280' }}>Testez vos connaissances apres avoir regarde ce cours</div>
+                                    <div style={{ fontSize: 14, fontWeight: 700, color: '#1B2A4A' }}>{tr('Quiz de cette lecon', 'Quiz for this lesson')}</div>
+                                    <div style={{ fontSize: 12, color: '#6b7280' }}>{tr('Testez vos connaissances apres avoir regarde ce cours', 'Test your knowledge after watching this course')}</div>
                                 </div>
                             </div>
                             <Link to="/assistant" style={{
@@ -381,7 +382,7 @@ export default function VideoPlayer() {
                                 boxShadow: '0 3px 12px rgba(91,188,180,0.3)',
                             }}>
                                 <i className="fas fa-play"></i>
-                                Passer le quiz
+                                {tr('Passer le quiz', 'Take the quiz')}
                             </Link>
                         </div>
 
@@ -391,14 +392,14 @@ export default function VideoPlayer() {
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 22 }}>
                                     <h2 style={{ fontSize: 18, fontWeight: 800, color: '#1B2A4A', margin: 0 }}>
                                         <i className="fas fa-film" style={{ color: '#5BBCB4', marginRight: 10 }}></i>
-                                        Videos similaires
+                                        {tr('Videos similaires', 'Related videos')}
                                     </h2>
                                     {video.category && (
                                         <Link
                                             to={`/formations/${video.category?.id || video.category_id}/videos`}
                                             style={{ color: '#5BBCB4', fontWeight: 600, fontSize: 13, textDecoration: 'none' }}
                                         >
-                                            Voir tout &rarr;
+                                            {tr('Voir tout', 'View all')} &rarr;
                                         </Link>
                                     )}
                                 </div>

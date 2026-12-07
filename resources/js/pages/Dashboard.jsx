@@ -5,6 +5,7 @@ import api from '../api';
 import { C, GRADIENT, PageShell, filiereIcon } from '../components/v2/ui';
 import { useMyStats, formatDuration } from '../components/v2/activity';
 import { ParcoursCard } from './Parcours';
+import { tr } from '../i18n';
 
 // Accueil connecte (maquette "Votre assistant academique intelligent" du 26/11/2026).
 
@@ -170,9 +171,9 @@ export default function Dashboard() {
     const [perfLoading, setPerfLoading] = useState(true);
     const [showAllTools, setShowAllTools] = useState(false);
 
-    const firstName = user?.prenom || user?.name?.split(' ')[0] || 'Étudiant';
+    const firstName = user?.prenom || user?.name?.split(' ')[0] || tr('Étudiant', 'Student');
     const hour = new Date().getHours();
-    const greeting = hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
+    const greeting = hour < 12 ? tr('Bonjour', 'Good morning') : hour < 18 ? tr('Bon après-midi', 'Good afternoon') : tr('Bonsoir', 'Good evening');
 
     useEffect(() => {
         api.get('/api/public/categories')
@@ -224,30 +225,30 @@ export default function Dashboard() {
     const avgScore = statsData?.avg_score ?? statsData?.quiz_avg_score ?? null;
 
     const stats = [
-        { icon: 'fa-book-open', value: docsCount, label: 'Cours disponibles' },
+        { icon: 'fa-book-open', value: docsCount, label: tr('Cours disponibles', 'Available courses') },
         myStats?.points
-            ? { icon: 'fa-star', value: myStats.points.total, label: `Points • ${myStats.points.level.name}` }
-            : { icon: 'fa-clipboard-check', value: quizCount, label: 'Quiz complétés' },
+            ? { icon: 'fa-star', value: myStats.points.total, label: `${tr('Points', 'Points')} • ${myStats.points.level.name}` }
+            : { icon: 'fa-clipboard-check', value: quizCount, label: tr('Quiz complétés', 'Quizzes completed') },
         myStats?.time
-            ? { icon: 'fa-clock', value: formatDuration(myStats.time.total_seconds), label: 'Temps passé' }
-            : { icon: 'fa-trophy', value: avgScore ? `${Math.round(avgScore)}%` : '—', label: 'Score moyen' },
+            ? { icon: 'fa-clock', value: formatDuration(myStats.time.total_seconds), label: tr('Temps passé', 'Time spent') }
+            : { icon: 'fa-trophy', value: avgScore ? `${Math.round(avgScore)}%` : '—', label: tr('Score moyen', 'Average score') },
     ];
 
     const quickActions = [
-        { icon: 'fa-book-open', label: 'Bibliothèque Intelligente', sub: 'Cours • Sujets • Révisions', to: '/bibliotheque' },
-        { icon: 'fa-circle-play', label: 'Cours en ligne', sub: myCat ? 'Ma spécialité • UEs' : 'Vidéos • TP • Quiz', to: myCat ? `/formations/${myCat.id}` : '/formations' },
-        { icon: 'fa-robot', label: 'Assistant IA', sub: 'Posez vos questions', to: '/assistant' },
-        { icon: 'fa-clipboard-check', label: 'Quiz & Épreuves', sub: 'Testez vos connaissances', to: '/evaluations' },
+        { icon: 'fa-book-open', label: tr('Bibliothèque Intelligente', 'Smart Library'), sub: tr('Cours • Sujets • Révisions', 'Courses • Papers • Revision'), to: '/bibliotheque' },
+        { icon: 'fa-circle-play', label: tr('Cours en ligne', 'Online courses'), sub: myCat ? tr('Ma spécialité • UEs', 'My programme • Units') : tr('Vidéos • TP • Quiz', 'Videos • Practicals • Quizzes'), to: myCat ? `/formations/${myCat.id}` : '/formations' },
+        { icon: 'fa-robot', label: tr('Assistant IA', 'AI Assistant'), sub: tr('Posez vos questions', 'Ask your questions'), to: '/assistant' },
+        { icon: 'fa-clipboard-check', label: tr('Quiz & Épreuves', 'Quizzes & Papers'), sub: tr('Testez vos connaissances', 'Test your knowledge'), to: '/evaluations' },
     ];
 
     // Outils de l'ancien tableau de bord (acces rapide + liens utiles), affiches via "Tout voir".
     const moreActions = [
-        { icon: 'fa-brain', label: 'Révision IA', sub: 'Révision intelligente', to: '/revision' },
-        { icon: 'fa-comments', label: 'Communauté', sub: 'Forum des étudiants', to: '/communaute' },
-        { icon: 'fa-graduation-cap', label: 'Formations', sub: 'Toutes les filières', to: '/formations' },
-        { icon: 'fa-calendar-days', label: 'Planification', sub: 'Organisez vos révisions', to: '/planification' },
-        { icon: 'fa-clock', label: "Simulation d'examen", sub: 'En conditions réelles', to: '/simulation' },
-        { icon: 'fa-bullseye', label: "Prédictions d'examens", sub: 'Sujets probables', to: '/predictions' },
+        { icon: 'fa-brain', label: tr('Révision IA', 'AI Revision'), sub: tr('Révision intelligente', 'Smart revision'), to: '/revision' },
+        { icon: 'fa-comments', label: tr('Communauté', 'Community'), sub: tr('Forum des étudiants', 'Student forum'), to: '/communaute' },
+        { icon: 'fa-graduation-cap', label: tr('Formations', 'Programmes'), sub: tr('Toutes les filières', 'All fields of study'), to: '/formations' },
+        { icon: 'fa-calendar-days', label: tr('Planification', 'Planning'), sub: tr('Organisez vos révisions', 'Organise your revision'), to: '/planification' },
+        { icon: 'fa-clock', label: tr("Simulation d'examen", 'Exam simulation'), sub: tr('En conditions réelles', 'Under real conditions'), to: '/simulation' },
+        { icon: 'fa-bullseye', label: tr("Prédictions d'examens", 'Exam predictions'), sub: tr('Sujets probables', 'Likely topics'), to: '/predictions' },
         // "Test d'orientation" retire : la page Orientation n'est branchee sur aucune route.
     ];
 
@@ -264,23 +265,23 @@ export default function Dashboard() {
                 {/* Hero */}
                 <section className="db-hero">
                     <div>
-                        <span className="db-pill">{greeting}, {firstName} ! <span aria-hidden="true">👋</span></span>
+                        <span className="db-pill">{greeting}, {firstName}{tr(' !', '!')} <span aria-hidden="true">👋</span></span>
                         <h1 className="db-h1">
-                            Votre assistant académique{' '}
-                            <span className="g">intelligent
+                            {tr('Votre assistant académique', 'Your smart academic')}{' '}
+                            <span className="g">{tr('intelligent', 'assistant')}
                                 <svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 9C60 3 140 2 198 6" stroke={C.green700} strokeWidth="3.5" fill="none" strokeLinecap="round" /></svg>
                             </span>
                         </h1>
-                        <p className="db-sub">Accédez à vos cours, générez des épreuves et révisez efficacement avec l'IA.</p>
+                        <p className="db-sub">{tr("Accédez à vos cours, générez des épreuves et révisez efficacement avec l'IA.", 'Access your courses, generate practice papers and revise efficiently with AI.')}</p>
                         {(user?.filiere || user?.niveau) && (
                             <div className="db-meta">
                                 {user.filiere && <span>{user.filiere}</span>}
                                 {user.niveau && <span>{user.niveau}</span>}
                             </div>
                         )}
-                        <Link to="/revision" className="db-btn">Commencer maintenant <i className="fas fa-arrow-right" /></Link>
+                        <Link to="/revision" className="db-btn">{tr('Commencer maintenant', 'Start now')} <i className="fas fa-arrow-right" /></Link>
                     </div>
-                    <div className="db-robot" role="img" aria-label="Mascotte INSAM-IA" />
+                    <div className="db-robot" role="img" aria-label={tr('Mascotte INSAM-IA', 'INSAM-IA mascot')} />
                 </section>
 
                 {/* Mon parcours (maquette 30/11/2026) : bouton vers Mes Semestres -> Mes Cours -> Lecon… */}
@@ -301,9 +302,9 @@ export default function Dashboard() {
 
                 {/* Acces rapide */}
                 <div className="db-head">
-                    <h2>Accès rapide</h2>
+                    <h2>{tr('Accès rapide', 'Quick access')}</h2>
                     <button type="button" onClick={() => setShowAllTools(v => !v)}>
-                        {showAllTools ? 'Réduire' : 'Tout voir'} <i className={`fas ${showAllTools ? 'fa-chevron-up' : 'fa-arrow-right'}`} />
+                        {showAllTools ? tr('Réduire', 'Show less') : tr('Tout voir', 'See all')} <i className={`fas ${showAllTools ? 'fa-chevron-up' : 'fa-arrow-right'}`} />
                     </button>
                 </div>
                 <div className="db-quick">
@@ -319,8 +320,8 @@ export default function Dashboard() {
                 {/* Nos specialites : seulement pour qui n'a pas encore choisi sa specialite (30/11/2026) */}
                 {!user?.category_id && <section className="db-spe-box">
                     <div className="db-head">
-                        <h2>Nos Spécialités<small>Choisissez votre domaine</small></h2>
-                        <Link to="/formations" className="db-round" aria-label="Voir toutes les spécialités"><i className="fas fa-arrow-right" /></Link>
+                        <h2>{tr('Nos Spécialités', 'Our Programmes')}<small>{tr('Choisissez votre domaine', 'Choose your field')}</small></h2>
+                        <Link to="/formations" className="db-round" aria-label={tr('Voir toutes les spécialités', 'See all programmes')}><i className="fas fa-arrow-right" /></Link>
                     </div>
                     <div className="db-spe">
                         {filieres.map(f => {
@@ -328,13 +329,13 @@ export default function Dashboard() {
                             return (
                                 <Link key={f.name} to={`/formations?f=${encodeURIComponent(f.name)}`} className={mine ? 'mine' : ''}>
                                     <span className="b"><i className={`fas ${filiereIcon(f.name)}`} /></span>
-                                    <span>{SHORT(f.name)}<small>{mine ? 'Ma filière' : `${f.count} spécialité${f.count > 1 ? 's' : ''}`}</small></span>
+                                    <span>{f.name === 'Autres' ? tr('Autres', 'Others') : SHORT(f.name)}<small>{mine ? tr('Ma filière', 'My field') : tr(`${f.count} spécialité${f.count > 1 ? 's' : ''}`, `${f.count} programme${f.count > 1 ? 's' : ''}`)}</small></span>
                                 </Link>
                             );
                         })}
                         <Link to="/formations">
                             <span className="b"><i className="fas fa-ellipsis" /></span>
-                            <span>Plus</span>
+                            <span>{tr('Plus', 'More')}</span>
                         </Link>
                     </div>
                 </section>}
@@ -343,14 +344,14 @@ export default function Dashboard() {
                 <div className="db-grid">
                     <div style={{ minWidth: 0 }}>
                         <div className="db-head">
-                            <h2>Mes cours{myCourses.length > 0 && <small>{myCourses.length} unité{myCourses.length > 1 ? 's' : ''} d'enseignement</small>}</h2>
-                            <Link to="/mes-cours">Ma progression <i className="fas fa-arrow-right" /></Link>
+                            <h2>{tr('Mes cours', 'My courses')}{myCourses.length > 0 && <small>{tr(`${myCourses.length} unité${myCourses.length > 1 ? 's' : ''} d'enseignement`, `${myCourses.length} course unit${myCourses.length > 1 ? 's' : ''}`)}</small>}</h2>
+                            <Link to="/mes-cours">{tr('Ma progression', 'My progress')} <i className="fas fa-arrow-right" /></Link>
                         </div>
 
                         {loadingCourses ? (
                             <div className="db-card db-empty">
                                 <div className="db-spin" />
-                                <p style={{ fontSize: 13, margin: 0 }}>Chargement...</p>
+                                <p style={{ fontSize: 13, margin: 0 }}>{tr('Chargement...', 'Loading...')}</p>
                             </div>
                         ) : myCourses.length > 0 ? (
                             <div className="db-courses">
@@ -362,7 +363,7 @@ export default function Dashboard() {
                                             <div style={{ flex: 1, minWidth: 0 }}>
                                                 <div style={{ fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ue.nom}</div>
                                                 <div style={{ fontSize: 12, color: C.muted, marginTop: 3 }}>
-                                                    {ue.code && `${ue.code} · `}S{ue.semestre} · {docs} cours
+                                                    {ue.code && `${ue.code} · `}S{ue.semestre} · {docs} {tr('cours', 'courses')}
                                                 </div>
                                             </div>
                                             <span className="db-chev"><i className="fas fa-chevron-right" /></span>
@@ -372,7 +373,7 @@ export default function Dashboard() {
                                 {myCourses.length > 6 && (
                                     <Link to={myCat ? `/formations/${myCat.id}` : '/formations'} className="db-course"
                                         style={{ justifyContent: 'center', background: C.mint50, borderStyle: 'dashed', borderColor: C.mintBorder, color: C.green700, fontWeight: 700, fontSize: 13 }}>
-                                        <i className="fas fa-circle-plus" /> Voir les {myCourses.length - 6} autres UEs
+                                        <i className="fas fa-circle-plus" /> {tr(`Voir les ${myCourses.length - 6} autres UEs`, `See the other ${myCourses.length - 6} units`)}
                                     </Link>
                                 )}
                             </div>
@@ -380,10 +381,10 @@ export default function Dashboard() {
                             <div className="db-card db-empty">
                                 <i className="fas fa-book-open big" />
                                 <p style={{ fontSize: 14, margin: '0 0 16px' }}>
-                                    {user?.filiere ? `Aucun cours pour ${user.filiere} pour le moment.` : 'Explorez les formations disponibles.'}
+                                    {user?.filiere ? tr(`Aucun cours pour ${user.filiere} pour le moment.`, `No courses for ${user.filiere} yet.`) : tr('Explorez les formations disponibles.', 'Explore the available programmes.')}
                                 </p>
                                 <Link to="/formations" className="db-btn" style={{ height: 44, fontSize: 14, padding: '0 20px' }}>
-                                    <i className="fas fa-magnifying-glass" /> Explorer les formations
+                                    <i className="fas fa-magnifying-glass" /> {tr('Explorer les formations', 'Explore programmes')}
                                 </Link>
                             </div>
                         )}
@@ -393,19 +394,19 @@ export default function Dashboard() {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
                         {myCat && (
                             <>
-                                <div className="db-head"><h2>Ma spécialité</h2></div>
+                                <div className="db-head"><h2>{tr('Ma spécialité', 'My programme')}</h2></div>
                                 <div className="db-card" style={{ padding: 18, marginTop: -16 }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
                                         <span className="db-ico" style={{ borderRadius: '50%', width: 48, height: 48 }}>
                                             <i className={myCat.icon || `fas ${filiereIcon(myCat.filiere_name || myCat.name)}`} />
                                         </span>
                                         <div style={{ minWidth: 0 }}>
-                                            <div style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>Ma spécialité</div>
+                                            <div style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>{tr('Ma spécialité', 'My programme')}</div>
                                             <div style={{ fontSize: 15, fontWeight: 700 }}>{myCat.name}</div>
                                         </div>
                                     </div>
                                     <div style={{ display: 'flex', gap: 10, marginBottom: 14 }}>
-                                        {[{ v: myCourses.length, l: 'UEs' }, { v: docsCount, l: 'Cours' }].map(x => (
+                                        {[{ v: myCourses.length, l: tr('UEs', 'Units') }, { v: docsCount, l: tr('Cours', 'Courses') }].map(x => (
                                             <div key={x.l} style={{ flex: 1, background: C.mint50, border: `1px solid ${C.line}`, borderRadius: 14, padding: '10px 12px', textAlign: 'center' }}>
                                                 <div style={{ fontSize: 20, fontWeight: 800, color: C.green700 }}>{x.v}</div>
                                                 <div style={{ fontSize: 12, color: C.muted }}>{x.l}</div>
@@ -413,7 +414,7 @@ export default function Dashboard() {
                                         ))}
                                     </div>
                                     <Link to={`/formations/${myCat.id}`} className="db-btn" style={{ height: 44, fontSize: 14, width: '100%', justifyContent: 'center', boxSizing: 'border-box' }}>
-                                        <i className="fas fa-book-open" /> Accéder aux cours
+                                        <i className="fas fa-book-open" /> {tr('Accéder aux cours', 'Go to courses')}
                                     </Link>
                                 </div>
                             </>
@@ -423,13 +424,13 @@ export default function Dashboard() {
                             <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: 12, borderBottom: `1px solid ${C.line}` }}>
                                 <span className="db-ico" style={{ borderRadius: '50%' }}><i className="fas fa-user" /></span>
                                 <div style={{ minWidth: 0, flex: 1 }}>
-                                    <div style={{ fontSize: 14, fontWeight: 700 }}>{user?.name || 'Étudiant'}</div>
+                                    <div style={{ fontSize: 14, fontWeight: 700 }}>{user?.name || tr('Étudiant', 'Student')}</div>
                                     <div style={{ fontSize: 12, color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.email}</div>
                                 </div>
                             </div>
                             <div className="db-links">
-                                <Link to="/profil"><span className="db-ico" style={{ width: 34, height: 34, fontSize: 14 }}><i className="fas fa-user-gear" /></span>Mon profil<i className="fas fa-chevron-right" style={{ marginLeft: 'auto', fontSize: 11, color: C.muted }} /></Link>
-                                <Link to="/progression"><span className="db-ico" style={{ width: 34, height: 34, fontSize: 14 }}><i className="fas fa-chart-simple" /></span>Mes résultats<i className="fas fa-chevron-right" style={{ marginLeft: 'auto', fontSize: 11, color: C.muted }} /></Link>
+                                <Link to="/profil"><span className="db-ico" style={{ width: 34, height: 34, fontSize: 14 }}><i className="fas fa-user-gear" /></span>{tr('Mon profil', 'My profile')}<i className="fas fa-chevron-right" style={{ marginLeft: 'auto', fontSize: 11, color: C.muted }} /></Link>
+                                <Link to="/progression"><span className="db-ico" style={{ width: 34, height: 34, fontSize: 14 }}><i className="fas fa-chart-simple" /></span>{tr('Mes résultats', 'My results')}<i className="fas fa-chevron-right" style={{ marginLeft: 'auto', fontSize: 11, color: C.muted }} /></Link>
                             </div>
                         </div>
                     </div>
@@ -437,23 +438,23 @@ export default function Dashboard() {
 
                 {/* Performances */}
                 <div className="db-head">
-                    <h2>Mes performances</h2>
-                    <Link to="/progression">Détails <i className="fas fa-arrow-right" /></Link>
+                    <h2>{tr('Mes performances', 'My performance')}</h2>
+                    <Link to="/progression">{tr('Détails', 'Details')} <i className="fas fa-arrow-right" /></Link>
                 </div>
                 <div className="db-card" style={{ overflow: 'hidden' }}>
                     <div className="db-perf-tabs">
                         <button type="button" className={`db-perf-tab${perfTab === 'bts' ? ' db-perf-tab-active' : ''}`} onClick={() => setPerfTab('bts')}>
-                            <i className="fas fa-graduation-cap" />Performance BTS
+                            <i className="fas fa-graduation-cap" />{tr('Performance BTS', 'HND performance')}
                         </button>
                         <button type="button" className={`db-perf-tab${perfTab === 'semester' ? ' db-perf-tab-active' : ''}`} onClick={() => setPerfTab('semester')}>
-                            <i className="fas fa-calendar-days" />Par semestre
+                            <i className="fas fa-calendar-days" />{tr('Par semestre', 'By semester')}
                         </button>
                     </div>
                     <div style={{ padding: '16px 18px 20px' }}>
                         {perfLoading ? (
                             <div className="db-empty" style={{ padding: 24 }}>
                                 <div className="db-spin" />
-                                <span style={{ fontSize: 13 }}>Chargement...</span>
+                                <span style={{ fontSize: 13 }}>{tr('Chargement...', 'Loading...')}</span>
                             </div>
                         ) : perfTab === 'bts' ? (
                             <BtsPerformance data={btsPerfData} />
@@ -466,9 +467,9 @@ export default function Dashboard() {
                 {/* Bandeau */}
                 <section className="db-banner">
                     <div>
-                        <h3>Apprenez. Révisez. Réussissez.</h3>
-                        <p>Avec INSAM-IA, l'éducation devient plus simple et plus intelligente.</p>
-                        <Link to="/formations">Découvrir plus <i className="fas fa-arrow-right" /></Link>
+                        <h3>{tr('Apprenez. Révisez. Réussissez.', 'Learn. Revise. Succeed.')}</h3>
+                        <p>{tr("Avec INSAM-IA, l'éducation devient plus simple et plus intelligente.", 'With INSAM-IA, education becomes simpler and smarter.')}</p>
+                        <Link to="/formations">{tr('Découvrir plus', 'Discover more')} <i className="fas fa-arrow-right" /></Link>
                     </div>
                     <div className="art" aria-hidden="true">
                         <i className="fas fa-book" />
@@ -507,7 +508,7 @@ function PerfEmpty({ icon, text, to, link }) {
 function BtsPerformance({ data }) {
     const items = data?.exams || data?.data || data?.progression || [];
     if (!items.length) {
-        return <PerfEmpty icon="fa-graduation-cap" text="Aucune épreuve BTS évaluée pour le moment." to="/bibliotheque" link="Accéder à la bibliothèque" />;
+        return <PerfEmpty icon="fa-graduation-cap" text={tr('Aucune épreuve BTS évaluée pour le moment.', 'No HND paper assessed yet.')} to="/bibliotheque" link={tr('Accéder à la bibliothèque', 'Go to the library')} />;
     }
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -516,7 +517,7 @@ function BtsPerformance({ data }) {
                 return (
                     <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                         <div style={{ flex: '0 1 200px', minWidth: 120, fontSize: 13, fontWeight: 600, color: C.body, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {item.title || item.matiere || item.ue_name || `Épreuve ${i + 1}`}
+                            {item.title || item.matiere || item.ue_name || `${tr('Épreuve', 'Paper')} ${i + 1}`}
                         </div>
                         <ScoreBar score={Math.round(score)} color={scoreColor(score)} />
                     </div>
@@ -529,7 +530,7 @@ function BtsPerformance({ data }) {
 function SemesterPerformance({ data }) {
     const semesters = data?.semesters || data?.data || [];
     if (!semesters.length) {
-        return <PerfEmpty icon="fa-calendar-days" text="Aucune progression par semestre disponible." to="/revision" link="Voir mon plan de révision" />;
+        return <PerfEmpty icon="fa-calendar-days" text={tr('Aucune progression par semestre disponible.', 'No progress by semester available.')} to="/revision" link={tr('Voir mon plan de révision', 'View my study plan')} />;
     }
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -537,10 +538,10 @@ function SemesterPerformance({ data }) {
                 <div key={si}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
                         <span style={{ background: C.mint, color: C.green700, padding: '3px 12px', borderRadius: 999, fontSize: 12, fontWeight: 700 }}>
-                            {sem.label || `Semestre ${sem.semestre}`}
+                            {sem.label || `${tr('Semestre', 'Semester')} ${sem.semestre}`}
                         </span>
                         {sem.avg_score != null && (
-                            <span style={{ fontSize: 12, color: C.muted }}>moy. {Math.round(sem.avg_score)}%</span>
+                            <span style={{ fontSize: 12, color: C.muted }}>{tr('moy.', 'avg.')} {Math.round(sem.avg_score)}%</span>
                         )}
                     </div>
                     {(sem.ues || sem.items || []).slice(0, 5).map((ue, ui) => {

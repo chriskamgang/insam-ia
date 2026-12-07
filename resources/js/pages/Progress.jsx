@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLang } from '../context/LangContext';
 import api from '../api';
+import { tr, isEn } from '../i18n';
 import { C, PageShell, PageTop, Chip, IconBubble } from '../components/v2/ui';
 import { useMyStats, formatDuration, PointsPanel } from '../components/v2/activity';
 
@@ -62,16 +63,16 @@ function relativeDate(dateStr) {
     if (!dateStr) return '';
     const diff = Date.now() - new Date(dateStr).getTime();
     const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'À l\'instant';
-    if (mins < 60) return `Il y a ${mins} min`;
+    if (mins < 1) return tr('À l\'instant', 'Just now');
+    if (mins < 60) return tr(`Il y a ${mins} min`, `${mins} min ago`);
     const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `Il y a ${hrs}h`;
+    if (hrs < 24) return tr(`Il y a ${hrs}h`, `${hrs}h ago`);
     const days = Math.floor(hrs / 24);
-    if (days < 7) return `Il y a ${days} jour${days > 1 ? 's' : ''}`;
+    if (days < 7) return tr(`Il y a ${days} jour${days > 1 ? 's' : ''}`, `${days} day${days > 1 ? 's' : ''} ago`);
     const weeks = Math.floor(days / 7);
-    if (weeks < 5) return `Il y a ${weeks} sem.`;
+    if (weeks < 5) return tr(`Il y a ${weeks} sem.`, `${weeks} wk ago`);
     const months = Math.floor(days / 30);
-    return `Il y a ${months} mois`;
+    return tr(`Il y a ${months} mois`, `${months} mo ago`);
 }
 
 function typeColor(type) {
@@ -85,12 +86,12 @@ function typeColor(type) {
 }
 
 function typeLabel(type) {
-    if (!type) return 'Activité';
+    if (!type) return tr('Activité', 'Activity');
     const t = type.toLowerCase();
     if (t.includes('quiz') || t.includes('eval')) return 'Quiz';
-    if (t.includes('simul') || t.includes('exam')) return 'Simulation';
-    if (t.includes('fiche') || t.includes('revis')) return 'Fiche';
-    if (t.includes('ia') || t.includes('chat') || t.includes('message')) return 'IA';
+    if (t.includes('simul') || t.includes('exam')) return tr('Simulation', 'Simulation');
+    if (t.includes('fiche') || t.includes('revis')) return tr('Fiche', 'Sheet');
+    if (t.includes('ia') || t.includes('chat') || t.includes('message')) return tr('IA', 'AI');
     return type;
 }
 
@@ -111,7 +112,7 @@ function ProgressBar({ value, color, height = 8 }) {
     );
 }
 
-function LoadingSpinner({ message = 'Chargement...' }) {
+function LoadingSpinner({ message = tr('Chargement...', 'Loading...') }) {
     return (
         <div style={{ textAlign: 'center', padding: '64px 24px', color: '#9ca3af' }}>
             <i className="fas fa-spinner fa-spin" style={{ fontSize: 28, color: TEAL, marginBottom: 14, display: 'block' }}></i>
@@ -133,7 +134,7 @@ function EmptyState({ icon, message }) {
 
 function WeeklyBarChart({ data }) {
     if (!data || data.length === 0) return (
-        <EmptyState icon="fas fa-chart-bar" message="Pas encore de données d'activité pour cette semaine." />
+        <EmptyState icon="fas fa-chart-bar" message={tr("Pas encore de données d'activité pour cette semaine.", 'No activity data for this week yet.')} />
     );
 
     const max = Math.max(...data.map(d => d.count || 0), 1);
@@ -177,10 +178,10 @@ function WeeklyBarChart({ data }) {
 // ── Anneau de score (maquette "Mes Résultats") ─────────────────────────────────
 
 function mention(score) {
-    if (score >= 80) return 'Excellent ! 🎉';
-    if (score >= 65) return 'Très bien !';
-    if (score >= 50) return 'Assez bien';
-    return 'À améliorer';
+    if (score >= 80) return tr('Excellent ! 🎉', 'Excellent! 🎉');
+    if (score >= 65) return tr('Très bien !', 'Very good!');
+    if (score >= 50) return tr('Assez bien', 'Fairly good');
+    return tr('À améliorer', 'Needs improvement');
 }
 
 function ScoreRing({ value, size = 118 }) {
@@ -217,7 +218,7 @@ function EvolutionChart({ data }) {
     const hasQuiz = pts.some(p => p.quiz != null);
     const hasSim = pts.some(p => p.sim != null);
     if (pts.length === 0 || (!hasQuiz && !hasSim)) {
-        return <EmptyState icon="fas fa-chart-line" message="Pas encore assez de résultats pour tracer votre évolution. Passez quelques quiz !" />;
+        return <EmptyState icon="fas fa-chart-line" message={tr('Pas encore assez de résultats pour tracer votre évolution. Passez quelques quiz !', 'Not enough results yet to chart your progress. Take a few quizzes!')} />;
     }
     const Wd = 340, H = 170, L = 38, R = 12, T = 12, B = 28;
     const iw = Wd - L - R, ih = H - T - B;
@@ -233,10 +234,10 @@ function EvolutionChart({ data }) {
             {hasQuiz && hasSim && (
                 <div style={{ display: 'flex', gap: 16, justifyContent: 'flex-end', fontSize: 12, color: C.muted, marginBottom: 4 }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, height: 3, borderRadius: 2, background: C.green500 }} />Quiz</span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, height: 0, borderTop: `2px dashed ${C.green900}` }} />Simulations</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, height: 0, borderTop: `2px dashed ${C.green900}` }} />{tr('Simulations', 'Simulations')}</span>
                 </div>
             )}
-            <svg viewBox={`0 0 ${Wd} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label="Évolution de vos scores moyens par mois">
+            <svg viewBox={`0 0 ${Wd} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label={tr('Évolution de vos scores moyens par mois', 'Trend of your average scores per month')}>
                 <defs>
                     <linearGradient id="pg-area" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor={C.green500} stopOpacity=".28" />
@@ -288,9 +289,9 @@ function OverviewTab() {
             .finally(() => setLoading(false));
     }, []);
 
-    if (loading) return <LoadingSpinner message="Chargement de vos résultats..." />;
+    if (loading) return <LoadingSpinner message={tr('Chargement de vos résultats...', 'Loading your results...')} />;
     if (!data) return (
-        <EmptyState icon="fas fa-chart-pie" message="Impossible de charger les données. Veuillez réessayer." />
+        <EmptyState icon="fas fa-chart-pie" message={tr('Impossible de charger les données. Veuillez réessayer.', 'Unable to load data. Please try again.')} />
     );
 
     const quizCount = data.quiz_count ?? 0;
@@ -310,8 +311,8 @@ function OverviewTab() {
     const scored = quizCount + simCount;
     const average = scored > 0 ? (quizAvg * quizCount + simAvg * simCount) / scored : null;
     const banner = average == null
-        ? 'Lancez votre premier quiz pour suivre vos progrès !'
-        : average >= 50 ? 'Continuez ainsi, vous êtes sur la bonne voie !' : 'Entraînez-vous encore, chaque quiz vous fait progresser !';
+        ? tr('Lancez votre premier quiz pour suivre vos progrès !', 'Take your first quiz to track your progress!')
+        : average >= 50 ? tr('Continuez ainsi, vous êtes sur la bonne voie !', 'Keep it up, you are on the right track!') : tr('Entraînez-vous encore, chaque quiz vous fait progresser !', 'Keep practising, every quiz helps you improve!');
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -321,31 +322,31 @@ function OverviewTab() {
                     <div className="pg-card pg-score">
                         <ScoreRing value={average} />
                         <div>
-                            <div className="pg-score-lbl">Votre moyenne</div>
+                            <div className="pg-score-lbl">{tr('Votre moyenne', 'Your average')}</div>
                             {average == null
-                                ? <div className="pg-score-sub">Pas encore de résultats</div>
+                                ? <div className="pg-score-sub">{tr('Pas encore de résultats', 'No results yet')}</div>
                                 : <div className="pg-score-mention">{mention(average)}</div>}
                             <div className="pg-score-sub">
-                                {scored > 0 ? `Sur ${scored} évaluation${scored > 1 ? 's' : ''}` : 'Quiz et simulations'}
-                                {streakDays > 0 && <> · <i className="fas fa-fire" style={{ color: AMBER }}></i> {streakDays} jour{streakDays > 1 ? 's' : ''} actif{streakDays > 1 ? 's' : ''} ce mois</>}
+                                {scored > 0 ? tr(`Sur ${scored} évaluation${scored > 1 ? 's' : ''}`, `Out of ${scored} assessment${scored > 1 ? 's' : ''}`) : tr('Quiz et simulations', 'Quizzes and simulations')}
+                                {streakDays > 0 && <> · <i className="fas fa-fire" style={{ color: AMBER }}></i> {tr(`${streakDays} jour${streakDays > 1 ? 's' : ''} actif${streakDays > 1 ? 's' : ''} ce mois`, `${streakDays} active day${streakDays > 1 ? 's' : ''} this month`)}</>}
                             </div>
                         </div>
                     </div>
 
                     {/* 2 x 2 */}
                     <div className="pg-stats">
-                        <MiniStat icon="fa-trophy" color={AMBER} value={quizCount} label="Quiz réalisés" sub={quizCount > 0 ? `Moy. ${Math.round(quizAvg)}/100` : null} />
-                        <MiniStat icon="fa-circle-check" color={C.green500} value={simCount} label="Simulations" sub={simCount > 0 ? `Moy. ${Math.round(simAvg)}/100` : null} />
-                        <MiniStat icon="fa-clock" color={C.green700} value={myStats ? formatDuration(myStats.time.total_seconds) : '—'} label="Temps passé"
-                            sub={myStats ? `${formatDuration(myStats.time.week_seconds)} cette semaine` : null} />
-                        <MiniStat icon="fa-star" color={AMBER} value={myStats ? `+${myStats.points.total}` : '—'} label="Points gagnés"
+                        <MiniStat icon="fa-trophy" color={AMBER} value={quizCount} label={tr('Quiz réalisés', 'Quizzes taken')} sub={quizCount > 0 ? tr(`Moy. ${Math.round(quizAvg)}/100`, `Avg. ${Math.round(quizAvg)}/100`) : null} />
+                        <MiniStat icon="fa-circle-check" color={C.green500} value={simCount} label={tr('Simulations', 'Simulations')} sub={simCount > 0 ? tr(`Moy. ${Math.round(simAvg)}/100`, `Avg. ${Math.round(simAvg)}/100`) : null} />
+                        <MiniStat icon="fa-clock" color={C.green700} value={myStats ? formatDuration(myStats.time.total_seconds) : '—'} label={tr('Temps passé', 'Time spent')}
+                            sub={myStats ? tr(`${formatDuration(myStats.time.week_seconds)} cette semaine`, `${formatDuration(myStats.time.week_seconds)} this week`) : null} />
+                        <MiniStat icon="fa-star" color={AMBER} value={myStats ? `+${myStats.points.total}` : '—'} label={tr('Points gagnés', 'Points earned')}
                             sub={myStats ? myStats.points.level.name : null} />
                     </div>
                     <div style={{ marginTop: 14 }}><PointsPanel stats={myStats} /></div>
                     {(ficheCount > 0 || iaCount > 0) && (
                         <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap', fontSize: 13, color: C.muted }}>
-                            <span><i className="fas fa-note-sticky" style={{ color: C.green700 }}></i> {ficheCount} fiche{ficheCount > 1 ? 's' : ''} de révision</span>
-                            <span><i className="fas fa-robot" style={{ color: C.green700 }}></i> {iaCount} message{iaCount > 1 ? 's' : ''} à l'IA</span>
+                            <span><i className="fas fa-note-sticky" style={{ color: C.green700 }}></i> {tr(`${ficheCount} fiche${ficheCount > 1 ? 's' : ''} de révision`, `${ficheCount} revision sheet${ficheCount > 1 ? 's' : ''}`)}</span>
+                            <span><i className="fas fa-robot" style={{ color: C.green700 }}></i> {tr(`${iaCount} message${iaCount > 1 ? 's' : ''} à l'IA`, `${iaCount} message${iaCount > 1 ? 's' : ''} to the AI`)}</span>
                         </div>
                     )}
                 </div>
@@ -353,8 +354,8 @@ function OverviewTab() {
                 <div className="pg-col">
                     <div className="pg-card" style={{ padding: '16px 16px 10px' }}>
                         <div className="pg-card-head">
-                            <h3>Évolution de vos résultats</h3>
-                            <span>6 derniers mois</span>
+                            <h3>{tr('Évolution de vos résultats', 'Your results over time')}</h3>
+                            <span>{tr('6 derniers mois', 'Last 6 months')}</span>
                         </div>
                         <EvolutionChart data={monthlyScores} />
                     </div>
@@ -369,15 +370,15 @@ function OverviewTab() {
             {!hasAnyActivity && (
                 <div className="pg-card" style={{ padding: '26px 22px', textAlign: 'center', border: `1.5px dashed ${C.mintBorder}` }}>
                     <i className="fas fa-seedling" style={{ fontSize: 34, color: C.green300, marginBottom: 12, display: 'block' }}></i>
-                    <div style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 6 }}>Vous débutez votre parcours !</div>
-                    <div style={{ fontSize: 13, color: C.muted }}>Complétez des quiz, simulations et consultez des fiches pour voir vos statistiques apparaître ici.</div>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 6 }}>{tr('Vous débutez votre parcours !', 'You are just starting out!')}</div>
+                    <div style={{ fontSize: 13, color: C.muted }}>{tr('Complétez des quiz, simulations et consultez des fiches pour voir vos statistiques apparaître ici.', 'Complete quizzes and simulations and read revision sheets to see your statistics appear here.')}</div>
                 </div>
             )}
 
             <div className="prog-grid2">
                 {/* Activité hebdomadaire */}
                 <div className="pg-card" style={{ padding: '18px 18px 16px' }}>
-                    <div className="pg-card-head"><h3>Activité des 7 derniers jours</h3></div>
+                    <div className="pg-card-head"><h3>{tr('Activité des 7 derniers jours', 'Activity over the last 7 days')}</h3></div>
                     <WeeklyBarChart data={weeklyActivity} />
                 </div>
 
@@ -389,7 +390,7 @@ function OverviewTab() {
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
                                     <IconBubble icon="fa-trophy" size={42} />
                                     <div>
-                                        <div style={{ fontSize: 11, fontWeight: 700, color: C.green700, letterSpacing: 0.5, textTransform: 'uppercase' }}>Point fort</div>
+                                        <div style={{ fontSize: 11, fontWeight: 700, color: C.green700, letterSpacing: 0.5, textTransform: 'uppercase' }}>{tr('Point fort', 'Strength')}</div>
                                         <div style={{ fontSize: 15, fontWeight: 800, color: NAVY }}>{strongest.name || strongest.category_name || 'N/A'}</div>
                                     </div>
                                 </div>
@@ -406,7 +407,7 @@ function OverviewTab() {
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
                                     <IconBubble icon="fa-bullseye" size={42} color={AMBER} />
                                     <div>
-                                        <div style={{ fontSize: 11, fontWeight: 700, color: '#B7791F', letterSpacing: 0.5, textTransform: 'uppercase' }}>À améliorer</div>
+                                        <div style={{ fontSize: 11, fontWeight: 700, color: '#B7791F', letterSpacing: 0.5, textTransform: 'uppercase' }}>{tr('À améliorer', 'To improve')}</div>
                                         <div style={{ fontSize: 15, fontWeight: 800, color: NAVY }}>{weakest.name || weakest.category_name || 'N/A'}</div>
                                     </div>
                                 </div>
@@ -417,7 +418,7 @@ function OverviewTab() {
                                     </div>
                                 </div>
                                 <Link to="/evaluations" style={{ background: C.green700, color: '#fff', borderRadius: 10, padding: '8px 16px', fontSize: 13, fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                                    <i className="fas fa-dumbbell"></i> Améliorer
+                                    <i className="fas fa-dumbbell"></i> {tr('Améliorer', 'Improve')}
                                 </Link>
                             </div>
                         )}
@@ -442,16 +443,16 @@ function CategoriesTab() {
             .finally(() => setLoading(false));
     }, []);
 
-    if (loading) return <LoadingSpinner message="Chargement des catégories..." />;
+    if (loading) return <LoadingSpinner message={tr('Chargement des catégories...', 'Loading categories...')} />;
 
     const categories = Array.isArray(data) ? data : (data?.categories || []);
 
     if (!categories || categories.length === 0) return (
         <div style={{ background: 'white', borderRadius: 22, padding: '48px 24px', border: '1px solid #E3EAE7', textAlign: 'center' }}>
             <i className="fas fa-layer-group" style={{ fontSize: 40, color: '#e5e7eb', marginBottom: 16, display: 'block' }}></i>
-            <div style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 6 }}>Aucune catégorie encore</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 6 }}>{tr('Aucune catégorie encore', 'No categories yet')}</div>
             <div style={{ fontSize: 13, color: '#9ca3af', maxWidth: 320, margin: '0 auto' }}>
-                Commencez à faire des quiz et simulations pour voir vos progrès par catégorie.
+                {tr('Commencez à faire des quiz et simulations pour voir vos progrès par catégorie.', 'Start taking quizzes and simulations to see your progress by category.')}
             </div>
         </div>
     );
@@ -536,9 +537,9 @@ function CategoriesTab() {
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                                     <span style={{ fontSize: 12, fontWeight: 600, color: '#6b7280', display: 'flex', alignItems: 'center', gap: 6 }}>
                                         <i className="fas fa-file-alt" style={{ color: AMBER, fontSize: 11 }}></i>
-                                        Fiches de révision
+                                        {tr('Fiches de révision', 'Revision sheets')}
                                     </span>
-                                    <span style={{ fontSize: 12, fontWeight: 700, color: AMBER }}>{ficheCount} fiche{ficheCount !== 1 ? 's' : ''}</span>
+                                    <span style={{ fontSize: 12, fontWeight: 700, color: AMBER }}>{tr(`${ficheCount} fiche${ficheCount !== 1 ? 's' : ''}`, `${ficheCount} sheet${ficheCount !== 1 ? 's' : ''}`)}</span>
                                 </div>
                                 <ProgressBar value={ficheCount > 0 ? Math.min(100, ficheCount * 10) : 0} color={AMBER} height={7} />
                             </div>
@@ -552,8 +553,8 @@ function CategoriesTab() {
                             }}>
                                 {[
                                     { icon: 'fas fa-clipboard-check', val: quizCount, label: 'quiz', color: TEAL },
-                                    { icon: 'fas fa-flask', val: simCount, label: 'simul.', color: PURPLE },
-                                    { icon: 'fas fa-file-alt', val: ficheCount, label: 'fiches', color: AMBER },
+                                    { icon: 'fas fa-flask', val: simCount, label: tr('simul.', 'sims'), color: PURPLE },
+                                    { icon: 'fas fa-file-alt', val: ficheCount, label: tr('fiches', 'sheets'), color: AMBER },
                                 ].map((s, i) => (
                                     <div key={i} style={{
                                         flex: 1, textAlign: 'center',
@@ -608,10 +609,10 @@ function AIAnalysisTab() {
                     <i className="fas fa-brain" style={{ fontSize: 34, color: TEAL }}></i>
                 </div>
                 <div style={{ fontSize: 18, fontWeight: 800, color: NAVY, marginBottom: 8 }}>
-                    L'IA analyse vos performances...
+                    {tr("L'IA analyse vos performances...", 'AI is analysing your performance...')}
                 </div>
                 <div style={{ fontSize: 13, color: '#9ca3af', maxWidth: 320, margin: '0 auto 20px' }}>
-                    Cela peut prendre 10 à 20 secondes. Nous analysons vos quiz, simulations et activités.
+                    {tr('Cela peut prendre 10 à 20 secondes. Nous analysons vos quiz, simulations et activités.', 'This may take 10 to 20 seconds. We are analysing your quizzes, simulations and activities.')}
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'center', gap: 6 }}>
                     {[0, 1, 2].map(i => (
@@ -640,9 +641,9 @@ function AIAnalysisTab() {
         return (
             <div style={{ textAlign: 'center', padding: '64px 24px' }}>
                 <i className="fas fa-exclamation-triangle" style={{ fontSize: 36, color: AMBER, marginBottom: 14, display: 'block' }}></i>
-                <div style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 6 }}>Analyse indisponible</div>
+                <div style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 6 }}>{tr('Analyse indisponible', 'Analysis unavailable')}</div>
                 <div style={{ fontSize: 13, color: '#9ca3af', marginBottom: 20 }}>
-                    Impossible de générer l'analyse. Complétez d'abord quelques quiz et simulations.
+                    {tr("Impossible de générer l'analyse. Complétez d'abord quelques quiz et simulations.", 'Unable to generate the analysis. Complete a few quizzes and simulations first.')}
                 </div>
                 <button onClick={fetchAnalysis} style={{
                     background: TEAL, color: 'white', border: 'none', borderRadius: 10,
@@ -650,7 +651,7 @@ function AIAnalysisTab() {
                     display: 'inline-flex', alignItems: 'center', gap: 8,
                 }}>
                     <i className="fas fa-redo"></i>
-                    Réessayer
+                    {tr('Réessayer', 'Try again')}
                 </button>
             </div>
         );
@@ -685,7 +686,7 @@ function AIAnalysisTab() {
                     </div>
                     <div>
                         <div style={{ fontSize: 11, fontWeight: 700, color: TEAL, letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 4 }}>
-                            Message personnalisé
+                            {tr('Message personnalisé', 'Personalised message')}
                         </div>
                         <p style={{ fontSize: 14, color: NAVY, lineHeight: 1.6, margin: 0 }}>{motivation}</p>
                     </div>
@@ -706,7 +707,7 @@ function AIAnalysisTab() {
                             <div style={{ width: 30, height: 30, borderRadius: 8, background: '#d1fae5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: GREEN }}>
                                 <i className="fas fa-check-circle"></i>
                             </div>
-                            Points forts
+                            {tr('Points forts', 'Strengths')}
                         </h3>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                             {(Array.isArray(strengths) ? strengths : []).slice(0, 3).map((s, i) => (
@@ -741,7 +742,7 @@ function AIAnalysisTab() {
                             <div style={{ width: 30, height: 30, borderRadius: 8, background: '#fff7ed', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: AMBER }}>
                                 <i className="fas fa-exclamation-triangle"></i>
                             </div>
-                            Points à améliorer
+                            {tr('Points à améliorer', 'Points to improve')}
                         </h3>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                             {(Array.isArray(weaknesses) ? weaknesses : []).slice(0, 3).map((w, i) => (
@@ -777,7 +778,7 @@ function AIAnalysisTab() {
                         <div style={{ width: 30, height: 30, borderRadius: 8, background: C.mint, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: BLUE }}>
                             <i className="fas fa-lightbulb"></i>
                         </div>
-                        Recommandations personnalisées
+                        {tr('Recommandations personnalisées', 'Personalised recommendations')}
                     </h3>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                         {(Array.isArray(recommendations) ? recommendations : []).slice(0, 5).map((rec, i) => (
@@ -824,7 +825,7 @@ function AIAnalysisTab() {
                     onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = TEAL; }}
                 >
                     <i className="fas fa-sync-alt"></i>
-                    Regenerer l'analyse
+                    {tr("Regenerer l'analyse", 'Regenerate analysis')}
                 </button>
             </div>
         </div>
@@ -845,7 +846,7 @@ function TimelineTab() {
             .finally(() => setLoading(false));
     }, []);
 
-    if (loading) return <LoadingSpinner message="Chargement de l'activité récente..." />;
+    if (loading) return <LoadingSpinner message={tr("Chargement de l'activité récente...", 'Loading recent activity...')} />;
 
     const items = Array.isArray(data) ? data : (data?.items || data?.timeline || []);
 
@@ -853,9 +854,9 @@ function TimelineTab() {
         return (
             <div style={{ background: 'white', borderRadius: 22, padding: '56px 24px', border: '1px solid #E3EAE7', textAlign: 'center' }}>
                 <i className="fas fa-history" style={{ fontSize: 40, color: '#e5e7eb', marginBottom: 16, display: 'block' }}></i>
-                <div style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 6 }}>Aucune activité récente</div>
+                <div style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 6 }}>{tr('Aucune activité récente', 'No recent activity')}</div>
                 <div style={{ fontSize: 13, color: '#9ca3af', maxWidth: 300, margin: '0 auto' }}>
-                    Complétez un quiz, une simulation ou consultez une fiche pour voir votre activité ici.
+                    {tr('Complétez un quiz, une simulation ou consultez une fiche pour voir votre activité ici.', 'Complete a quiz or a simulation, or read a sheet, to see your activity here.')}
                 </div>
             </div>
         );
@@ -865,7 +866,7 @@ function TimelineTab() {
         <div style={{ background: 'white', borderRadius: 22, padding: '28px 28px', border: '1px solid #E3EAE7', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
             <h3 style={{ fontSize: 15, fontWeight: 800, color: NAVY, marginBottom: 24, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <i className="fas fa-history" style={{ color: TEAL }}></i>
-                Historique d'activité
+                {tr("Historique d'activité", 'Activity history')}
             </h3>
             <div style={{ position: 'relative' }}>
                 {/* Vertical line */}
@@ -884,7 +885,7 @@ function TimelineTab() {
                         const color = typeColor(item.type);
                         const label = typeLabel(item.type);
                         const score = item.score ?? item.result ?? null;
-                        const title = item.title || item.name || item.subject || 'Activité';
+                        const title = item.title || item.name || item.subject || tr('Activité', 'Activity');
                         const category = item.category_name || item.category || '';
                         const date = item.created_at || item.date || item.completed_at || '';
                         const isLast = i === items.length - 1;
@@ -979,11 +980,11 @@ function TimelineTab() {
 
 // ── Main Page ──────────────────────────────────────────────────────────────────
 
-const TABS = [
-    { key: 'overview', label: 'Vue d\'ensemble', icon: 'fas fa-chart-pie' },
-    { key: 'categories', label: 'Par catégorie', icon: 'fas fa-layer-group' },
-    { key: 'ai', label: 'Analyse IA', icon: 'fas fa-brain' },
-    { key: 'timeline', label: 'Activité récente', icon: 'fas fa-history' },
+const getTabs = () => [
+    { key: 'overview', label: tr('Vue d\'ensemble', 'Overview'), icon: 'fas fa-chart-pie' },
+    { key: 'categories', label: tr('Par catégorie', 'By category'), icon: 'fas fa-layer-group' },
+    { key: 'ai', label: tr('Analyse IA', 'AI Analysis'), icon: 'fas fa-brain' },
+    { key: 'timeline', label: tr('Activité récente', 'Recent activity'), icon: 'fas fa-history' },
 ];
 
 export default function Progress() {
@@ -994,9 +995,9 @@ export default function Progress() {
         <PageShell max={1000}>
             <style>{progressCSS}</style>
             <PageTop
-                title="Mes Résultats"
+                title={tr('Mes Résultats', 'My Results')}
                 right={
-                    <Link to="/planification" aria-label="Planification" title="Planification"
+                    <Link to="/planification" aria-label={tr('Planification', 'Planner')} title={tr('Planification', 'Planner')}
                         style={{ width: 40, height: 40, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: C.text, fontSize: 19 }}>
                         <i className="far fa-calendar"></i>
                     </Link>
@@ -1004,7 +1005,7 @@ export default function Progress() {
             />
 
             <div className="pg-tabs" role="tablist">
-                {TABS.map(tab => (
+                {getTabs().map(tab => (
                     <Chip key={tab.key} active={activeTab === tab.key} onClick={() => setActiveTab(tab.key)} role="tab" aria-selected={activeTab === tab.key}>
                         <i className={tab.icon} style={{ fontSize: 13 }}></i>
                         {tab.label}

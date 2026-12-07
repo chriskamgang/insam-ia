@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
+import { tr } from '../i18n';
 
 // Nouvelle charte INSAM-IA (maquette du 26/11/2026) : blanc / vert.
 const C = {
@@ -82,10 +83,10 @@ export default function Login() {
         setLoading(true);
         try {
             await login(form.email, form.password, rememberMe);
-            toast.success('Bienvenue !');
+            toast.success(tr('Bienvenue !', 'Welcome!'));
             navigate('/dashboard');
         } catch (err) {
-            toast.error(err.response?.data?.message || 'Identifiants incorrects');
+            toast.error(err.response?.data?.message || tr('Identifiants incorrects', 'Incorrect credentials'));
         } finally {
             setLoading(false);
         }
@@ -236,20 +237,20 @@ export default function Login() {
                     <div className="lg-sep" />
                     <div>
                         <div className="lg-name">INSAM-IA</div>
-                        <div className="lg-tag">Apprendre • Réviser • Réussir</div>
+                        <div className="lg-tag">{tr('Apprendre • Réviser • Réussir', 'Learn • Revise • Succeed')}</div>
                     </div>
                 </div>
 
                 {/* Accroche + illustration */}
                 <div className="lg-hero">
                     <div className="lg-hero-text">
-                        <h1 className="lg-title">Votre réussite<br />commence <em>ici</em> !</h1>
+                        <h1 className="lg-title">{tr('Votre réussite', 'Your success')}<br />{tr('commence', 'starts')} <em>{tr('ici', 'here')}</em>{tr(' !', '!')}</h1>
                         <svg className="lg-swoosh" width="64" height="12" viewBox="0 0 64 12" aria-hidden="true">
                             <path d="M2 9C18 3 40 2 62 5" stroke={C.green700} strokeWidth="3" fill="none" strokeLinecap="round" />
                         </svg>
-                        <p className="lg-sub">Une plateforme intelligente<br />pour apprendre autrement.</p>
+                        <p className="lg-sub">{tr('Une plateforme intelligente', 'A smart platform')}<br />{tr('pour apprendre autrement.', 'to learn differently.')}</p>
                     </div>
-                    <div className="lg-hero-img" role="img" aria-label="Institut INSAM, toque et livres" />
+                    <div className="lg-hero-img" role="img" aria-label={tr('Institut INSAM, toque et livres', 'INSAM Institute, graduation cap and books')} />
                     <svg className="lg-wave" viewBox="0 0 440 60" preserveAspectRatio="none" height="60" aria-hidden="true">
                         <path d="M0 58C120 58 220 40 300 22C360 8 410 2 440 0V60H0Z" fill="#fff" />
                         <path d="M150 58C240 52 320 30 440 2" stroke="#1FA97A" strokeWidth="5" fill="none" strokeLinecap="round" />
@@ -262,8 +263,8 @@ export default function Login() {
                     <div className="lg-card-head">
                         <div className="lg-avatar"><Icon.User /></div>
                         <div>
-                            <div className="lg-card-title">Connexion</div>
-                            <div className="lg-card-sub">Accédez à votre espace étudiant</div>
+                            <div className="lg-card-title">{tr('Connexion', 'Log in')}</div>
+                            <div className="lg-card-sub">{tr('Accédez à votre espace étudiant', 'Access your student space')}</div>
                         </div>
                     </div>
 
@@ -274,9 +275,9 @@ export default function Login() {
                                 className="lg-input"
                                 type="email"
                                 required
-                                aria-label="Adresse e-mail"
+                                aria-label={tr('Adresse e-mail', 'Email address')}
                                 autoComplete="email"
-                                placeholder="Votre adresse email"
+                                placeholder={tr('Votre adresse email', 'Your email address')}
                                 value={form.email}
                                 onChange={e => setForm({ ...form, email: e.target.value })}
                             />
@@ -288,9 +289,9 @@ export default function Login() {
                                 className="lg-input"
                                 type={showPassword ? 'text' : 'password'}
                                 required
-                                aria-label="Mot de passe"
+                                aria-label={tr('Mot de passe', 'Password')}
                                 autoComplete="current-password"
-                                placeholder="Votre mot de passe"
+                                placeholder={tr('Votre mot de passe', 'Your password')}
                                 value={form.password}
                                 onChange={e => setForm({ ...form, password: e.target.value })}
                             />
@@ -298,7 +299,7 @@ export default function Login() {
                                 type="button"
                                 className="lg-eye"
                                 onClick={() => setShowPassword(v => !v)}
-                                aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                                aria-label={showPassword ? tr('Masquer le mot de passe', 'Hide password') : tr('Afficher le mot de passe', 'Show password')}
                             >
                                 <Icon.Eye off={!showPassword} />
                             </button>
@@ -307,14 +308,14 @@ export default function Login() {
                         <div className="lg-row">
                             <label className="lg-check">
                                 <input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)} />
-                                Se souvenir de moi
+                                {tr('Se souvenir de moi', 'Remember me')}
                             </label>
-                            <span className="lg-recovery">Besoin de réinitialiser votre mot de passe ? Contactez l’administration INSAM.</span>
+                            <span className="lg-recovery">{tr('Besoin de réinitialiser votre mot de passe ? Contactez l’administration INSAM.', 'Need to reset your password? Contact the INSAM administration.')}</span>
                         </div>
 
                         <button type="submit" className="lg-btn" disabled={loading}>
                             <Icon.Login />
-                            {loading ? 'Connexion…' : 'Se connecter'}
+                            {loading ? tr('Connexion…', 'Logging in…') : tr('Se connecter', 'Log in')}
                         </button>
                     </form>
 
@@ -323,15 +324,15 @@ export default function Login() {
                 {/* Inscription */}
                 <Link to="/register" className="lg-register">
                     <Icon.Cap />
-                    <span>Pas encore de compte ? <strong>Créer un compte</strong></span>
+                    <span>{tr('Pas encore de compte ?', 'No account yet?')} <strong>{tr('Créer un compte', 'Create an account')}</strong></span>
                     <Icon.Chevron />
                 </Link>
 
-                <div className="lg-foot">© {new Date().getFullYear()} INSAM-IA. Tous droits réservés.</div>
+                <div className="lg-foot">© {new Date().getFullYear()} INSAM-IA. {tr('Tous droits réservés.', 'All rights reserved.')}</div>
                 <div className="lg-legal" style={{ textAlign: 'center', marginTop: 8, fontSize: 12.5 }}>
-                    <Link to="/confidentialite" style={{ color: '#0C6B4F' }}>Confidentialité</Link>
+                    <Link to="/confidentialite" style={{ color: '#0C6B4F' }}>{tr('Confidentialité', 'Privacy')}</Link>
                     <span style={{ color: '#9AA5A2' }}>{'  •  '}</span>
-                    <Link to="/conditions" style={{ color: '#0C6B4F' }}>Conditions d'utilisation</Link>
+                    <Link to="/conditions" style={{ color: '#0C6B4F' }}>{tr("Conditions d'utilisation", 'Terms of use')}</Link>
                 </div>
             </div>
 

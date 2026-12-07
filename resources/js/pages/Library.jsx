@@ -5,17 +5,18 @@ import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
 import toast from 'react-hot-toast';
 import { C, GRADIENT, PageShell } from '../components/v2/ui';
+import { tr, isEn } from '../i18n';
 
 const TEAL = C.green700;
 const NAVY = C.text;
 
 // Puces de la maquette (Tous / Sujets / ...) : chaque onglet existant devient une puce.
-const TAB_KEYS = [
-    { key: 'all', label: 'Tous', icon: 'fas fa-book-open' },
-    { key: 'sujets', label: 'Sujets', icon: 'fas fa-file-lines' },
-    { key: 'generate', label: 'Générer', icon: 'fas fa-wand-magic-sparkles' },
-    { key: 'enrich', label: 'Ajouter', icon: 'fas fa-circle-plus' },
-    { key: 'correct', label: 'Correction IA', icon: 'fas fa-check-double' },
+const getTabKeys = () => [
+    { key: 'all', label: tr('Tous', 'All'), icon: 'fas fa-book-open' },
+    { key: 'sujets', label: tr('Sujets', 'Papers'), icon: 'fas fa-file-lines' },
+    { key: 'generate', label: tr('Générer', 'Generate'), icon: 'fas fa-wand-magic-sparkles' },
+    { key: 'enrich', label: tr('Ajouter', 'Add'), icon: 'fas fa-circle-plus' },
+    { key: 'correct', label: tr('Correction IA', 'AI marking'), icon: 'fas fa-check-double' },
 ];
 
 const PAGE_SIZE = 30;
@@ -150,11 +151,11 @@ function SpeCard({ cat, examCount, onClick }) {
         <button type="button" className="lb-spe" onClick={onClick}>
             <div className="lb-spe-top">
                 <span><i className={cat.icon || 'fas fa-graduation-cap'}></i></span>
-                <span>{examCount} sujet{examCount > 1 ? 's' : ''}</span>
+                <span>{examCount} {tr(`sujet${examCount > 1 ? 's' : ''}`, `paper${examCount > 1 ? 's' : ''}`)}</span>
             </div>
             <h3>{cat.name}</h3>
             {cat.description && <p>{cat.description}</p>}
-            <small>Voir les sujets <i className="fas fa-arrow-right" style={{ fontSize: 10, marginLeft: 3 }}></i></small>
+            <small>{tr('Voir les sujets', 'View papers')} <i className="fas fa-arrow-right" style={{ fontSize: 10, marginLeft: 3 }}></i></small>
         </button>
     );
 }
@@ -165,13 +166,13 @@ function fileKind(exam) {
     if (ext === 'pdf') return { label: 'PDF', icon: 'fas fa-file', badge: 'PDF' };
     if (ext === 'doc' || ext === 'docx') return { label: 'Word', icon: 'fas fa-file-word', badge: null };
     if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) return { label: 'Image', icon: 'fas fa-file-image', badge: null };
-    return { label: 'Sujet', icon: 'fas fa-list-ul', badge: null };
+    return { label: tr('Sujet', 'Paper'), icon: 'fas fa-list-ul', badge: null };
 }
 
 const frDate = d => {
     if (!d) return null;
     const dt = new Date(d);
-    return isNaN(dt) ? null : dt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+    return isNaN(dt) ? null : dt.toLocaleDateString(isEn() ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 // ── Exam Card (ligne de liste de la maquette) ──
@@ -188,16 +189,16 @@ function ExamCard({ exam, onCorrect, onTake }) {
             <div className="lb-body">
                 <h3>{exam.title}</h3>
                 <div className="lb-meta">{[kind.label, exam.matiere, exam.niveau, exam.annee].filter(Boolean).join(' • ')}</div>
-                {date && <div className="lb-date"><i className="far fa-calendar"></i>Mis à jour le {date}</div>}
+                {date && <div className="lb-date"><i className="far fa-calendar"></i>{tr('Mis à jour le', 'Updated on')} {date}</div>}
                 <div className="lb-links">
                     {exam.source === 'admin' && <span><i className="fas fa-circle-check"></i>{t('library.official')}</span>}
                     <button onClick={() => onCorrect(exam)}><i className="fas fa-check-double"></i>{t('library.ai_correction')}</button>
                     {exam.source !== 'admin' && !exam.has_correction && (
-                        <button onClick={() => onCorrect(exam)}><i className="fas fa-wand-magic-sparkles"></i>Obtenir une correction IA</button>
+                        <button onClick={() => onCorrect(exam)}><i className="fas fa-wand-magic-sparkles"></i>{tr('Obtenir une correction IA', 'Get AI marking')}</button>
                     )}
                 </div>
             </div>
-            <button className="lb-act" onClick={() => onTake(exam)} title="Traiter le sujet" aria-label="Traiter le sujet">
+            <button className="lb-act" onClick={() => onTake(exam)} title={tr('Traiter le sujet', 'Work on this paper')} aria-label={tr('Traiter le sujet', 'Work on this paper')}>
                 <i className="fas fa-play" style={{ marginLeft: 2 }}></i>
             </button>
         </div>
@@ -263,7 +264,7 @@ function LibExamTaker({ exam, onClose }) {
             setCorrection(res.data?.correction || res.data);
             setStarted(false);
         } catch {
-            toast.error('Erreur lors de la correction.');
+            toast.error(tr('Erreur lors de la correction.', 'Error during marking.'));
         } finally {
             setSubmitting(false);
         }
@@ -306,7 +307,7 @@ function LibExamTaker({ exam, onClose }) {
                             display: 'flex', alignItems: 'center', gap: 5,
                         }}>
                             <i className="fas fa-check-circle"></i>
-                            {showCorrection ? 'Voir le sujet' : 'Voir la correction'}
+                            {showCorrection ? tr('Voir le sujet', 'View paper') : tr('Voir la correction', 'View solution')}
                         </button>
                     )}
                     <button onClick={onClose} style={{
@@ -333,9 +334,9 @@ function LibExamTaker({ exam, onClose }) {
                                         </div>
                                     )}
                                     <h3 style={{ color: TEAL, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                                        <i className="fas fa-check-circle"></i> Correction IA
+                                        <i className="fas fa-check-circle"></i> {tr('Correction IA', 'AI solution')}
                                     </h3>
-                                    <p style={{ fontSize: 12, color: '#9ca3af' }}>Temps: {formatTime(timer)}</p>
+                                    <p style={{ fontSize: 12, color: '#9ca3af' }}>{tr('Temps', 'Time')}: {formatTime(timer)}</p>
                                 </div>
                                 <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, fontSize: 14, color: '#1f2937' }}>
                                     {correction.details || correction.correction || (typeof correction === 'string' ? correction : JSON.stringify(correction, null, 2))}
@@ -343,12 +344,12 @@ function LibExamTaker({ exam, onClose }) {
                             </div>
                         </div>
                     ) : fileUrl ? (
-                        <iframe src={fileUrl} style={{ flex: 1, border: 'none', background: 'white' }} title="Epreuve" />
+                        <iframe src={fileUrl} style={{ flex: 1, border: 'none', background: 'white' }} title={tr('Epreuve', 'Paper')} />
                     ) : (
                         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'white' }}>
                             <div style={{ textAlign: 'center', color: '#9ca3af' }}>
                                 <i className="fas fa-file-pdf" style={{ fontSize: 48, marginBottom: 12, color: '#e5e7eb' }}></i>
-                                <p>Aucun fichier PDF disponible</p>
+                                <p>{tr('Aucun fichier PDF disponible', 'No PDF file available')}</p>
                             </div>
                         </div>
                     )}
@@ -361,10 +362,10 @@ function LibExamTaker({ exam, onClose }) {
                             <div style={{ padding: '16px 18px 12px', borderBottom: '1px solid #e5e7eb' }}>
                                 <h4 style={{ fontSize: 14, fontWeight: 700, color: NAVY, margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: 8 }}>
                                     <i className="fas fa-edit" style={{ color: TEAL }}></i>
-                                    Vos reponses
+                                    {tr('Vos reponses', 'Your answers')}
                                 </h4>
                                 <p style={{ fontSize: 11, color: '#9ca3af', margin: 0 }}>
-                                    Lisez l'epreuve a gauche et redigez vos reponses ci-dessous
+                                    {tr("Lisez l'epreuve a gauche et redigez vos reponses ci-dessous", 'Read the paper on the left and write your answers below')}
                                 </p>
                             </div>
 
@@ -377,9 +378,9 @@ function LibExamTaker({ exam, onClose }) {
                                         }}>
                                             <i className="fas fa-play" style={{ fontSize: 28, color: TEAL, marginLeft: 4 }}></i>
                                         </div>
-                                        <h4 style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 8 }}>Pret a composer ?</h4>
+                                        <h4 style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 8 }}>{tr('Pret a composer ?', 'Ready to start?')}</h4>
                                         <p style={{ fontSize: 12, color: '#9ca3af', marginBottom: 20, lineHeight: 1.6 }}>
-                                            Le chronometre demarrera.<br />Redigez puis soumettez pour correction IA.
+                                            {tr('Le chronometre demarrera.', 'The timer will start.')}<br />{tr('Redigez puis soumettez pour correction IA.', 'Write, then submit for AI marking.')}
                                         </p>
                                         <button onClick={() => setStarted(true)} style={{
                                             background: `linear-gradient(135deg, ${TEAL}, #14A06F)`,
@@ -387,7 +388,7 @@ function LibExamTaker({ exam, onClose }) {
                                             padding: '12px 28px', fontSize: 14, fontWeight: 700,
                                             cursor: 'pointer', boxShadow: '0 4px 14px rgba(12,107,79,0.35)',
                                         }}>
-                                            <i className="fas fa-play" style={{ marginRight: 8 }}></i>Commencer
+                                            <i className="fas fa-play" style={{ marginRight: 8 }}></i>{tr('Commencer', 'Start')}
                                         </button>
                                     </div>
                                 </div>
@@ -396,7 +397,7 @@ function LibExamTaker({ exam, onClose }) {
                                     <textarea
                                         value={answers}
                                         onChange={e => setAnswers(e.target.value)}
-                                        placeholder={"Redigez vos reponses ici...\nOu prenez en photo votre copie papier avec le bouton Photo."}
+                                        placeholder={tr("Redigez vos reponses ici...\nOu prenez en photo votre copie papier avec le bouton Photo.", "Write your answers here...\nOr take a photo of your paper answer sheet with the Photo button.")}
                                         style={{
                                             flex: 1, border: 'none', outline: 'none', resize: 'none',
                                             padding: '16px 18px', fontSize: 13, lineHeight: 1.7,
@@ -416,7 +417,7 @@ function LibExamTaker({ exam, onClose }) {
                                                     </div>
                                                 ))}
                                             </div>
-                                            <p style={{ fontSize: 10, color: '#9ca3af', margin: '4px 0 0' }}>{uploadedImages.length}/5 photo(s)</p>
+                                            <p style={{ fontSize: 10, color: '#9ca3af', margin: '4px 0 0' }}>{uploadedImages.length}/5 {tr('photo(s)', 'photo(s)')}</p>
                                         </div>
                                     )}
                                     <div style={{
@@ -428,7 +429,7 @@ function LibExamTaker({ exam, onClose }) {
                                             <button onClick={() => imgInputRef.current?.click()} disabled={uploadedImages.length >= 5}
                                                 style={{ background: uploadedImages.length > 0 ? C.mint : '#f3f4f6', color: uploadedImages.length > 0 ? TEAL : '#6b7280', border: uploadedImages.length > 0 ? `1.5px solid ${TEAL}` : '1.5px solid #e5e7eb', borderRadius: 8, padding: '6px 10px', fontSize: 11, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'inherit' }}
                                             ><i className="fas fa-camera"></i> Photo{uploadedImages.length > 0 && ` (${uploadedImages.length})`}</button>
-                                            <span style={{ fontSize: 10, color: '#9ca3af' }}>{answers.length > 0 ? `${answers.length} car.` : ''}</span>
+                                            <span style={{ fontSize: 10, color: '#9ca3af' }}>{answers.length > 0 ? `${answers.length} ${tr('car.', 'char.')}` : ''}</span>
                                         </div>
                                         <button onClick={handleSubmit} disabled={submitting || (!answers.trim() && uploadedImages.length === 0)} style={{
                                             background: submitting || (!answers.trim() && uploadedImages.length === 0) ? '#d1d5db' : `linear-gradient(135deg, ${TEAL}, #14A06F)`,
@@ -438,8 +439,8 @@ function LibExamTaker({ exam, onClose }) {
                                             display: 'flex', alignItems: 'center', gap: 6,
                                             boxShadow: submitting ? 'none' : '0 3px 10px rgba(12,107,79,0.3)',
                                         }}>
-                                            {submitting ? <><i className="fas fa-circle-notch fa-spin"></i> Correction...</>
-                                                : <><i className="fas fa-paper-plane"></i> Soumettre</>}
+                                            {submitting ? <><i className="fas fa-circle-notch fa-spin"></i> {tr('Correction...', 'Marking...')}</>
+                                                : <><i className="fas fa-paper-plane"></i> {tr('Soumettre', 'Submit')}</>}
                                         </button>
                                     </div>
                                 </>
@@ -454,17 +455,17 @@ function LibExamTaker({ exam, onClose }) {
                                 }}>
                                     <i className="fas fa-check-double" style={{ fontSize: 28, color: TEAL }}></i>
                                 </div>
-                                <h4 style={{ fontSize: 16, fontWeight: 800, color: NAVY, marginBottom: 4 }}>Correction terminee !</h4>
+                                <h4 style={{ fontSize: 16, fontWeight: 800, color: NAVY, marginBottom: 4 }}>{tr('Correction terminee !', 'Marking complete!')}</h4>
                                 {correction.note && <div style={{ fontSize: 28, fontWeight: 900, color: TEAL, margin: '8px 0' }}>{correction.note}/20</div>}
-                                <p style={{ fontSize: 12, color: '#9ca3af', marginBottom: 16 }}>Temps: {formatTime(timer)}</p>
+                                <p style={{ fontSize: 12, color: '#9ca3af', marginBottom: 16 }}>{tr('Temps', 'Time')}: {formatTime(timer)}</p>
                                 <p style={{ fontSize: 13, color: '#6b7280' }}>
-                                    Cliquez sur <strong>"Voir la correction"</strong> en haut pour consulter les details.
+                                    {isEn() ? <>Click <strong>"View solution"</strong> at the top to see the details.</> : <>Cliquez sur <strong>"Voir la correction"</strong> en haut pour consulter les details.</>}
                                 </p>
                                 <button onClick={() => { setCorrection(null); setAnswers(''); setTimer(0); setStarted(false); setShowCorrection(false); }} style={{
                                     marginTop: 16, background: NAVY, color: 'white', border: 'none', borderRadius: 10,
                                     padding: '10px 24px', fontSize: 13, fontWeight: 600, cursor: 'pointer',
                                 }}>
-                                    <i className="fas fa-redo" style={{ marginRight: 8 }}></i>Recommencer
+                                    <i className="fas fa-redo" style={{ marginRight: 8 }}></i>{tr('Recommencer', 'Restart')}
                                 </button>
                             </div>
                         </div>
@@ -567,7 +568,7 @@ export default function Library() {
             const r = await api.get(`/api/exams/${exam.id}/ai-correction`);
             setCorrectionModal({ exam, correction: r.data.correction, loading: false });
         } catch {
-            setCorrectionModal({ exam, correction: 'Erreur lors de la génération de la correction.', loading: false });
+            setCorrectionModal({ exam, correction: tr('Erreur lors de la génération de la correction.', 'Error generating the solution.'), loading: false });
         }
     };
 
@@ -582,14 +583,14 @@ export default function Library() {
 
     // Recherche + filtres : vue "Tous", grille des spécialités et sujets d'une spécialité.
     const showSearch = tab === 'all' || tab === 'sujets';
-    const searchPlaceholder = tab === 'sujets' && !selectedSpe ? 'Rechercher une spécialité...' : 'Rechercher un sujet, une matière...';
+    const searchPlaceholder = tab === 'sujets' && !selectedSpe ? tr('Rechercher une spécialité...', 'Search for a specialty...') : tr('Rechercher un sujet, une matière...', 'Search for a paper or subject...');
     const filtersActive = !!(filterNiveau || filterFiliere);
 
     const speMatches = (cat) => !search
         || cat.name?.toLowerCase().includes(search.toLowerCase())
         || cat.filiere_name?.toLowerCase().includes(search.toLowerCase());
     const unclassified = exams.filter(e => !e.category_id);
-    const UNCLASSIFIED = { id: null, name: 'Non classés', description: 'Sujets sans spécialité assignée', icon: 'fas fa-inbox' };
+    const UNCLASSIFIED = { id: null, name: tr('Non classés', 'Unclassified'), description: tr('Sujets sans spécialité assignée', 'Papers with no assigned specialty'), icon: 'fas fa-inbox' };
 
     const emptyBlock = (icon, title, sub, action) => (
         <div className="lb-empty">
@@ -610,7 +611,7 @@ export default function Library() {
 
             {/* ── En-tête ── */}
             <div className="lb-hero">
-                <button className="lb-back" onClick={goBack} aria-label="Retour"><i className="fas fa-chevron-left"></i></button>
+                <button className="lb-back" onClick={goBack} aria-label={tr('Retour', 'Back')}><i className="fas fa-chevron-left"></i></button>
                 <h1>{t('library.title')}</h1>
                 <i className="fas fa-book-open lb-hero-ico" aria-hidden="true"></i>
                 <p>{t('library.subtitle')}</p>
@@ -623,10 +624,10 @@ export default function Library() {
                         <div className="lb-input">
                             <i className="fas fa-magnifying-glass"></i>
                             <input value={search} onChange={e => { setSearch(e.target.value); setLimit(PAGE_SIZE); }} placeholder={searchPlaceholder} />
-                            {search && <button onClick={() => setSearch('')} aria-label="Effacer"><i className="fas fa-xmark"></i></button>}
+                            {search && <button onClick={() => setSearch('')} aria-label={tr('Effacer', 'Clear')}><i className="fas fa-xmark"></i></button>}
                         </div>
                         <button className={`lb-filter ${showFilters || filtersActive ? 'on' : ''}`} onClick={() => setShowFilters(v => !v)}
-                            aria-label="Filtres" title="Filtres">
+                            aria-label={tr('Filtres', 'Filters')} title={tr('Filtres', 'Filters')}>
                             <i className="fas fa-sliders"></i>
                         </button>
                     </div>
@@ -642,7 +643,7 @@ export default function Library() {
                                     {filiereOptions.map(f => <option key={f} value={f}>{f}</option>)}
                                 </select>
                             )}
-                            {filtersActive && <button onClick={() => { setFilterNiveau(''); setFilterFiliere(''); }}>Réinitialiser</button>}
+                            {filtersActive && <button onClick={() => { setFilterNiveau(''); setFilterFiliere(''); }}>{tr('Réinitialiser', 'Reset')}</button>}
                         </div>
                     )}
                 </>
@@ -650,7 +651,7 @@ export default function Library() {
 
             {/* ── Puces (onglets) ── */}
             <div className="lb-chips">
-                {TAB_KEYS.map(tb => (
+                {getTabKeys().map(tb => (
                     <button key={tb.key} className={tab === tb.key ? 'on' : ''} onClick={() => switchTab(tb.key)}>
                         <i className={tb.icon}></i>{tb.label}
                     </button>
@@ -666,7 +667,7 @@ export default function Library() {
                     </button>)
                 : (
                     <>
-                        <div className="lb-count">{filtered.length} sujet{filtered.length > 1 ? 's' : ''}</div>
+                        <div className="lb-count">{filtered.length} {tr(`sujet${filtered.length > 1 ? 's' : ''}`, `paper${filtered.length > 1 ? 's' : ''}`)}</div>
                         <div className="lb-list">
                             {filtered.slice(0, limit).map(exam => (
                                 <ExamCard key={exam.id} exam={exam} onCorrect={handleCorrect} onTake={setTakingExam} />
@@ -674,7 +675,7 @@ export default function Library() {
                         </div>
                         {filtered.length > limit && (
                             <button className="lb-more" onClick={() => setLimit(l => l + PAGE_SIZE)}>
-                                Voir plus ({filtered.length - limit})
+                                {tr('Voir plus', 'Show more')} ({filtered.length - limit})
                             </button>
                         )}
                     </>
@@ -687,11 +688,11 @@ export default function Library() {
                     <div className="lb-spe-grid">
                         {[...Array(8)].map((_, i) => <div key={i} className="lb-skel" style={{ height: 170 }}></div>)}
                     </div>
-                ) : categories.length === 0 ? emptyBlock('fas fa-folder-open', 'Aucune spécialité disponible')
+                ) : categories.length === 0 ? emptyBlock('fas fa-folder-open', tr('Aucune spécialité disponible', 'No specialty available'))
                 : (() => {
                     const cats = categories.filter(speMatches);
                     const showUnclassified = unclassified.length > 0 && speMatches(UNCLASSIFIED);
-                    if (cats.length === 0 && !showUnclassified) return emptyBlock('fas fa-magnifying-glass', 'Aucune spécialité trouvée');
+                    if (cats.length === 0 && !showUnclassified) return emptyBlock('fas fa-magnifying-glass', tr('Aucune spécialité trouvée', 'No specialty found'));
                     return (
                         <div className="lb-spe-grid">
                             {cats.map(cat => (
@@ -707,7 +708,7 @@ export default function Library() {
                                 <SpeCard
                                     cat={UNCLASSIFIED}
                                     examCount={unclassified.length}
-                                    onClick={() => { setSelectedSpe({ cat: { id: null, name: 'Non classés', icon: 'fas fa-inbox' } }); resetFilters(); }}
+                                    onClick={() => { setSelectedSpe({ cat: { id: null, name: tr('Non classés', 'Unclassified'), icon: 'fas fa-inbox' } }); resetFilters(); }}
                                 />
                             )}
                         </div>
@@ -730,10 +731,10 @@ export default function Library() {
                     <>
                         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
                             <button className="lb-pill light" onClick={() => { setSelectedSpe(null); resetFilters(); }}>
-                                <i className="fas fa-arrow-left" style={{ fontSize: 11 }}></i> Toutes les spécialités
+                                <i className="fas fa-arrow-left" style={{ fontSize: 11 }}></i> {tr('Toutes les spécialités', 'All specialties')}
                             </button>
                             <button className="lb-pill green" onClick={() => switchTab('enrich')}>
-                                <i className="fas fa-plus"></i> Ajouter un sujet
+                                <i className="fas fa-plus"></i> {tr('Ajouter un sujet', 'Add a paper')}
                             </button>
                         </div>
                         <div className="lb-spe-hero">
@@ -742,13 +743,13 @@ export default function Library() {
                                 <h2>{cat.name}</h2>
                                 {cat.description && <p>{cat.description}</p>}
                                 <small><i className="fas fa-file-lines" style={{ marginRight: 5 }}></i>
-                                    {speExams.length} sujet{speExams.length > 1 ? 's' : ''} disponible{speExams.length > 1 ? 's' : ''}
+                                    {tr(`${speExams.length} sujet${speExams.length > 1 ? 's' : ''} disponible${speExams.length > 1 ? 's' : ''}`, `${speExams.length} paper${speExams.length > 1 ? 's' : ''} available`)}
                                 </small>
                             </div>
                         </div>
 
                         {speFiltered.length === 0
-                            ? emptyBlock('fas fa-file-lines', speExams.length === 0 ? 'Aucun sujet pour cette spécialité.' : 'Aucun résultat.')
+                            ? emptyBlock('fas fa-file-lines', speExams.length === 0 ? tr('Aucun sujet pour cette spécialité.', 'No papers for this specialty.') : tr('Aucun résultat.', 'No results.'))
                             : (
                                 <div className="lb-list">
                                     {speFiltered.map(exam => (
@@ -788,7 +789,7 @@ export default function Library() {
 
             {/* ── Correction Modal ── */}
             {correctionModal && (
-                <Modal title={`Correction : ${correctionModal.exam.title}`} onClose={() => setCorrectionModal(null)} wide>
+                <Modal title={`${tr('Correction', 'Solution')} : ${correctionModal.exam.title}`} onClose={() => setCorrectionModal(null)} wide>
                     {correctionModal.loading ? (
                         <div style={{ textAlign: 'center', padding: 40, color: C.muted }}>
                             <i className="fas fa-spinner fa-spin" style={{ fontSize: 28, marginBottom: 12, color: TEAL }}></i>
@@ -830,7 +831,7 @@ function GenerateTab({ categories, generating, setGenerating, generateResult, se
     }, []);
 
     const handleGenerate = async () => {
-        if (!form.matiere.trim()) { toast.error('Veuillez entrer une matière.'); return; }
+        if (!form.matiere.trim()) { toast.error(tr('Veuillez entrer une matière.', 'Please enter a subject.')); return; }
         setGenerating(true);
         setGenerateResult(null);
         try {
@@ -840,21 +841,21 @@ function GenerateTab({ categories, generating, setGenerating, generateResult, se
                 setSavedExercises(prev => [{ id: r.data.id, matiere: form.matiere, filiere: form.filiere, niveau: form.niveau, content: r.data.exercise, created_at: new Date().toISOString() }, ...prev]);
             }
         } catch {
-            toast.error('Erreur lors de la génération.');
+            toast.error(tr('Erreur lors de la génération.', 'Error during generation.'));
         } finally {
             setGenerating(false);
         }
     };
 
     const handleDeleteSaved = async (id) => {
-        if (!window.confirm('Supprimer cette épreuve ?')) return;
+        if (!window.confirm(tr('Supprimer cette épreuve ?', 'Delete this paper?'))) return;
         try {
             await api.delete(`/api/exams/generated/${id}`);
             setSavedExercises(prev => prev.filter(e => e.id !== id));
             if (viewingSaved?.id === id) setViewingSaved(null);
-            toast.success('Épreuve supprimée.');
+            toast.success(tr('Épreuve supprimée.', 'Paper deleted.'));
         } catch {
-            toast.error('Erreur lors de la suppression.');
+            toast.error(tr('Erreur lors de la suppression.', 'Error during deletion.'));
         }
     };
 
@@ -873,12 +874,12 @@ function GenerateTab({ categories, generating, setGenerating, generateResult, se
                     <div>
                         <label style={labelStyle}>{t('library.subject')} *</label>
                         <input value={form.matiere} onChange={e => set('matiere', e.target.value)}
-                            placeholder="Ex: Comptabilite Generale" style={inputStyle} />
+                            placeholder={tr('Ex: Comptabilite Generale', 'E.g. General Accounting')} style={inputStyle} />
                     </div>
                     <div>
                         <label style={labelStyle}>{t('library.field')}</label>
                         <input value={form.filiere} onChange={e => set('filiere', e.target.value)}
-                            placeholder="Ex: Comptabilite & Gestion (Specialite)" style={inputStyle} />
+                            placeholder={tr('Ex: Comptabilite & Gestion (Specialite)', 'E.g. Accounting & Management (Specialty)')} style={inputStyle} />
                     </div>
                     <div>
                         <label style={labelStyle}>{t('library.level')}</label>
@@ -914,7 +915,7 @@ function GenerateTab({ categories, generating, setGenerating, generateResult, se
                             <SpeakButton text={generateResult} />
                             <button onClick={() => {
                                 navigator.clipboard.writeText(generateResult);
-                                toast.success('Copie dans le presse-papiers !');
+                                toast.success(tr('Copie dans le presse-papiers !', 'Copied to clipboard!'));
                             }} style={{
                                 padding: '8px 16px', borderRadius: 8, border: `1.5px solid ${NAVY}`,
                                 background: 'white', color: NAVY, fontSize: 12, fontWeight: 600,
@@ -938,13 +939,13 @@ function GenerateTab({ categories, generating, setGenerating, generateResult, se
                         </h3>
                         <div style={{ display: 'flex', gap: 8 }}>
                             <SpeakButton text={viewingSaved.content} />
-                            <button onClick={() => { navigator.clipboard.writeText(viewingSaved.content); toast.success('Copié !'); }}
+                            <button onClick={() => { navigator.clipboard.writeText(viewingSaved.content); toast.success(tr('Copié !', 'Copied!')); }}
                                 style={{ padding: '8px 16px', borderRadius: 8, border: `1.5px solid ${NAVY}`, background: 'white', color: NAVY, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-                                <i className="fas fa-copy" style={{ marginRight: 5 }}></i>Copier
+                                <i className="fas fa-copy" style={{ marginRight: 5 }}></i>{tr('Copier', 'Copy')}
                             </button>
                             <button onClick={() => setViewingSaved(null)}
                                 style={{ padding: '8px 16px', borderRadius: 8, border: '1.5px solid #e5e7eb', background: 'white', color: '#6b7280', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-                                Fermer
+                                {tr('Fermer', 'Close')}
                             </button>
                         </div>
                     </div>
@@ -957,7 +958,7 @@ function GenerateTab({ categories, generating, setGenerating, generateResult, se
                 <div style={{ background: 'white', borderRadius: 22, padding: 'clamp(18px, 4vw, 28px)', border: `1px solid ${C.line}`, boxShadow: '0 8px 24px rgba(20,60,50,.07)', marginTop: 24 }}>
                     <h3 style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 16 }}>
                         <i className="fas fa-history" style={{ color: TEAL, marginRight: 8 }}></i>
-                        Épreuves générées ({savedExercises.length})
+                        {tr('Épreuves générées', 'Generated papers')} ({savedExercises.length})
                     </h3>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                         {savedExercises.map(ex => (
@@ -971,14 +972,14 @@ function GenerateTab({ categories, generating, setGenerating, generateResult, se
                                     <div style={{ fontSize: 14, fontWeight: 700, color: NAVY }}>{ex.matiere}</div>
                                     <div style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>
                                         {[ex.filiere, ex.niveau].filter(Boolean).join(' — ')}
-                                        {ex.created_at && ` • ${new Date(ex.created_at).toLocaleDateString('fr-FR')}`}
+                                        {ex.created_at && ` • ${new Date(ex.created_at).toLocaleDateString(isEn() ? 'en-GB' : 'fr-FR')}`}
                                     </div>
                                 </div>
                                 <div style={{ display: 'flex', gap: 8 }}>
                                     <button onClick={() => setViewingSaved(viewingSaved?.id === ex.id ? null : ex)}
                                         style={{ padding: '6px 14px', borderRadius: 8, border: `1.5px solid ${TEAL}`, background: viewingSaved?.id === ex.id ? TEAL : 'white', color: viewingSaved?.id === ex.id ? 'white' : TEAL, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
                                         <i className={`fas fa-${viewingSaved?.id === ex.id ? 'times' : 'eye'}`} style={{ marginRight: 4 }}></i>
-                                        {viewingSaved?.id === ex.id ? 'Fermer' : 'Voir'}
+                                        {viewingSaved?.id === ex.id ? tr('Fermer', 'Close') : tr('Voir', 'View')}
                                     </button>
                                     <button onClick={() => handleDeleteSaved(ex.id)}
                                         style={{ padding: '6px 12px', borderRadius: 8, border: '1.5px solid #fecaca', background: '#fef2f2', color: '#ef4444', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
@@ -994,8 +995,8 @@ function GenerateTab({ categories, generating, setGenerating, generateResult, se
             {!loadingSaved && savedExercises.length === 0 && !generateResult && (
                 <div style={{ textAlign: 'center', padding: '40px 20px', color: '#9ca3af' }}>
                     <i className="fas fa-lightbulb" style={{ fontSize: 32, marginBottom: 12, color: '#e5e7eb' }}></i>
-                    <p style={{ fontSize: 13, fontWeight: 600, color: '#6b7280' }}>Aucune épreuve générée pour le moment</p>
-                    <p style={{ fontSize: 12 }}>Remplissez le formulaire ci-dessus pour générer votre première épreuve.</p>
+                    <p style={{ fontSize: 13, fontWeight: 600, color: '#6b7280' }}>{tr('Aucune épreuve générée pour le moment', 'No generated papers yet')}</p>
+                    <p style={{ fontSize: 12 }}>{tr('Remplissez le formulaire ci-dessus pour générer votre première épreuve.', 'Fill in the form above to generate your first paper.')}</p>
                 </div>
             )}
         </div>
@@ -1017,7 +1018,7 @@ function EnrichTab({ categories, onSuccess }) {
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!form.title || !form.matiere || !form.filiere || !form.niveau || !form.annee || !form.file) {
-            toast.error('Veuillez remplir tous les champs obligatoires.');
+            toast.error(tr('Veuillez remplir tous les champs obligatoires.', 'Please fill in all required fields.'));
             return;
         }
         setSubmitting(true);
@@ -1025,10 +1026,10 @@ function EnrichTab({ categories, onSuccess }) {
             const fd = new FormData();
             Object.entries(form).forEach(([k, v]) => { if (v) fd.append(k, v); });
             await api.post('/api/exams/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
-            toast.success('Sujet soumis avec succes !');
+            toast.success(tr('Sujet soumis avec succes !', 'Paper submitted successfully!'));
             onSuccess();
         } catch (err) {
-            toast.error(err.response?.data?.message || 'Erreur lors de la soumission.');
+            toast.error(err.response?.data?.message || tr('Erreur lors de la soumission.', 'Error during submission.'));
         } finally {
             setSubmitting(false);
         }
@@ -1050,16 +1051,16 @@ function EnrichTab({ categories, onSuccess }) {
                 <div style={{ marginBottom: 14 }}>
                     <label style={labelStyle}>{t('library.title_label')} *</label>
                     <input value={form.title} onChange={e => set('title', e.target.value)}
-                        placeholder="Ex: Examen BTS Comptabilite 2024" style={inputStyle} />
+                        placeholder={tr('Ex: Examen BTS Comptabilite 2024', 'E.g. HND Accounting exam 2024')} style={inputStyle} />
                 </div>
                 <div style={{ marginBottom: 14 }}>
-                    <label style={labelStyle}>Spécialité *</label>
+                    <label style={labelStyle}>{tr('Spécialité *', 'Specialty *')}</label>
                     <select value={form.category_id} onChange={e => {
                         const cat = categories.find(c => String(c.id) === e.target.value);
                         set('category_id', e.target.value);
                         if (cat) set('filiere', cat.name);
                     }} style={{ ...inputStyle, cursor: 'pointer' }}>
-                        <option value="">Sélectionnez la spécialité</option>
+                        <option value="">{tr('Sélectionnez la spécialité', 'Select the specialty')}</option>
                         {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                 </div>
@@ -1067,7 +1068,7 @@ function EnrichTab({ categories, onSuccess }) {
                     <div>
                         <label style={labelStyle}>{t('library.subject')} *</label>
                         <input value={form.matiere} onChange={e => set('matiere', e.target.value)}
-                            placeholder="Ex: Comptabilité Générale" style={inputStyle} />
+                            placeholder={tr('Ex: Comptabilité Générale', 'E.g. General Accounting')} style={inputStyle} />
                     </div>
                     <div>
                         <label style={labelStyle}>{t('library.level')} *</label>
@@ -1130,9 +1131,9 @@ function CorrectTab({ categories }) {
     const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
 
     const handleSubmit = async () => {
-        if (inputMode === 'paste' && !content.trim()) { toast.error('Veuillez coller le contenu de l\'epreuve.'); return; }
-        if (inputMode === 'upload' && !uploadFile) { toast.error('Veuillez charger un fichier (PDF ou image).'); return; }
-        if (!form.matiere.trim()) { toast.error('Veuillez entrer la matiere.'); return; }
+        if (inputMode === 'paste' && !content.trim()) { toast.error(tr('Veuillez coller le contenu de l\'epreuve.', 'Please paste the content of the paper.')); return; }
+        if (inputMode === 'upload' && !uploadFile) { toast.error(tr('Veuillez charger un fichier (PDF ou image).', 'Please upload a file (PDF or image).')); return; }
+        if (!form.matiere.trim()) { toast.error(tr('Veuillez entrer la matiere.', 'Please enter the subject.')); return; }
         setLoading(true);
         setCorrection(null);
         try {
@@ -1159,7 +1160,7 @@ function CorrectTab({ categories }) {
                 });
             }
             setCorrection(r.data.correction);
-            toast.success('Epreuve enregistree et corrigee !');
+            toast.success(tr('Epreuve enregistree et corrigee !', 'Paper saved and marked!'));
             api.post('/api/course-progress', {
                 type: form.niveau?.startsWith('BTS') ? 'bts_exam' : 'ue_course',
                 subject: form.matiere,
@@ -1169,7 +1170,7 @@ function CorrectTab({ categories }) {
                 quiz_completed: false,
             }).catch(() => {});
         } catch {
-            toast.error('Erreur lors de la correction.');
+            toast.error(tr('Erreur lors de la correction.', 'Error during marking.'));
         } finally {
             setLoading(false);
         }
@@ -1183,14 +1184,14 @@ function CorrectTab({ categories }) {
                     {t('library.correct_title')}
                 </h3>
                 <p style={{ fontSize: 13, color: '#6b7280', marginBottom: 20 }}>
-                    Collez le contenu d'une epreuve ou chargez un fichier (PDF, image) pour obtenir une correction detaillee par l'IA.
+                    {tr("Collez le contenu d'une epreuve ou chargez un fichier (PDF, image) pour obtenir une correction detaillee par l'IA.", 'Paste the content of a paper or upload a file (PDF, image) to get a detailed AI solution.')}
                 </p>
 
                 {/* Mode toggle: paste or upload */}
                 <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
                     {[
-                        { key: 'paste', icon: 'fas fa-paste', label: 'Coller le texte' },
-                        { key: 'upload', icon: 'fas fa-upload', label: 'Charger un fichier' },
+                        { key: 'paste', icon: 'fas fa-paste', label: tr('Coller le texte', 'Paste text') },
+                        { key: 'upload', icon: 'fas fa-upload', label: tr('Charger un fichier', 'Upload a file') },
                     ].map(m => (
                         <button key={m.key} onClick={() => setInputMode(m.key)} style={{
                             padding: '10px 20px', borderRadius: 10,
@@ -1209,12 +1210,12 @@ function CorrectTab({ categories }) {
                     <div>
                         <label style={labelStyle}>{t('library.title_field')}</label>
                         <input value={form.title} onChange={e => set('title', e.target.value)}
-                            placeholder="Ex: Examen Reseaux 2024" style={inputStyle} />
+                            placeholder={tr('Ex: Examen Reseaux 2024', 'E.g. Networks exam 2024')} style={inputStyle} />
                     </div>
                     <div>
                         <label style={labelStyle}>{t('library.subject')} *</label>
                         <input value={form.matiere} onChange={e => set('matiere', e.target.value)}
-                            placeholder="Ex: Reseaux Informatiques" style={inputStyle} />
+                            placeholder={tr('Ex: Reseaux Informatiques', 'E.g. Computer Networks')} style={inputStyle} />
                     </div>
                     <div>
                         <label style={labelStyle}>{t('library.level')}</label>
@@ -1236,7 +1237,7 @@ function CorrectTab({ categories }) {
                     </div>
                 ) : (
                     <div style={{ marginBottom: 16 }}>
-                        <label style={labelStyle}>Fichier (PDF, image) *</label>
+                        <label style={labelStyle}>{tr('Fichier (PDF, image) *', 'File (PDF, image) *')}</label>
                         <div
                             onClick={() => fileRef.current?.click()}
                             style={{
@@ -1255,13 +1256,13 @@ function CorrectTab({ categories }) {
                                     <i className="fas fa-file-check" style={{ fontSize: 28, color: TEAL, marginBottom: 8, display: 'block' }}></i>
                                     <div style={{ fontSize: 14, fontWeight: 600, color: NAVY }}>{uploadFile.name}</div>
                                     <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>
-                                        {(uploadFile.size / 1024 / 1024).toFixed(2)} MB - Cliquez pour changer
+                                        {(uploadFile.size / 1024 / 1024).toFixed(2)} MB - {tr('Cliquez pour changer', 'Click to change')}
                                     </div>
                                 </div>
                             ) : (
                                 <div>
                                     <i className="fas fa-cloud-upload-alt" style={{ fontSize: 28, color: '#9ca3af', marginBottom: 8, display: 'block' }}></i>
-                                    <div style={{ fontSize: 14, fontWeight: 600, color: '#6b7280' }}>Cliquez pour charger une epreuve</div>
+                                    <div style={{ fontSize: 14, fontWeight: 600, color: '#6b7280' }}>{tr('Cliquez pour charger une epreuve', 'Click to upload a paper')}</div>
                                     <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>PDF, JPG, PNG (max 10 MB)</div>
                                 </div>
                             )}
@@ -1292,7 +1293,7 @@ function CorrectTab({ categories }) {
                         </h3>
                         <div style={{ display: 'flex', gap: 8 }}>
                             <SpeakButton text={correction} />
-                            <button onClick={() => { navigator.clipboard.writeText(correction); toast.success('Copie !'); }}
+                            <button onClick={() => { navigator.clipboard.writeText(correction); toast.success(tr('Copie !', 'Copied!')); }}
                                 style={{
                                     padding: '8px 16px', borderRadius: 8, border: `1.5px solid ${NAVY}`,
                                     background: 'white', color: NAVY, fontSize: 12, fontWeight: 600,
@@ -1334,7 +1335,7 @@ function SpeakButton({ text }) {
             .replace(/\d+\.\s/g, '');
 
         const utter = new SpeechSynthesisUtterance(clean);
-        utter.lang = 'fr-FR';
+        utter.lang = isEn() ? 'en-GB' : 'fr-FR';
         utter.rate = 0.9;
         utter.onend = () => setSpeaking(false);
         utter.onerror = () => setSpeaking(false);

@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import api from '../api';
+import { tr } from '../i18n';
 
 const TEAL = '#5BBCB4';
 const NAVY = '#1B2A4A';
@@ -120,7 +121,7 @@ export default function EvaluationSession() {
     const handleStart = async () => {
         if (!selectedSession) return;
         if (!form.nom.trim() || !form.prenom.trim() || !form.specialite.trim()) {
-            setStartError('Veuillez remplir le nom, prénom et spécialité.');
+            setStartError(tr('Veuillez remplir le nom, prénom et spécialité.', 'Please fill in your last name, first name and specialty.'));
             return;
         }
 
@@ -147,7 +148,7 @@ export default function EvaluationSession() {
             setCurrent(0);
             setPhase('exam');
         } catch (err) {
-            setStartError(err.response?.data?.error || 'Erreur lors du demarrage. Reessayez.');
+            setStartError(err.response?.data?.error || tr('Erreur lors du demarrage. Reessayez.', 'Error while starting. Please try again.'));
         } finally {
             setStarting(false);
         }
@@ -198,14 +199,14 @@ export default function EvaluationSession() {
                         <i className="fas fa-shield-alt" style={{ fontSize: 36, color: 'white' }}></i>
                     </div>
                     <h2 style={{ fontSize: 24, fontWeight: 800, color: '#DC2626', marginBottom: 12 }}>
-                        Session annulee
+                        {tr('Session annulee', 'Session cancelled')}
                     </h2>
                     <p style={{ fontSize: 15, color: '#6B7280', lineHeight: 1.7, marginBottom: 8 }}>
-                        Vous avez quitte la page d'examen. Pour des raisons de securite et d'integrite academique,
-                        votre session a ete <strong>reinitialised</strong>.
+                        {tr("Vous avez quitte la page d'examen. Pour des raisons de securite et d'integrite academique,", 'You left the exam page. For security and academic integrity reasons,')}
+                        {' '}{tr('votre session a ete', 'your session has been')} <strong>{tr('reinitialised', 'reset')}</strong>.
                     </p>
                     <p style={{ fontSize: 14, color: '#9CA3AF', marginBottom: 32 }}>
-                        Vous devez vous re-identifier et de nouvelles questions seront generees.
+                        {tr('Vous devez vous re-identifier et de nouvelles questions seront generees.', 'You must identify yourself again and new questions will be generated.')}
                     </p>
                     <button
                         onClick={() => {
@@ -220,7 +221,7 @@ export default function EvaluationSession() {
                         }}
                     >
                         <i className="fas fa-redo" style={{ marginRight: 8 }}></i>
-                        Recommencer l'inscription
+                        {tr("Recommencer l'inscription", 'Restart registration')}
                     </button>
                 </div>
             </div>
@@ -243,10 +244,10 @@ export default function EvaluationSession() {
                         <i className="fas fa-file-alt" style={{ fontSize: 28, color: 'white' }}></i>
                     </div>
                     <h1 style={{ fontSize: 28, fontWeight: 900, color: 'white', marginBottom: 8 }}>
-                        Session d'Evaluation
+                        {tr("Session d'Evaluation", 'Assessment session')}
                     </h1>
                     <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.7)' }}>
-                        Selectionnez votre session d'evaluation
+                        {tr("Selectionnez votre session d'evaluation", 'Select your assessment session')}
                     </p>
                 </div>
 
@@ -262,7 +263,7 @@ export default function EvaluationSession() {
                                 type="text"
                                 value={search}
                                 onChange={e => setSearch(e.target.value)}
-                                placeholder="Rechercher par specialite, matiere ou titre..."
+                                placeholder={tr('Rechercher par specialite, matiere ou titre...', 'Search by specialty, subject or title...')}
                                 style={{
                                     width: '100%', padding: '14px 16px 14px 44px', borderRadius: 14,
                                     border: '2px solid #E5E7EB', fontSize: 14, outline: 'none',
@@ -278,7 +279,7 @@ export default function EvaluationSession() {
                     {loadingSessions ? (
                         <div style={{ textAlign: 'center', padding: 60, color: '#9CA3AF' }}>
                             <i className="fas fa-spinner fa-spin" style={{ fontSize: 32, color: TEAL, marginBottom: 12 }}></i>
-                            <p>Chargement des sessions...</p>
+                            <p>{tr('Chargement des sessions...', 'Loading sessions...')}</p>
                         </div>
                     ) : sessions.length === 0 ? (
                         <div style={{
@@ -287,10 +288,10 @@ export default function EvaluationSession() {
                         }}>
                             <i className="fas fa-calendar-times" style={{ fontSize: 48, color: '#D1D5DB', marginBottom: 16 }}></i>
                             <h3 style={{ fontSize: 18, fontWeight: 700, color: NAVY, marginBottom: 8 }}>
-                                Aucune session ouverte
+                                {tr('Aucune session ouverte', 'No open session')}
                             </h3>
                             <p style={{ fontSize: 14, color: '#9CA3AF' }}>
-                                Il n'y a pas de session d'evaluation disponible pour le moment.
+                                {tr("Il n'y a pas de session d'evaluation disponible pour le moment.", 'There is no assessment session available at the moment.')}
                             </p>
                         </div>
                     ) : (
@@ -346,10 +347,10 @@ export default function EvaluationSession() {
                                                     </span>
                                                 )}
                                                 <span style={{ fontSize: 12, background: '#F3F4F6', color: '#6B7280', padding: '4px 10px', borderRadius: 6, fontWeight: 600 }}>
-                                                    <i className="fas fa-clock" style={{ marginRight: 4 }}></i>{s.duration_minutes} min
+                                                    <i className="fas fa-clock" style={{ marginRight: 4 }}></i>{s.duration_minutes} {tr('min', 'min')}
                                                 </span>
                                                 <span style={{ fontSize: 12, background: '#F3F4F6', color: '#6B7280', padding: '4px 10px', borderRadius: 6, fontWeight: 600 }}>
-                                                    <i className="fas fa-question-circle" style={{ marginRight: 4 }}></i>{s.questions_count} questions
+                                                    <i className="fas fa-question-circle" style={{ marginRight: 4 }}></i>{s.questions_count} {tr('questions', 'questions')}
                                                 </span>
                                             </div>
                                         </div>
@@ -383,7 +384,7 @@ export default function EvaluationSession() {
                             <i className="fas fa-user-edit" style={{ fontSize: 24, color: 'white' }}></i>
                         </div>
                         <h2 style={{ fontSize: 22, fontWeight: 800, color: NAVY, marginBottom: 4 }}>
-                            Identification
+                            {tr('Identification', 'Identification')}
                         </h2>
                         <p style={{ fontSize: 13, color: '#9CA3AF' }}>
                             {selectedSession?.title}
@@ -397,9 +398,8 @@ export default function EvaluationSession() {
                     }}>
                         <i className="fas fa-exclamation-triangle" style={{ color: '#D97706', marginTop: 2 }}></i>
                         <div style={{ fontSize: 12, color: '#92400E', lineHeight: 1.6 }}>
-                            <strong>Attention :</strong> Si vous quittez cette page pendant l'examen
-                            (changement d'onglet, ouverture d'une autre application...), votre session sera
-                            <strong> annulee</strong> et vous devrez recommencer avec de nouvelles questions.
+                            <strong>{tr('Attention :', 'Warning:')}</strong> {tr("Si vous quittez cette page pendant l'examen (changement d'onglet, ouverture d'une autre application...), votre session sera", 'If you leave this page during the exam (switching tabs, opening another application...), your session will be')}
+                            <strong> {tr('annulee', 'cancelled')}</strong> {tr('et vous devrez recommencer avec de nouvelles questions.', 'and you will have to start again with new questions.')}
                         </div>
                     </div>
 
@@ -416,13 +416,13 @@ export default function EvaluationSession() {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                         <div>
                             <label style={{ fontSize: 13, fontWeight: 700, color: NAVY, marginBottom: 6, display: 'block' }}>
-                                Nom *
+                                {tr('Nom *', 'Last name *')}
                             </label>
                             <input
                                 type="text"
                                 value={form.nom}
                                 onChange={e => setForm(f => ({ ...f, nom: e.target.value }))}
-                                placeholder="Votre nom de famille"
+                                placeholder={tr('Votre nom de famille', 'Your last name')}
                                 style={{
                                     width: '100%', padding: '12px 16px', borderRadius: 10,
                                     border: '2px solid #E5E7EB', fontSize: 14, outline: 'none',
@@ -435,13 +435,13 @@ export default function EvaluationSession() {
 
                         <div>
                             <label style={{ fontSize: 13, fontWeight: 700, color: NAVY, marginBottom: 6, display: 'block' }}>
-                                Prenom *
+                                {tr('Prenom *', 'First name *')}
                             </label>
                             <input
                                 type="text"
                                 value={form.prenom}
                                 onChange={e => setForm(f => ({ ...f, prenom: e.target.value }))}
-                                placeholder="Votre prenom"
+                                placeholder={tr('Votre prenom', 'Your first name')}
                                 style={{
                                     width: '100%', padding: '12px 16px', borderRadius: 10,
                                     border: '2px solid #E5E7EB', fontSize: 14, outline: 'none',
@@ -454,13 +454,13 @@ export default function EvaluationSession() {
 
                         <div>
                             <label style={{ fontSize: 13, fontWeight: 700, color: NAVY, marginBottom: 6, display: 'block' }}>
-                                Matricule (optionnel)
+                                {tr('Matricule (optionnel)', 'Student ID (optional)')}
                             </label>
                             <input
                                 type="text"
                                 value={form.matricule}
                                 onChange={e => setForm(f => ({ ...f, matricule: e.target.value }))}
-                                placeholder="Ex: 20INSAM001"
+                                placeholder={tr('Ex: 20INSAM001', 'E.g. 20INSAM001')}
                                 style={{
                                     width: '100%', padding: '12px 16px', borderRadius: 10,
                                     border: '2px solid #E5E7EB', fontSize: 14, outline: 'none',
@@ -473,7 +473,7 @@ export default function EvaluationSession() {
 
                         <div>
                             <label style={{ fontSize: 13, fontWeight: 700, color: NAVY, marginBottom: 6, display: 'block' }}>
-                                Specialite
+                                {tr('Specialite', 'Specialty')}
                             </label>
                             <input
                                 type="text"
@@ -498,7 +498,7 @@ export default function EvaluationSession() {
                                 color: '#6B7280', fontWeight: 700, fontSize: 14, cursor: 'pointer',
                             }}
                         >
-                            <i className="fas fa-arrow-left" style={{ marginRight: 8 }}></i>Retour
+                            <i className="fas fa-arrow-left" style={{ marginRight: 8 }}></i>{tr('Retour', 'Back')}
                         </button>
                         <button
                             onClick={handleStart}
@@ -512,9 +512,9 @@ export default function EvaluationSession() {
                             }}
                         >
                             {starting ? (
-                                <><i className="fas fa-spinner fa-spin" style={{ marginRight: 8 }}></i>Preparation...</>
+                                <><i className="fas fa-spinner fa-spin" style={{ marginRight: 8 }}></i>{tr('Preparation...', 'Preparing...')}</>
                             ) : (
-                                <><i className="fas fa-play" style={{ marginRight: 8 }}></i>Commencer l'examen</>
+                                <><i className="fas fa-play" style={{ marginRight: 8 }}></i>{tr("Commencer l'examen", 'Start the exam')}</>
                             )}
                         </button>
                     </div>
@@ -537,7 +537,7 @@ export default function EvaluationSession() {
                     padding: '32px 24px', textAlign: 'center',
                 }}>
                     <h1 style={{ fontSize: 24, fontWeight: 900, color: 'white', marginBottom: 4 }}>
-                        Resultats de l'evaluation
+                        {tr("Resultats de l'evaluation", 'Assessment results')}
                     </h1>
                     <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)' }}>
                         {result.prenom} {result.nom} - {result.matricule}
@@ -568,18 +568,18 @@ export default function EvaluationSession() {
                                     / 20
                                 </span>
                                 <span style={{ fontSize: 11, color: '#D1D5DB', marginTop: 2 }}>
-                                    ({result.score}/{result.total} question{result.total > 1 ? 's' : ''})
+                                    ({result.score}/{result.total} {tr('question', 'question')}{result.total > 1 ? 's' : ''})
                                 </span>
                             </div>
                         </div>
 
                         <h2 style={{ fontSize: 24, fontWeight: 800, color: NAVY, marginBottom: 8 }}>
-                            {passed ? 'Felicitations !' : 'Courage, continuez !'}
+                            {passed ? tr('Felicitations !', 'Congratulations!') : tr('Courage, continuez !', 'Keep going, you can do it!')}
                         </h2>
                         <p style={{ fontSize: 15, color: '#6B7280', lineHeight: 1.6, marginBottom: 16 }}>
                             {passed
-                                ? `Vous avez reussi l'evaluation avec ${note}/20.`
-                                : `Vous avez obtenu ${note}/20. La moyenne est de 10/20.`}
+                                ? tr(`Vous avez reussi l'evaluation avec ${note}/20.`, `You passed the assessment with ${note}/20.`)
+                                : tr(`Vous avez obtenu ${note}/20. La moyenne est de 10/20.`, `You scored ${note}/20. The pass mark is 10/20.`)}
                         </p>
 
                         <div style={{
@@ -588,7 +588,7 @@ export default function EvaluationSession() {
                             color: passed ? '#065F46' : '#991B1B',
                             fontWeight: 800, fontSize: 14,
                         }}>
-                            {passed ? 'ADMIS' : 'AJOURNE'}
+                            {passed ? tr('ADMIS', 'PASSED') : tr('AJOURNE', 'FAILED')}
                         </div>
                     </div>
 
@@ -600,7 +600,7 @@ export default function EvaluationSession() {
                         }}>
                             <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 10 }}>
                                 <i className="fas fa-check-double" style={{ color: TEAL }}></i>
-                                Corrections detaillees
+                                {tr('Corrections detaillees', 'Detailed corrections')}
                             </h3>
 
                             {corrections.map((c, i) => {
@@ -678,7 +678,7 @@ export default function EvaluationSession() {
                             }}
                         >
                             <i className="fas fa-arrow-left" style={{ marginRight: 8 }}></i>
-                            Retour aux sessions
+                            {tr('Retour aux sessions', 'Back to sessions')}
                         </button>
                     </div>
                 </div>
@@ -717,7 +717,7 @@ export default function EvaluationSession() {
                             {sessionTitle}
                         </div>
                         <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 1 }}>
-                            Question {current + 1} sur {total} &bull; {answeredCount} repondue{answeredCount !== 1 ? 's' : ''}
+                            {tr('Question', 'Question')} {current + 1} {tr('sur', 'of')} {total} &bull; {answeredCount} {tr(`repondue${answeredCount !== 1 ? 's' : ''}`, 'answered')}
                         </div>
                     </div>
 
@@ -728,7 +728,7 @@ export default function EvaluationSession() {
                         padding: '4px 10px', borderRadius: 8, fontSize: 10, fontWeight: 700,
                     }}>
                         <i className="fas fa-shield-alt"></i>
-                        Surveille
+                        {tr('Surveille', 'Monitored')}
                     </div>
 
                     {/* Timer */}
@@ -856,13 +856,13 @@ export default function EvaluationSession() {
                             fontWeight: 700, fontSize: 14, cursor: current === 0 ? 'not-allowed' : 'pointer',
                         }}
                     >
-                        <i className="fas fa-arrow-left"></i>Precedent
+                        <i className="fas fa-arrow-left"></i>{tr('Precedent', 'Previous')}
                     </button>
 
                     <span style={{ fontSize: 12, color: '#9CA3AF' }}>
                         {total - answeredCount > 0
-                            ? `${total - answeredCount} sans reponse`
-                            : <span style={{ color: TEAL, fontWeight: 600 }}><i className="fas fa-check-circle" style={{ marginRight: 4 }}></i>Tout repondu</span>
+                            ? tr(`${total - answeredCount} sans reponse`, `${total - answeredCount} unanswered`)
+                            : <span style={{ color: TEAL, fontWeight: 600 }}><i className="fas fa-check-circle" style={{ marginRight: 4 }}></i>{tr('Tout repondu', 'All answered')}</span>
                         }
                     </span>
 
@@ -880,7 +880,7 @@ export default function EvaluationSession() {
                             }}
                         >
                             {submitting ? <i className="fas fa-spinner fa-spin"></i> : <i className="fas fa-paper-plane"></i>}
-                            {submitting ? 'Envoi...' : 'Soumettre'}
+                            {submitting ? tr('Envoi...', 'Sending...') : tr('Soumettre', 'Submit')}
                         </button>
                     ) : (
                         <button
@@ -893,7 +893,7 @@ export default function EvaluationSession() {
                                 boxShadow: '0 4px 16px rgba(91,188,180,0.3)',
                             }}
                         >
-                            Suivant<i className="fas fa-arrow-right"></i>
+                            {tr('Suivant', 'Next')}<i className="fas fa-arrow-right"></i>
                         </button>
                     )}
                 </div>

@@ -1,11 +1,19 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import api from '../api';
+import { useLang } from './LangContext';
+import { isHndUser } from '../i18n';
 
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
+    const { lang, switchLang } = useLang();
+    // Etudiant HND : interface en anglais (sauf s'il a choisi lui-meme une langue).
+    useEffect(() => {
+        if (!user || localStorage.getItem('lang_choisie')) return;
+        if (isHndUser(user) && lang !== 'en') switchLang('en', true);
+    }, [user]);
 
     useEffect(() => {
         const token = localStorage.getItem('token') || sessionStorage.getItem('token');

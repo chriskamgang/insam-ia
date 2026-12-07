@@ -2,24 +2,25 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api';
 import { C, GRADIENT, PageShell, PageTop, Chip } from '../components/v2/ui';
+import { tr } from '../i18n';
 
 // "Mes Cours" (maquette du 26/11/2026) : UE de la specialite de l'etudiant + progression.
 
-const FILTERS = [
-    ['tous', 'Tous'],
-    ['en_cours', 'En cours'],
-    ['termine', 'Terminés'],
-    ['a_commencer', 'À commencer'],
+const FILTERS = () => [
+    ['tous', tr('Tous', 'All')],
+    ['en_cours', tr('En cours', 'In progress')],
+    ['termine', tr('Terminés', 'Completed')],
+    ['a_commencer', tr('À commencer', 'Not started')],
 ];
 
 const ICONS = ['fa-calculator', 'fa-laptop-code', 'fa-chart-line', 'fa-flask', 'fa-language', 'fa-gears', 'fa-book', 'fa-globe'];
 const iconFor = (ue, i) => {
     const n = (ue.nom || '').toLowerCase();
     if (/math|stat|alg|analyse|calcul/.test(n)) return 'fa-calculator';
-    if (/info|program|logiciel|web|donn|réseau|reseau|algo|syst/.test(n)) return 'fa-laptop-code';
-    if (/gestion|compta|econom|financ|market|commerce/.test(n)) return 'fa-chart-line';
+    if (/info|program|logiciel|web|donn|data|réseau|reseau|network|algo|syst/.test(n)) return 'fa-laptop-code';
+    if (/gestion|management|compta|account|econom|financ|market|commerce/.test(n)) return 'fa-chart-line';
     if (/anglais|english|français|francais|commun|langue/.test(n)) return 'fa-language';
-    if (/physique|chimie|biolog|santé|sante/.test(n)) return 'fa-flask';
+    if (/physique|physics|chimie|chemistry|biolog|santé|sante|health/.test(n)) return 'fa-flask';
     return ICONS[i % ICONS.length];
 };
 
@@ -69,38 +70,38 @@ export default function MyCourses() {
             `}</style>
 
             <PageTop
-                title="Mes Cours"
-                right={<button onClick={() => setSearch(s => !s)} aria-label="Rechercher" style={{ background: 'none', border: 0, fontSize: 18, cursor: 'pointer', color: C.text }}><i className="fas fa-magnifying-glass" /></button>}
+                title={tr('Mes Cours', 'My Courses')}
+                right={<button onClick={() => setSearch(s => !s)} aria-label={tr('Rechercher', 'Search')} style={{ background: 'none', border: 0, fontSize: 18, cursor: 'pointer', color: C.text }}><i className="fas fa-magnifying-glass" /></button>}
             />
 
             <section className="mc-hero">
-                <h2>Vos cours, à portée de main</h2>
-                <p>{data?.category ? data.category.name : 'Explorez, révisez et progressez facilement.'}</p>
+                <h2>{tr('Vos cours, à portée de main', 'Your courses, at your fingertips')}</h2>
+                <p>{data?.category ? data.category.name : tr('Explorez, révisez et progressez facilement.', 'Explore, revise and make progress easily.')}</p>
                 <i className="fas fa-book-bookmark books" />
             </section>
 
-            {search && <input className="mc-search" autoFocus placeholder="Rechercher un cours…" value={q} onChange={e => setQ(e.target.value)} />}
+            {search && <input className="mc-search" autoFocus placeholder={tr('Rechercher un cours…', 'Search for a course…')} value={q} onChange={e => setQ(e.target.value)} />}
 
             <div className="mc-chips">
-                {FILTERS.map(([k, l]) => (
+                {FILTERS().map(([k, l]) => (
                     <Chip key={k} active={filter === k} onClick={() => setFilter(k)}>
                         {l}{k !== 'tous' && counts[k] ? ` (${counts[k]})` : k === 'tous' && courses.length ? ` (${courses.length})` : ''}
                     </Chip>
                 ))}
             </div>
 
-            {!data && <div className="mc-empty"><i className="fas fa-spinner fa-spin" /> Chargement…</div>}
+            {!data && <div className="mc-empty"><i className="fas fa-spinner fa-spin" /> {tr('Chargement…', 'Loading…')}</div>}
 
             {data && !data.category && (
                 <div className="mc-empty">
                     <i className="fas fa-graduation-cap" style={{ fontSize: 34, color: C.green700 }} />
-                    <p>Choisissez votre spécialité dans votre profil pour voir vos cours.</p>
-                    <Link to="/profil" style={{ color: C.green700, fontWeight: 700 }}>Compléter mon profil</Link>
+                    <p>{tr('Choisissez votre spécialité dans votre profil pour voir vos cours.', 'Choose your specialty in your profile to see your courses.')}</p>
+                    <Link to="/profil" style={{ color: C.green700, fontWeight: 700 }}>{tr('Compléter mon profil', 'Complete my profile')}</Link>
                 </div>
             )}
 
             {data?.category && shown.length === 0 && (
-                <div className="mc-empty">Aucun cours dans cette catégorie pour l'instant.</div>
+                <div className="mc-empty">{tr("Aucun cours dans cette catégorie pour l'instant.", 'No courses in this category yet.')}</div>
             )}
 
             <div className="mc-list">
@@ -110,10 +111,10 @@ export default function MyCourses() {
                         <span style={{ flex: 1, minWidth: 0 }}>
                             <h3>{c.nom}</h3>
                             <small>
-                                {c.code}{c.annee ? ` • Année ${c.annee}` : ''}{c.semestre ? ` • S${c.semestre}` : ''}
-                                {c.chapters ? ` • ${c.chapters_done}/${c.chapters} chapitres` : ''}
+                                {c.code}{c.annee ? ` • ${tr('Année', 'Year')} ${c.annee}` : ''}{c.semestre ? ` • S${c.semestre}` : ''}
+                                {c.chapters ? ` • ${c.chapters_done}/${c.chapters} ${tr('chapitres', 'chapters')}` : ''}
                             </small>
-                            <small style={{ color: C.green700, fontWeight: 600 }}>Progression : {c.progress}%</small>
+                            <small style={{ color: C.green700, fontWeight: 600 }}>{tr('Progression :', 'Progress:')} {c.progress}%</small>
                             <span className="mc-bar"><span style={{ width: `${c.progress}%` }} /></span>
                         </span>
                         <span className="mc-go"><i className="fas fa-chevron-right" /></span>
@@ -123,7 +124,7 @@ export default function MyCourses() {
 
             <Link to="/assistant" className="mc-help">
                 <i className="fas fa-rocket r" />
-                <span style={{ flex: 1 }}><strong>Besoin d'aide ?</strong><br /><span style={{ fontSize: 13, color: C.muted }}>Utilisez notre Assistant IA</span></span>
+                <span style={{ flex: 1 }}><strong>{tr("Besoin d'aide ?", 'Need help?')}</strong><br /><span style={{ fontSize: 13, color: C.muted }}>{tr('Utilisez notre Assistant IA', 'Use our AI Assistant')}</span></span>
                 <i className="fas fa-chevron-right" style={{ color: C.green900 }} />
             </Link>
         </PageShell>

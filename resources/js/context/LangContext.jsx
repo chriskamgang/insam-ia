@@ -1,4 +1,5 @@
 import { createContext, useContext, useState } from 'react';
+import { setUiLang } from '../i18n';
 
 const translations = {
     fr: {
@@ -18,7 +19,7 @@ const translations = {
         categories: { title: 'Our courses', videos: 'Courses', roadmap: 'Roadmap', debouches: 'Career paths', certifications: 'Certifications' },
         chat: { title: 'AI Assistant', placeholder: 'Ask your question...', send: 'Send', upload: 'Attach file', summary: 'Course summary', ue_quiz: 'Courses + Quiz', online: 'Online · available 24/7', read_course: 'Read course', stop: 'Stop', summarize_part: 'Or summarize a specific part:', no_formations: 'No courses found for your field.', generating_summary: 'Generating summary...', summary_generated: 'Summary generated', teaching_units: 'Teaching Units', read: 'Read', take_quiz: 'Take Quiz', generating_quiz: 'Generating quiz...', questions: 'questions', submit_quiz: 'Submit', new_quiz: 'New quiz', excellent: 'Excellent work!', keep_studying: 'Keep studying, you can improve!', enter_send: 'Press Enter to send', shift_newline: 'Shift+Enter for new line' },
         quiz: { title: 'Assessments', start: 'Start', submit: 'Submit', score: 'Score', time_left: 'Time left' },
-        library: { title: 'Smart Library', subtitle: 'Past BTS exams, AI-generated exercises, automatic corrections and exam bank enrichment.', tab_subjects: 'Past BTS Exams', tab_generate: 'Generate Exercises', tab_enrich: 'Enrich the Bank', tab_correct: 'Get a Correction', tab_analytics: 'Progression', search_subject: 'Search an exam...', all_levels: 'All levels', all_fields: 'All fields', no_subject: 'No exam found', submit_first: 'Submit the first exam or change your filters.', submit_subject: 'Submit an exam', download: 'Download', ai_correction: 'AI Correction', gen_title: 'Generate an exam based on past papers', gen_desc: 'AI analyzes past exams for your subject and generates a complete new exam with exercises and grading scale.', subject: 'Subject', field: 'Field', level: 'Level', choose: 'Choose...', generating: 'Generating...', generate_btn: 'Generate exam', generated: 'Generated exam', copy: 'Copy', read: 'Read', stop: 'Stop', enrich_title: 'Enrich the exam bank', enrich_desc: 'Upload your exams to the database to help other students.', title_label: 'Exam title', year: 'Year', category: 'Category', none: 'None', file_label: 'File (PDF, DOC)', click_choose: 'Click to choose a file', sending: 'Sending...', submit_btn: 'Submit exam', correct_title: 'Get an exam correction', correct_desc: 'Paste exam content and get a detailed AI correction. The exam will be automatically stored in the bank.', title_field: 'Title', content_label: 'Exam content', content_placeholder: 'Paste the full exam content here...', correcting: 'Correcting...', correct_btn: 'Correct and save', correction_detail: 'Detailed correction', official: 'Official', correction_loading: 'AI is generating the correction...', correction_wait: 'This may take a few seconds.', prog_bts: 'BTS Progression', prog_ue: 'UE Progression', avg_score: 'Average score', best_score: 'Best score', attempts: 'attempts', no_data: 'No progression data', no_data_desc: 'Complete exams or courses to see your progression.', revision: 'Revision', revision_quiz: 'Revision quiz', complete_course: 'Complete course', course_done: 'Course completed', start_revision: 'Take revision quiz', quiz_bts: 'BTS Quiz', quiz_course: 'Course Quiz' },
+        library: { title: 'Smart Library', subtitle: 'Past HND exams, AI-generated exercises, automatic corrections and exam bank enrichment.', tab_subjects: 'Past HND Exams', tab_generate: 'Generate Exercises', tab_enrich: 'Enrich the Bank', tab_correct: 'Get a Correction', tab_analytics: 'Progression', search_subject: 'Search an exam...', all_levels: 'All levels', all_fields: 'All fields', no_subject: 'No exam found', submit_first: 'Submit the first exam or change your filters.', submit_subject: 'Submit an exam', download: 'Download', ai_correction: 'AI Correction', gen_title: 'Generate an exam based on past papers', gen_desc: 'AI analyzes past exams for your subject and generates a complete new exam with exercises and grading scale.', subject: 'Subject', field: 'Field', level: 'Level', choose: 'Choose...', generating: 'Generating...', generate_btn: 'Generate exam', generated: 'Generated exam', copy: 'Copy', read: 'Read', stop: 'Stop', enrich_title: 'Enrich the exam bank', enrich_desc: 'Upload your exams to the database to help other students.', title_label: 'Exam title', year: 'Year', category: 'Category', none: 'None', file_label: 'File (PDF, DOC)', click_choose: 'Click to choose a file', sending: 'Sending...', submit_btn: 'Submit exam', correct_title: 'Get an exam correction', correct_desc: 'Paste exam content and get a detailed AI correction. The exam will be automatically stored in the bank.', title_field: 'Title', content_label: 'Exam content', content_placeholder: 'Paste the full exam content here...', correcting: 'Correcting...', correct_btn: 'Correct and save', correction_detail: 'Detailed correction', official: 'Official', correction_loading: 'AI is generating the correction...', correction_wait: 'This may take a few seconds.', prog_bts: 'HND Progression', prog_ue: 'UE Progression', avg_score: 'Average score', best_score: 'Best score', attempts: 'attempts', no_data: 'No progression data', no_data_desc: 'Complete exams or courses to see your progression.', revision: 'Revision', revision_quiz: 'Revision quiz', complete_course: 'Complete course', course_done: 'Course completed', start_revision: 'Take revision quiz', quiz_bts: 'HND Quiz', quiz_course: 'Course Quiz' },
         common: { search: 'Search...', loading: 'Loading...', no_results: 'No results', see_all: 'See all', back: 'Back', save: 'Save', delete: 'Delete', edit: 'Edit', cancel: 'Cancel', confirm: 'Confirm' },
     },
 };
@@ -28,6 +29,7 @@ const LangContext = createContext();
 export function LangProvider({ children }) {
     const [lang, setLang] = useState(localStorage.getItem('lang') || 'fr');
 
+    setUiLang(lang);
     const t = (key) => {
         const keys = key.split('.');
         let val = translations[lang];
@@ -37,9 +39,12 @@ export function LangProvider({ children }) {
         return val || key;
     };
 
-    const switchLang = (l) => {
+    // choix explicite de l'utilisateur (bouton de langue) : garde la priorite sur le reglage automatique HND
+    const switchLang = (l, auto = false) => {
+        setUiLang(l);
         setLang(l);
         localStorage.setItem('lang', l);
+        if (!auto) localStorage.setItem('lang_choisie', '1');
     };
 
     return (

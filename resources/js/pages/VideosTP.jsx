@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api';
+import { tr, isEn } from '../i18n';
 
 const TEAL = '#5BBCB4';
 const NAVY = '#1B2A4A';
@@ -42,6 +43,9 @@ const css = `
 @media(max-width:480px){ .vtp-grid4 { grid-template-columns:1fr; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 `;
+
+// Libelles de repli (donnees de regroupement) traduits a l'affichage uniquement
+const dispName = (n) => n === 'Autres' ? tr('Autres', 'Others') : n === 'Autre spécialité' ? tr('Autre spécialité', 'Other specialty') : n;
 
 export default function VideosTP() {
     const [allVideos, setAllVideos] = useState([]);
@@ -87,7 +91,7 @@ export default function VideosTP() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 320 }}>
             <div style={{ textAlign: 'center' }}>
                 <div style={{ width: 44, height: 44, border: '3px solid #e5e7eb', borderTopColor: TEAL, borderRadius: '50%', margin: '0 auto 14px', animation: 'spin 0.8s linear infinite' }}></div>
-                <span style={{ color: '#9ca3af', fontSize: 14 }}>Chargement des videos...</span>
+                <span style={{ color: '#9ca3af', fontSize: 14 }}>{tr('Chargement des videos...', 'Loading videos...')}</span>
             </div>
             <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
         </div>
@@ -101,16 +105,16 @@ export default function VideosTP() {
             <section style={{ background: `linear-gradient(135deg, ${NAVY} 0%, #263d6b 100%)`, padding: '44px 0 36px' }}>
                 <div style={W}>
                     <Link to="/formations" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'rgba(255,255,255,0.65)', textDecoration: 'none', fontSize: 13, fontWeight: 500, marginBottom: 18 }}>
-                        <i className="fas fa-arrow-left"></i> Formations
+                        <i className="fas fa-arrow-left"></i> {tr('Formations', 'Courses')}
                     </Link>
                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap' }}>
                         <div>
-                            <p style={{ color: TEAL, fontWeight: 700, fontSize: 12, letterSpacing: 1, margin: '0 0 8px' }}>VIDEOS TP</p>
+                            <p style={{ color: TEAL, fontWeight: 700, fontSize: 12, letterSpacing: 1, margin: '0 0 8px' }}>{tr('VIDEOS TP', 'PRACTICAL VIDEOS')}</p>
                             <h1 style={{ fontSize: 30, fontWeight: 800, color: 'white', margin: '0 0 8px', lineHeight: 1.2 }}>
-                                Travaux Pratiques
+                                {tr('Travaux Pratiques', 'Practical Work')}
                             </h1>
                             <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, margin: 0 }}>
-                                {allVideos.length} video{allVideos.length !== 1 ? 's' : ''} classees par filiere
+                                {tr(`${allVideos.length} video${allVideos.length !== 1 ? 's' : ''} classees par filiere`, `${allVideos.length} video${allVideos.length !== 1 ? 's' : ''} sorted by field of study`)}
                             </p>
                         </div>
                         {/* Search */}
@@ -118,7 +122,7 @@ export default function VideosTP() {
                             <i className="fas fa-search" style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.5)', fontSize: 14 }}></i>
                             <input
                                 type="text"
-                                placeholder="Rechercher une video..."
+                                placeholder={tr('Rechercher une video...', 'Search for a video...')}
                                 value={search}
                                 onChange={e => setSearch(e.target.value)}
                                 style={{
@@ -148,7 +152,7 @@ export default function VideosTP() {
                                 borderColor: !selectedFiliere ? NAVY : 'transparent',
                             }}
                         >
-                            <i className="fas fa-th"></i> Toutes
+                            <i className="fas fa-th"></i> {tr('Toutes', 'All')}
                         </button>
                         {filiereNames.map(f => {
                             const style = getFiliereStyle(f);
@@ -164,7 +168,7 @@ export default function VideosTP() {
                                         borderColor: isActive ? style.color : 'transparent',
                                     }}
                                 >
-                                    <i className={style.icon}></i>{f}
+                                    <i className={style.icon}></i>{dispName(f)}
                                 </button>
                             );
                         })}
@@ -200,9 +204,9 @@ export default function VideosTP() {
                                     <i className={fStyle.icon}></i>
                                 </div>
                                 <div style={{ flex: 1 }}>
-                                    <div style={{ fontSize: 16, fontWeight: 800, color: NAVY }}>{filiere}</div>
+                                    <div style={{ fontSize: 16, fontWeight: 800, color: NAVY }}>{dispName(filiere)}</div>
                                     <div style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>
-                                        {Object.keys(cats).length} spécialité{Object.keys(cats).length > 1 ? 's' : ''} · {totalVideos} video{totalVideos > 1 ? 's' : ''}
+                                        {tr(`${Object.keys(cats).length} spécialité${Object.keys(cats).length > 1 ? 's' : ''} · ${totalVideos} video${totalVideos > 1 ? 's' : ''}`, `${Object.keys(cats).length} specialt${Object.keys(cats).length > 1 ? 'ies' : 'y'} · ${totalVideos} video${totalVideos > 1 ? 's' : ''}`)}
                                     </div>
                                 </div>
                                 <i className={`fas fa-chevron-${isExpanded ? 'up' : 'down'}`} style={{ fontSize: 12, color: fStyle.color }}></i>
@@ -218,13 +222,13 @@ export default function VideosTP() {
                                             <div key={catName} style={{ marginBottom: 24 }}>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
                                                     <div style={{ width: 3, height: 18, borderRadius: 2, background: fStyle.color }}></div>
-                                                    <h3 style={{ fontSize: 14, fontWeight: 700, color: NAVY, margin: 0 }}>{catName}</h3>
+                                                    <h3 style={{ fontSize: 14, fontWeight: 700, color: NAVY, margin: 0 }}>{dispName(catName)}</h3>
                                                     <span style={{ fontSize: 11, background: `${fStyle.color}15`, color: fStyle.color, padding: '2px 8px', borderRadius: 12, fontWeight: 600 }}>
-                                                        {fv.length} video{fv.length > 1 ? 's' : ''}
+                                                        {tr(`${fv.length} video${fv.length > 1 ? 's' : ''}`, `${fv.length} video${fv.length > 1 ? 's' : ''}`)}
                                                     </span>
                                                     {cat && (
                                                         <Link to={`/formations/${cat.id}/videos`} style={{ marginLeft: 'auto', fontSize: 11, color: TEAL, fontWeight: 600, textDecoration: 'none' }}>
-                                                            Voir tout &rarr;
+                                                            {tr('Voir tout', 'View all')} &rarr;
                                                         </Link>
                                                     )}
                                                 </div>
@@ -257,7 +261,7 @@ export default function VideosTP() {
                                                                 </h4>
                                                                 <div style={{ fontSize: 11, color: '#9ca3af', display: 'flex', alignItems: 'center', gap: 4 }}>
                                                                     <i className="fas fa-eye" style={{ fontSize: 9 }}></i>
-                                                                    {(v.views_count || 0).toLocaleString('fr-FR')}
+                                                                    {(v.views_count || 0).toLocaleString(isEn() ? 'en-GB' : 'fr-FR')}
                                                                 </div>
                                                             </div>
                                                         </Link>
@@ -269,7 +273,7 @@ export default function VideosTP() {
                                                             fontSize: 12, color: TEAL, fontWeight: 600, textDecoration: 'none',
                                                             display: 'inline-flex', alignItems: 'center', gap: 5,
                                                         }}>
-                                                            <i className="fas fa-plus-circle"></i> Voir les {fv.length - 8} autres videos
+                                                            <i className="fas fa-plus-circle"></i> {tr(`Voir les ${fv.length - 8} autres videos`, `View the other ${fv.length - 8} videos`)}
                                                         </Link>
                                                     </div>
                                                 )}
@@ -285,8 +289,8 @@ export default function VideosTP() {
                 {visibleFilieres.length === 0 && (
                     <div style={{ textAlign: 'center', padding: '80px 0', background: 'white', borderRadius: 16, border: '1px solid #f0f0f0' }}>
                         <i className="fas fa-video-slash" style={{ fontSize: 48, color: '#e5e7eb', marginBottom: 16, display: 'block' }}></i>
-                        <h3 style={{ fontSize: 18, fontWeight: 700, color: NAVY, marginBottom: 8 }}>Aucune video disponible</h3>
-                        <p style={{ fontSize: 14, color: '#9ca3af' }}>Les videos TP seront disponibles bientot.</p>
+                        <h3 style={{ fontSize: 18, fontWeight: 700, color: NAVY, marginBottom: 8 }}>{tr('Aucune video disponible', 'No video available')}</h3>
+                        <p style={{ fontSize: 14, color: '#9ca3af' }}>{tr('Les videos TP seront disponibles bientot.', 'Practical videos will be available soon.')}</p>
                     </div>
                 )}
             </div>

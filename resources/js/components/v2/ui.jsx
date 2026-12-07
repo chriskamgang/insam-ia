@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { AppHeader, AppTabs } from './app';
+import { tr } from '../../i18n';
 
 export const C = {
     green900: '#0B4D3B',
@@ -54,34 +55,34 @@ export function Brand({ size = 40, tagline = false }) {
             <LogoMark size={size} />
             <span>
                 <span style={{ display: 'block', fontWeight: 800, fontSize: size * 0.5, color: C.green900, letterSpacing: -.3, lineHeight: 1.1 }}>INSAM-IA</span>
-                {tagline && <span style={{ display: 'block', fontSize: 12, color: C.body, marginTop: 2 }}>Apprendre • Réviser • Réussir</span>}
+                {tagline && <span style={{ display: 'block', fontSize: 12, color: C.body, marginTop: 2 }}>{tr('Apprendre • Réviser • Réussir', 'Learn • Revise • Succeed')}</span>}
             </span>
         </Link>
     );
 }
 
-const PUBLIC_LINKS = [
-    { to: '/', label: 'Accueil', icon: 'fa-house' },
-    { to: '/formations', label: 'Formations', icon: 'fa-graduation-cap' },
-    { to: '/bibliotheque', label: 'Bibliothèque', icon: 'fa-book-open' },
-    { to: '/assistant', label: 'Assistant IA', icon: 'fa-robot' },
-    { to: '/recherche', label: 'Rechercher', icon: 'fa-magnifying-glass' },
+const PUBLIC_LINKS = () => [
+    { to: '/', label: tr('Accueil', 'Home'), icon: 'fa-house' },
+    { to: '/formations', label: tr('Formations', 'Programmes'), icon: 'fa-graduation-cap' },
+    { to: '/bibliotheque', label: tr('Bibliothèque', 'Library'), icon: 'fa-book-open' },
+    { to: '/assistant', label: tr('Assistant IA', 'AI Assistant'), icon: 'fa-robot' },
+    { to: '/recherche', label: tr('Rechercher', 'Search'), icon: 'fa-magnifying-glass' },
 ];
 
 // Outils de l'ancien menu, gardes pour les utilisateurs connectes.
-const TOOLS = [
-    { to: '/dashboard', label: 'Mon espace', icon: 'fa-house-user' },
-    { to: '/mes-cours', label: 'Mes cours', icon: 'fa-book-open-reader' },
-    { to: '/evaluations', label: 'Quiz & Épreuves', icon: 'fa-clipboard-check' },
-    { to: '/sujets', label: 'Anciens sujets', icon: 'fa-file-lines' },
-    { to: '/revision', label: 'Révision IA', icon: 'fa-brain' },
-    { to: '/simulation', label: "Simulation d'examen", icon: 'fa-clock' },
-    { to: '/predictions', label: "Prédictions d'examens", icon: 'fa-bullseye' },
-    { to: '/planification', label: 'Planification', icon: 'fa-calendar-days' },
-    { to: '/progression', label: 'Mes résultats', icon: 'fa-chart-simple' },
-    { to: '/communaute', label: 'Forum communautaire', icon: 'fa-comments' },
-    { to: '/verification', label: 'Vérification syllabus', icon: 'fa-clipboard-check' },
-    { to: '/profil', label: 'Mon profil', icon: 'fa-user' },
+const TOOLS = () => [
+    { to: '/dashboard', label: tr('Mon espace', 'My space'), icon: 'fa-house-user' },
+    { to: '/mes-cours', label: tr('Mes cours', 'My courses'), icon: 'fa-book-open-reader' },
+    { to: '/evaluations', label: tr('Quiz & Épreuves', 'Quizzes & Papers'), icon: 'fa-clipboard-check' },
+    { to: '/sujets', label: tr('Anciens sujets', 'Past papers'), icon: 'fa-file-lines' },
+    { to: '/revision', label: tr('Révision IA', 'AI Revision'), icon: 'fa-brain' },
+    { to: '/simulation', label: tr("Simulation d'examen", 'Exam simulation'), icon: 'fa-clock' },
+    { to: '/predictions', label: tr("Prédictions d'examens", 'Exam predictions'), icon: 'fa-bullseye' },
+    { to: '/planification', label: tr('Planification', 'Planning'), icon: 'fa-calendar-days' },
+    { to: '/progression', label: tr('Mes résultats', 'My results'), icon: 'fa-chart-simple' },
+    { to: '/communaute', label: tr('Forum communautaire', 'Community forum'), icon: 'fa-comments' },
+    { to: '/verification', label: tr('Vérification syllabus', 'Syllabus check'), icon: 'fa-clipboard-check' },
+    { to: '/profil', label: tr('Mon profil', 'My profile'), icon: 'fa-user' },
 ];
 
 /** En-tete public : logo + menu (burger sur mobile, liens sur grand ecran). */
@@ -128,40 +129,40 @@ export function PublicHeader() {
             <div className="v2-header-in">
                 <Brand size={44} tagline />
                 <nav className="v2-links">
-                    {PUBLIC_LINKS.map(l => (
+                    {PUBLIC_LINKS().map(l => (
                         <Link key={l.to} to={l.to} className={pathname === l.to ? 'on' : ''}>{l.label}</Link>
                     ))}
                     {user && <details className="v2-tools">
-                        <summary>Outils <i className="fas fa-chevron-down" style={{ fontSize: 10 }} /></summary>
+                        <summary>{tr('Outils', 'Tools')} <i className="fas fa-chevron-down" style={{ fontSize: 10 }} /></summary>
                         <div className="v2-tools-menu">
-                            {TOOLS.map(l => <Link key={l.to} to={l.to}>{l.label}</Link>)}
+                            {TOOLS().map(l => <Link key={l.to} to={l.to}>{l.label}</Link>)}
                         </div>
                     </details>}
                 </nav>
                 {user
-                    ? <Link to="/dashboard" className="v2-cta">Mon espace</Link>
-                    : <Link to="/login" className="v2-cta">Se connecter</Link>}
+                    ? <Link to="/dashboard" className="v2-cta">{tr('Mon espace', 'My space')}</Link>
+                    : <Link to="/login" className="v2-cta">{tr('Se connecter', 'Log in')}</Link>}
                 <button className="v2-burger" onClick={() => setOpen(o => !o)} aria-label="Menu">
                     <i className={`fas ${open ? 'fa-xmark' : 'fa-bars'}`} />
                 </button>
             </div>
             <div className={`v2-drawer ${open ? 'open' : ''}`}>
-                {PUBLIC_LINKS.map(l => (
+                {PUBLIC_LINKS().map(l => (
                     <Link key={l.to} to={l.to}><i className={`fas ${l.icon}`} />{l.label}</Link>
                 ))}
                 {user
                     ? <>
-                        <div style={{ margin: '10px 8px 4px', fontSize: 12, fontWeight: 700, color: C.muted, textTransform: 'uppercase', letterSpacing: .6 }}>Mes outils</div>
-                        {TOOLS.map(l => (
+                        <div style={{ margin: '10px 8px 4px', fontSize: 12, fontWeight: 700, color: C.muted, textTransform: 'uppercase', letterSpacing: .6 }}>{tr('Mes outils', 'My tools')}</div>
+                        {TOOLS().map(l => (
                             <Link key={l.to} to={l.to}><i className={`fas ${l.icon}`} />{l.label}</Link>
                         ))}
-                        <Link to="/confidentialite"><i className="fas fa-shield-halved" />Confidentialité</Link>
-                        <Link to="/conditions"><i className="fas fa-file-contract" />Conditions d'utilisation</Link>
-                        <a href="#" onClick={e => { e.preventDefault(); handleLogout(); }}><i className="fas fa-right-from-bracket" />Se déconnecter</a>
+                        <Link to="/confidentialite"><i className="fas fa-shield-halved" />{tr('Confidentialité', 'Privacy')}</Link>
+                        <Link to="/conditions"><i className="fas fa-file-contract" />{tr("Conditions d'utilisation", 'Terms of use')}</Link>
+                        <a href="#" onClick={e => { e.preventDefault(); handleLogout(); }}><i className="fas fa-right-from-bracket" />{tr('Se déconnecter', 'Log out')}</a>
                     </>
                     : <>
-                        <Link to="/login"><i className="fas fa-right-to-bracket" />Se connecter</Link>
-                        <Link to="/register" className="v2-cta">Créer un compte</Link>
+                        <Link to="/login"><i className="fas fa-right-to-bracket" />{tr('Se connecter', 'Log in')}</Link>
+                        <Link to="/register" className="v2-cta">{tr('Créer un compte', 'Create an account')}</Link>
                     </>}
             </div>
         </header>
@@ -200,11 +201,11 @@ export function Avatar({ user, size = 40 }) {
         : <span style={{ width: size, height: size, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: C.mint, color: C.green700, fontWeight: 800, fontSize: size * 0.42, border: `2px solid ${C.mintBorder}` }}>{letter}</span>;
 }
 
-const TABS = [
-    { to: '/', label: 'Accueil', icon: 'fa-house', exact: true },
-    { to: '/formations', label: 'Cours', icon: 'fa-graduation-cap' },
-    { to: '/progression', label: 'Résultats', icon: 'fa-chart-simple' },
-    { to: '/profil', label: 'Paramètres', icon: 'fa-gear' },
+const TABS = () => [
+    { to: '/', label: tr('Accueil', 'Home'), icon: 'fa-house', exact: true },
+    { to: '/formations', label: tr('Cours', 'Courses'), icon: 'fa-graduation-cap' },
+    { to: '/progression', label: tr('Résultats', 'Results'), icon: 'fa-chart-simple' },
+    { to: '/profil', label: tr('Paramètres', 'Settings'), icon: 'fa-gear' },
 ];
 
 /** Barre d'onglets du bas (mobile uniquement). */
@@ -228,13 +229,13 @@ export function BottomNav() {
                 }
             `}</style>
             <nav className="v2-tabs">
-                {TABS.map(t => {
+                {TABS().map(t => {
                     const to = t.to === '/' && user ? '/dashboard' : (t.to === '/formations' && user ? '/mes-cours' : t.to);
                     const on = t.to === '/' ? (pathname === '/' || pathname === '/dashboard')
                         : t.to === '/formations' ? (isOn(t) || pathname === '/mes-cours') : isOn(t);
                     return <Link key={t.to} to={to} className={on ? 'on' : ''}><i className={`fas ${t.icon}`} />{t.label}</Link>;
                 })}
-                <Link to={user ? '/profil' : '/login'} style={{ flex: '0 0 56px' }} aria-label="Mon profil"><Avatar user={user} size={42} /></Link>
+                <Link to={user ? '/profil' : '/login'} style={{ flex: '0 0 56px' }} aria-label={tr('Mon profil', 'My profile')}><Avatar user={user} size={42} /></Link>
             </nav>
             <div className="v2-tabs-space" />
         </>
@@ -248,7 +249,7 @@ export function PageTop({ title, right = null, back = true }) {
     return (
         <div style={{ display: 'grid', gridTemplateColumns: '44px 1fr 44px', alignItems: 'center', padding: '14px 0 10px' }}>
             {back
-                ? <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} aria-label="Retour"
+                ? <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} aria-label={tr('Retour', 'Back')}
                     style={{ width: 40, height: 40, borderRadius: '50%', border: 0, background: '#fff', boxShadow: '0 4px 12px rgba(20,60,50,.10)', cursor: 'pointer', color: C.text, fontSize: 16 }}>
                     <i className="fas fa-chevron-left" />
                 </button>

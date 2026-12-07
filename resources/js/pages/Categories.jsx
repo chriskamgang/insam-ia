@@ -3,20 +3,21 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { C, GRADIENT, PageShell, filiereIcon } from '../components/v2/ui';
+import { tr } from '../i18n';
 
 // Formations / Nos Spécialités (maquette du 26/11/2026).
 // Vue principale : grille des filières ; ?f=<filière> : spécialités de la filière.
 
-const FILIERE_DESC = {
-    'Genie Informatique': "Formez-vous aux métiers du numérique : développement logiciel, réseaux, cybersécurité, intelligence artificielle et gestion des systèmes d'information.",
-    'Agriculture et Elevage': "Maîtrisez les techniques modernes de production végétale et animale, d'agro-alimentaire, d'agroforesterie et de gestion durable des ressources naturelles.",
-    'Genie Electrique': "Développez des compétences en électronique, électrotechnique, automatisme industriel, énergies renouvelables et maintenance des équipements électriques.",
-    'Genie Civil et Genie Thermique': "Concevez et réalisez des ouvrages de construction, de génie thermique et climatique, de topographie et d'infrastructure pour le développement urbain.",
-    'Genie Mecanique et Productique': "Concevez, fabriquez et maintenez des systèmes mécaniques industriels. Maîtrisez la productique, la maintenance et les procédés de fabrication avancés.",
-    'Commerce, Vente et Gestion': "Acquérez des compétences en commerce international, comptabilité, gestion d'entreprise, marketing digital et management pour piloter votre carrière.",
-    'Art, Tourisme et Hotellerie': "Explorez les métiers de la restauration, de l'hôtellerie, du tourisme, des arts graphiques et de la communication visuelle pour valoriser votre créativité.",
-    'Sante': "Formez-vous aux métiers de la santé et du paramédical : soins infirmiers, santé publique, imagerie médicale et accompagnement des patients.",
-};
+const getFiliereDesc = () => ({
+    'Genie Informatique': tr("Formez-vous aux métiers du numérique : développement logiciel, réseaux, cybersécurité, intelligence artificielle et gestion des systèmes d'information.", 'Train for digital careers: software development, networking, cybersecurity, artificial intelligence and information systems management.'),
+    'Agriculture et Elevage': tr("Maîtrisez les techniques modernes de production végétale et animale, d'agro-alimentaire, d'agroforesterie et de gestion durable des ressources naturelles.", 'Master modern techniques in crop and animal production, agri-food, agroforestry and sustainable management of natural resources.'),
+    'Genie Electrique': tr('Développez des compétences en électronique, électrotechnique, automatisme industriel, énergies renouvelables et maintenance des équipements électriques.', 'Develop skills in electronics, electrical engineering, industrial automation, renewable energy and electrical equipment maintenance.'),
+    'Genie Civil et Genie Thermique': tr("Concevez et réalisez des ouvrages de construction, de génie thermique et climatique, de topographie et d'infrastructure pour le développement urbain.", 'Design and build construction works, thermal and climate engineering, surveying and infrastructure for urban development.'),
+    'Genie Mecanique et Productique': tr('Concevez, fabriquez et maintenez des systèmes mécaniques industriels. Maîtrisez la productique, la maintenance et les procédés de fabrication avancés.', 'Design, manufacture and maintain industrial mechanical systems. Master production engineering, maintenance and advanced manufacturing processes.'),
+    'Commerce, Vente et Gestion': tr("Acquérez des compétences en commerce international, comptabilité, gestion d'entreprise, marketing digital et management pour piloter votre carrière.", 'Gain skills in international trade, accounting, business management, digital marketing and management to steer your career.'),
+    'Art, Tourisme et Hotellerie': tr("Explorez les métiers de la restauration, de l'hôtellerie, du tourisme, des arts graphiques et de la communication visuelle pour valoriser votre créativité.", 'Explore careers in catering, hospitality, tourism, graphic arts and visual communication to make the most of your creativity.'),
+    'Sante': tr('Formez-vous aux métiers de la santé et du paramédical : soins infirmiers, santé publique, imagerie médicale et accompagnement des patients.', 'Train for health and paramedical careers: nursing, public health, medical imaging and patient support.'),
+});
 
 const FILIERE_ORDER = [
     'Agriculture et Elevage',
@@ -36,9 +37,10 @@ const pretty = name => (name || '')
     .replace(/Mecanique/g, 'Mécanique')
     .replace(/Elevage/g, 'Élevage')
     .replace(/Hotellerie/g, 'Hôtellerie')
-    .replace(/^Sante$/, 'Santé');
+    .replace(/^Sante$/, 'Santé')
+    .replace(/^Autres$/, tr('Autres', 'Other'));
 
-const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
+const plural = (n, word) => `${n} ${tr(`${word}${n > 1 ? 's' : ''}`, n > 1 ? 'specialities' : 'speciality')}`;
 
 const css = `
 .ct-head { text-align: center; margin: 6px 0 18px; }
@@ -113,8 +115,8 @@ function TopBar({ title, backTo, right }) {
     return (
         <div className="ct-top">
             {backTo
-                ? <Link to={backTo} className="ct-rnd" aria-label="Retour"><i className="fas fa-chevron-left" /></Link>
-                : <button className="ct-rnd" aria-label="Retour" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}><i className="fas fa-chevron-left" /></button>}
+                ? <Link to={backTo} className="ct-rnd" aria-label={tr('Retour', 'Back')}><i className="fas fa-chevron-left" /></Link>
+                : <button className="ct-rnd" aria-label={tr('Retour', 'Back')} onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}><i className="fas fa-chevron-left" /></button>}
             <h1>{title}</h1>
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>{right}</div>
         </div>
@@ -126,7 +128,7 @@ function SearchBar({ open, value, onChange, onSubmit, onClear, placeholder }) {
         <div className={`ct-sbar ${open ? 'open' : ''}`}>
             <i className="fas fa-magnifying-glass" />
             <input value={value} onChange={onChange} onKeyDown={e => e.key === 'Enter' && onSubmit()} placeholder={placeholder} />
-            {value && <button onClick={onClear} aria-label="Effacer"><i className="fas fa-xmark" /></button>}
+            {value && <button onClick={onClear} aria-label={tr('Effacer', 'Clear')}><i className="fas fa-xmark" /></button>}
         </div>
     );
 }
@@ -185,7 +187,7 @@ export default function Categories() {
     const clearSearch = () => { setSearchInput(''); setSearch(''); };
     const searchOpen = showSearch || !!searchInput;
     const searchBtn = (
-        <button className={`ct-rnd ct-srch ${searchOpen ? 'on' : ''}`} aria-label="Rechercher" onClick={() => setShowSearch(s => !s)}>
+        <button className={`ct-rnd ct-srch ${searchOpen ? 'on' : ''}`} aria-label={tr('Rechercher', 'Search')} onClick={() => setShowSearch(s => !s)}>
             <i className="fas fa-magnifying-glass" />
         </button>
     );
@@ -205,22 +207,22 @@ export default function Categories() {
                     <span className="ct-ico">{img ? <img src={img} alt="" /> : <i className={`fas ${filiereIcon(pretty(activeFiliere))}`} />}</span>
                     <div>
                         <h2>{pretty(activeFiliere)}</h2>
-                        {FILIERE_DESC[activeFiliere] && <p>{FILIERE_DESC[activeFiliere]}</p>}
-                        <small><i className="fas fa-graduation-cap" />{plural(all.length, 'spécialité')} disponible{all.length > 1 ? 's' : ''}</small>
+                        {getFiliereDesc()[activeFiliere] && <p>{getFiliereDesc()[activeFiliere]}</p>}
+                        <small><i className="fas fa-graduation-cap" />{plural(all.length, 'spécialité')} {tr(`disponible${all.length > 1 ? 's' : ''}`, 'available')}</small>
                     </div>
                 </div>
 
                 <SearchBar open={searchOpen} value={searchInput} onChange={onInput} onSubmit={handleSearch} onClear={clearSearch}
-                    placeholder="Rechercher une spécialité..." />
+                    placeholder={tr('Rechercher une spécialité...', 'Search a speciality...')} />
 
-                <div className="ct-sec"><h3>Formations par spécialité</h3></div>
+                <div className="ct-sec"><h3>{tr('Formations par spécialité', 'Programmes by speciality')}</h3></div>
 
                 {loading ? (
                     <div className="ct-list">{[...Array(6)].map((_, i) => <div key={i} className="ct-skel" style={{ height: 80 }} />)}</div>
                 ) : cats.length === 0 ? (
                     <div className="ct-empty">
                         <i className="fas fa-magnifying-glass" />
-                        <p>Aucune spécialité trouvée</p>
+                        <p>{tr('Aucune spécialité trouvée', 'No speciality found')}</p>
                     </div>
                 ) : (
                     <div className="ct-list">
@@ -241,15 +243,15 @@ export default function Categories() {
     return (
         <PageShell>
             <style>{css}</style>
-            <TopBar title="Nos Spécialités" right={searchBtn} />
+            <TopBar title={tr('Nos Spécialités', 'Our Specialities')} right={searchBtn} />
 
             <div className="ct-head">
-                <h2>Choisissez votre domaine d'études</h2>
-                <p>Cliquez sur une filière pour découvrir ses spécialités</p>
+                <h2>{tr("Choisissez votre domaine d'études", 'Choose your field of study')}</h2>
+                <p>{tr('Cliquez sur une filière pour découvrir ses spécialités', 'Click on a field to discover its specialities')}</p>
             </div>
 
             <SearchBar open={searchOpen} value={searchInput} onChange={onInput} onSubmit={handleSearch} onClear={clearSearch}
-                placeholder="Rechercher une filière ou spécialité..." />
+                placeholder={tr('Rechercher une filière ou spécialité...', 'Search a field or speciality...')} />
 
             {loading && (
                 <div className="ct-grid">{[...Array(8)].map((_, i) => <div key={i} className="ct-skel" />)}</div>
@@ -277,8 +279,8 @@ export default function Categories() {
                     {noResult && (
                         <div className="ct-empty">
                             <i className="fas fa-magnifying-glass" />
-                            <p>Aucun résultat pour « {search} »</p>
-                            <button onClick={clearSearch}>Effacer</button>
+                            <p>{tr('Aucun résultat pour', 'No results for')} {tr('« ', '“')}{search}{tr(' »', '”')}</p>
+                            <button onClick={clearSearch}>{tr('Effacer', 'Clear')}</button>
                         </div>
                     )}
                 </>
@@ -295,7 +297,7 @@ export default function Categories() {
 
             <Link to={user ? '/dashboard' : '/register'} className="ct-banner">
                 <i className="fas fa-graduation-cap" />
-                <span>Une formation de qualité pour un avenir meilleur.</span>
+                <span>{tr('Une formation de qualité pour un avenir meilleur.', 'Quality training for a better future.')}</span>
                 <em><i className="fas fa-chevron-right" /></em>
             </Link>
         </PageShell>
@@ -323,7 +325,7 @@ function SpecialiteRow({ cat }) {
             <span className="ct-ico">{catImg ? <img src={catImg} alt="" /> : <i className={cat.icon || 'fas fa-graduation-cap'} />}</span>
             <div>
                 <b>{cat.name}</b>
-                <small>{cat.description || 'Voir les cours'}</small>
+                <small>{cat.description || tr('Voir les cours', 'View courses')}</small>
             </div>
             <i className="fas fa-chevron-right" />
         </Link>

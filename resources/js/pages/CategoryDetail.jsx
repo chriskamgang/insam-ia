@@ -1,6 +1,7 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useCallback } from 'react';
 import { useLang } from '../context/LangContext';
+import { tr, isEn } from '../i18n';
 import { useAuth } from '../context/AuthContext';
 import api from '../api';
 import { C, GRADIENT, PageShell, PageTop, PrimaryButton, filiereIcon } from '../components/v2/ui';
@@ -116,14 +117,14 @@ function QuizModal({ chapterId, chapterTitle, onClose, onQuizComplete }) {
                 const qs = data.quiz?.questions || data.questions || [];
                 setQuestions(qs);
                 if (qs.length === 0) {
-                    setError('Aucune question générée pour ce chapitre.');
+                    setError(tr('Aucune question générée pour ce chapitre.', 'No question was generated for this chapter.'));
                     setPhase('results');
                 } else {
                     setPhase('playing');
                 }
             })
             .catch(err => {
-                setError(err.response?.data?.message || 'Erreur lors de la génération du quiz.');
+                setError(err.response?.data?.message || tr('Erreur lors de la génération du quiz.', 'Error while generating the quiz.'));
                 setPhase('results');
             });
     }, [chapterId]);
@@ -147,7 +148,7 @@ function QuizModal({ chapterId, chapterTitle, onClose, onQuizComplete }) {
     const handleSubmit = () => {
         const quizId = quiz?.id || quiz?.quiz_id;
         if (!quizId) {
-            setError('Quiz ID introuvable.');
+            setError(tr('Quiz ID introuvable.', 'Quiz ID not found.'));
             return;
         }
         setPhase('submitting');
@@ -158,7 +159,7 @@ function QuizModal({ chapterId, chapterTitle, onClose, onQuizComplete }) {
                 if (onQuizComplete) onQuizComplete(res.data);
             })
             .catch(err => {
-                setError(err.response?.data?.message || 'Erreur lors de la soumission.');
+                setError(err.response?.data?.message || tr('Erreur lors de la soumission.', 'Error while submitting.'));
                 setPhase('results');
             });
     };
@@ -178,7 +179,7 @@ function QuizModal({ chapterId, chapterTitle, onClose, onQuizComplete }) {
                 setPhase('playing');
             })
             .catch(err => {
-                setError(err.response?.data?.message || 'Erreur lors de la génération du quiz.');
+                setError(err.response?.data?.message || tr('Erreur lors de la génération du quiz.', 'Error while generating the quiz.'));
                 setPhase('results');
             });
     };
@@ -195,8 +196,8 @@ function QuizModal({ chapterId, chapterTitle, onClose, onQuizComplete }) {
                 {/* Header */}
                 <div style={{ padding: '24px 28px 20px', borderBottom: `1px solid ${C.line}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
-                        <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, margin: 0 }}>Quiz - {chapterTitle}</h3>
-                        {phase === 'playing' && <p style={{ fontSize: 12, color: '#9ca3af', margin: '4px 0 0' }}>Question {currentQ + 1} / {questions.length}</p>}
+                        <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, margin: 0 }}>{tr('Quiz', 'Quiz')} - {chapterTitle}</h3>
+                        {phase === 'playing' && <p style={{ fontSize: 12, color: '#9ca3af', margin: '4px 0 0' }}>{tr('Question', 'Question')} {currentQ + 1} / {questions.length}</p>}
                     </div>
                     <button onClick={onClose} style={{ background: '#f3f4f6', border: 'none', width: 36, height: 36, borderRadius: 10, cursor: 'pointer', fontSize: 16, color: '#6b7280', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <i className="fas fa-times"></i>
@@ -216,7 +217,7 @@ function QuizModal({ chapterId, chapterTitle, onClose, onQuizComplete }) {
                         <div style={{ textAlign: 'center', padding: '40px 0' }}>
                             <div style={{ width: 44, height: 44, border: '3px solid #e5e7eb', borderTopColor: TEAL, borderRadius: '50%', margin: '0 auto 16px', animation: 'spin 0.8s linear infinite' }}></div>
                             <p style={{ fontSize: 14, color: '#9ca3af' }}>
-                                {phase === 'loading' ? 'Génération du quiz par l\'IA...' : 'Soumission en cours...'}
+                                {phase === 'loading' ? tr('Génération du quiz par l\'IA...', 'AI is generating the quiz...') : tr('Soumission en cours...', 'Submitting...')}
                             </p>
                         </div>
                     )}
@@ -265,12 +266,12 @@ function QuizModal({ chapterId, chapterTitle, onClose, onQuizComplete }) {
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 28, gap: 12 }}>
                                 <button onClick={handlePrev} disabled={currentQ === 0}
                                     style={{ padding: '10px 22px', borderRadius: 10, border: '1px solid #e5e7eb', background: 'white', color: currentQ === 0 ? '#d1d5db' : NAVY, fontWeight: 600, fontSize: 13, cursor: currentQ === 0 ? 'default' : 'pointer', fontFamily: 'inherit' }}>
-                                    <i className="fas fa-arrow-left" style={{ marginRight: 6 }}></i> Précédent
+                                    <i className="fas fa-arrow-left" style={{ marginRight: 6 }}></i> {tr('Précédent', 'Previous')}
                                 </button>
                                 {currentQ < questions.length - 1 ? (
                                     <button onClick={handleNext}
                                         style={{ padding: '10px 22px', borderRadius: 10, border: 'none', background: TEAL, color: 'white', fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
-                                        Suivant <i className="fas fa-arrow-right" style={{ marginLeft: 6 }}></i>
+                                        {tr('Suivant', 'Next')} <i className="fas fa-arrow-right" style={{ marginLeft: 6 }}></i>
                                     </button>
                                 ) : (
                                     <button onClick={handleSubmit}
@@ -282,7 +283,7 @@ function QuizModal({ chapterId, chapterTitle, onClose, onQuizComplete }) {
                                             cursor: Object.keys(answers).length < questions.length ? 'default' : 'pointer',
                                             fontFamily: 'inherit', boxShadow: Object.keys(answers).length >= questions.length ? '0 4px 12px rgba(20,160,111,.3)' : 'none',
                                         }}>
-                                        <i className="fas fa-check-circle" style={{ marginRight: 6 }}></i> Soumettre
+                                        <i className="fas fa-check-circle" style={{ marginRight: 6 }}></i> {tr('Soumettre', 'Submit')}
                                     </button>
                                 )}
                             </div>
@@ -323,10 +324,10 @@ function QuizModal({ chapterId, chapterTitle, onClose, onQuizComplete }) {
                                     </span>
                                 </div>
                                 <h4 style={{ fontSize: 18, fontWeight: 700, color: NAVY, margin: '0 0 6px' }}>
-                                    {(results.score ?? results.percentage ?? 0) >= 70 ? 'Excellent travail !' : (results.score ?? results.percentage ?? 0) >= 50 ? 'Pas mal, continuez !' : 'À revoir...'}
+                                    {(results.score ?? results.percentage ?? 0) >= 70 ? tr('Excellent travail !', 'Excellent work!') : (results.score ?? results.percentage ?? 0) >= 50 ? tr('Pas mal, continuez !', 'Not bad, keep going!') : tr('À revoir...', 'Needs review...')}
                                 </h4>
                                 <p style={{ fontSize: 13, color: '#9ca3af', margin: 0 }}>
-                                    {results.correct_count ?? '?'} / {results.total_count ?? questions.length} réponses correctes
+                                    {results.correct_count ?? '?'} / {results.total_count ?? questions.length} {tr('réponses correctes', 'correct answers')}
                                 </p>
                             </div>
 
@@ -335,7 +336,7 @@ function QuizModal({ chapterId, chapterTitle, onClose, onQuizComplete }) {
                                 <div style={{ background: C.mint50, borderRadius: 14, padding: '18px 20px', marginBottom: 20, border: '1px solid #e5e7eb' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
                                         <i className="fas fa-robot" style={{ color: TEAL, fontSize: 14 }}></i>
-                                        <span style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>Feedback IA</span>
+                                        <span style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>{tr('Feedback IA', 'AI feedback')}</span>
                                     </div>
                                     <p style={{ fontSize: 13, color: '#4b5563', lineHeight: 1.7, margin: 0 }}>{results.feedback}</p>
                                 </div>
@@ -346,7 +347,7 @@ function QuizModal({ chapterId, chapterTitle, onClose, onQuizComplete }) {
                                 <div style={{ marginBottom: 20 }}>
                                     <h5 style={{ fontSize: 14, fontWeight: 700, color: '#ef4444', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
                                         <i className="fas fa-exclamation-triangle" style={{ fontSize: 12 }}></i>
-                                        Lacunes identifiées ({results.lacunes.length})
+                                        {tr('Lacunes identifiées', 'Identified gaps')} ({results.lacunes.length})
                                     </h5>
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                                         {results.lacunes.map((lac, idx) => (
@@ -370,7 +371,7 @@ function QuizModal({ chapterId, chapterTitle, onClose, onQuizComplete }) {
                                 <div style={{ marginBottom: 20 }}>
                                     <h5 style={{ fontSize: 14, fontWeight: 700, color: TEAL, marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
                                         <i className="fas fa-sticky-note" style={{ fontSize: 12 }}></i>
-                                        Fiches de révision
+                                        {tr('Fiches de révision', 'Revision sheets')}
                                     </h5>
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                                         {results.revision_cards.map((card, idx) => (
@@ -384,11 +385,11 @@ function QuizModal({ chapterId, chapterTitle, onClose, onQuizComplete }) {
                             <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 24 }}>
                                 <button onClick={handleRetry}
                                     style={{ padding: '10px 24px', borderRadius: 10, border: `1.5px solid ${TEAL}`, background: 'white', color: TEAL, fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
-                                    <i className="fas fa-redo" style={{ marginRight: 6 }}></i> Réessayer
+                                    <i className="fas fa-redo" style={{ marginRight: 6 }}></i> {tr('Réessayer', 'Try again')}
                                 </button>
                                 <button onClick={onClose}
                                     style={{ padding: '10px 24px', borderRadius: 10, border: 'none', background: NAVY, color: 'white', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
-                                    Fermer
+                                    {tr('Fermer', 'Close')}
                                 </button>
                             </div>
                         </div>
@@ -401,7 +402,7 @@ function QuizModal({ chapterId, chapterTitle, onClose, onQuizComplete }) {
                             <p style={{ fontSize: 14, color: '#ef4444', marginBottom: 16 }}>{error}</p>
                             <button onClick={onClose}
                                 style={{ padding: '10px 24px', borderRadius: 10, border: 'none', background: NAVY, color: 'white', fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
-                                Fermer
+                                {tr('Fermer', 'Close')}
                             </button>
                         </div>
                     )}
@@ -418,12 +419,12 @@ function RevisionCardItem({ card }) {
         <div style={{ background: C.mint, borderRadius: 12, border: '1px solid #d1fae5', overflow: 'hidden' }}>
             <button onClick={() => setExpanded(!expanded)}
                 style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: NAVY }}>{card.title || card.topic || 'Fiche de révision'}</span>
+                <span style={{ fontSize: 13, fontWeight: 600, color: NAVY }}>{card.title || card.topic || tr('Fiche de révision', 'Revision sheet')}</span>
                 <i className={`fas fa-chevron-${expanded ? 'up' : 'down'}`} style={{ fontSize: 10, color: '#9ca3af' }}></i>
             </button>
             {expanded && (
                 <div style={{ padding: '0 16px 14px', fontSize: 13, color: '#4b5563', lineHeight: 1.7 }}>
-                    {card.content || card.summary || card.description || 'Contenu de la fiche...'}
+                    {card.content || card.summary || card.description || tr('Contenu de la fiche...', 'Sheet content...')}
                 </div>
             )}
         </div>
@@ -448,10 +449,10 @@ function LacuneRetryModal({ lacuneId, topic, onClose, onComplete }) {
                 const qs = data.quiz?.questions || data.questions || [];
                 setQuestions(qs);
                 if (qs.length > 0) setPhase('playing');
-                else { setError('Aucune question générée.'); setPhase('error'); }
+                else { setError(tr('Aucune question générée.', 'No question generated.')); setPhase('error'); }
             })
             .catch(err => {
-                setError(err.response?.data?.message || 'Erreur.');
+                setError(err.response?.data?.message || tr('Erreur.', 'Error.'));
                 setPhase('error');
             });
     }, [lacuneId]);
@@ -469,7 +470,7 @@ function LacuneRetryModal({ lacuneId, topic, onClose, onComplete }) {
                 if (onComplete) onComplete(res.data);
             })
             .catch(err => {
-                setError(err.response?.data?.message || 'Erreur.');
+                setError(err.response?.data?.message || tr('Erreur.', 'Error.'));
                 setPhase('error');
             });
     };
@@ -484,8 +485,8 @@ function LacuneRetryModal({ lacuneId, topic, onClose, onComplete }) {
             <div style={{ background: 'white', borderRadius: 20, maxWidth: 550, width: '100%', maxHeight: '80vh', overflow: 'auto', boxShadow: '0 25px 50px rgba(0,0,0,0.15)' }}>
                 <div style={{ padding: '20px 24px 16px', borderBottom: `1px solid ${C.line}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
-                        <h3 style={{ fontSize: 16, fontWeight: 800, color: NAVY, margin: 0 }}>Mini-Quiz : {topic}</h3>
-                        {phase === 'playing' && <p style={{ fontSize: 11, color: '#9ca3af', margin: '2px 0 0' }}>Question {currentQ + 1} / {questions.length}</p>}
+                        <h3 style={{ fontSize: 16, fontWeight: 800, color: NAVY, margin: 0 }}>{tr('Mini-Quiz :', 'Mini-Quiz:')} {topic}</h3>
+                        {phase === 'playing' && <p style={{ fontSize: 11, color: '#9ca3af', margin: '2px 0 0' }}>{tr('Question', 'Question')} {currentQ + 1} / {questions.length}</p>}
                     </div>
                     <button onClick={onClose} style={{ background: '#f3f4f6', border: 'none', width: 32, height: 32, borderRadius: 8, cursor: 'pointer', fontSize: 14, color: '#6b7280', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <i className="fas fa-times"></i>
@@ -495,7 +496,7 @@ function LacuneRetryModal({ lacuneId, topic, onClose, onComplete }) {
                     {(phase === 'loading' || phase === 'submitting') && (
                         <div style={{ textAlign: 'center', padding: '30px 0' }}>
                             <div style={{ width: 36, height: 36, border: '3px solid #e5e7eb', borderTopColor: TEAL, borderRadius: '50%', margin: '0 auto 12px', animation: 'spin 0.8s linear infinite' }}></div>
-                            <p style={{ fontSize: 13, color: '#9ca3af' }}>{phase === 'loading' ? 'Génération...' : 'Soumission...'}</p>
+                            <p style={{ fontSize: 13, color: '#9ca3af' }}>{phase === 'loading' ? tr('Génération...', 'Generating...') : tr('Soumission...', 'Submitting...')}</p>
                         </div>
                     )}
                     {phase === 'playing' && q && (
@@ -524,17 +525,17 @@ function LacuneRetryModal({ lacuneId, topic, onClose, onComplete }) {
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 22 }}>
                                 <button onClick={() => setCurrentQ(Math.max(0, currentQ - 1))} disabled={currentQ === 0}
                                     style={{ padding: '8px 18px', borderRadius: 8, border: '1px solid #e5e7eb', background: 'white', color: currentQ === 0 ? '#d1d5db' : NAVY, fontWeight: 600, fontSize: 12, cursor: currentQ === 0 ? 'default' : 'pointer', fontFamily: 'inherit' }}>
-                                    Préc.
+                                    {tr('Préc.', 'Prev.')}
                                 </button>
                                 {currentQ < questions.length - 1 ? (
                                     <button onClick={() => setCurrentQ(currentQ + 1)}
                                         style={{ padding: '8px 18px', borderRadius: 8, border: 'none', background: TEAL, color: 'white', fontWeight: 600, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>
-                                        Suiv.
+                                        {tr('Suiv.', 'Next')}
                                     </button>
                                 ) : (
                                     <button onClick={handleSubmit} disabled={Object.keys(answers).length < questions.length}
                                         style={{ padding: '8px 18px', borderRadius: 8, border: 'none', background: Object.keys(answers).length < questions.length ? '#d1d5db' : TEAL, color: 'white', fontWeight: 700, fontSize: 12, cursor: Object.keys(answers).length < questions.length ? 'default' : 'pointer', fontFamily: 'inherit' }}>
-                                        Soumettre
+                                        {tr('Soumettre', 'Submit')}
                                     </button>
                                 )}
                             </div>
@@ -546,12 +547,12 @@ function LacuneRetryModal({ lacuneId, topic, onClose, onComplete }) {
                                 <span style={{ fontSize: 24, fontWeight: 800, color: scoreColor(results.score ?? 0) }}>{Math.round(results.score ?? 0)}%</span>
                             </div>
                             <p style={{ fontSize: 14, color: NAVY, fontWeight: 600, marginBottom: 4 }}>
-                                {(results.score ?? 0) >= 70 ? 'Lacune maîtrisée !' : 'A retravailler'}
+                                {(results.score ?? 0) >= 70 ? tr('Lacune maîtrisée !', 'Gap mastered!') : tr('A retravailler', 'Needs more work')}
                             </p>
                             {results.feedback && <p style={{ fontSize: 12, color: '#6b7280', lineHeight: 1.6 }}>{results.feedback}</p>}
                             <button onClick={onClose}
                                 style={{ marginTop: 16, padding: '8px 24px', borderRadius: 8, border: 'none', background: NAVY, color: 'white', fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
-                                Fermer
+                                {tr('Fermer', 'Close')}
                             </button>
                         </div>
                     )}
@@ -559,7 +560,7 @@ function LacuneRetryModal({ lacuneId, topic, onClose, onComplete }) {
                         <div style={{ textAlign: 'center', padding: '20px 0' }}>
                             <i className="fas fa-exclamation-circle" style={{ fontSize: 30, color: '#ef4444', marginBottom: 10, display: 'block' }}></i>
                             <p style={{ fontSize: 13, color: '#ef4444', marginBottom: 14 }}>{error}</p>
-                            <button onClick={onClose} style={{ padding: '8px 20px', borderRadius: 8, border: 'none', background: NAVY, color: 'white', fontWeight: 600, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>Fermer</button>
+                            <button onClick={onClose} style={{ padding: '8px 20px', borderRadius: 8, border: 'none', background: NAVY, color: 'white', fontWeight: 600, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>{tr('Fermer', 'Close')}</button>
                         </div>
                     )}
                 </div>
@@ -728,18 +729,18 @@ export default function CategoryDetail() {
     if (!category) {
         return (
             <PageShell>
-                <PageTop title="Formation" />
+                <PageTop title={tr('Formation', 'Programme')} />
                 <div style={{ padding: '60px 0', textAlign: 'center' }}>
                     <i className="fas fa-circle-exclamation" style={{ fontSize: 48, color: C.green300, marginBottom: 16 }}></i>
-                    <p style={{ color: C.muted, fontSize: 16 }}>Formation introuvable.</p>
-                    <Link to="/formations" style={{ color: C.green700, fontWeight: 700, textDecoration: 'none', marginTop: 12, display: 'inline-block' }}>&larr; Retour aux formations</Link>
+                    <p style={{ color: C.muted, fontSize: 16 }}>{tr('Formation introuvable.', 'Programme not found.')}</p>
+                    <Link to="/formations" style={{ color: C.green700, fontWeight: 700, textDecoration: 'none', marginTop: 12, display: 'inline-block' }}>&larr; {tr('Retour aux formations', 'Back to programmes')}</Link>
                 </div>
             </PageShell>
         );
     }
 
     const stats = [
-        { icon: 'fas fa-book', value: category.courses_count ?? 0, label: 'Cours', color: TEAL, scrollTo: 'section-action-cards', tab: 'cours' },
+        { icon: 'fas fa-book', value: category.courses_count ?? 0, label: tr('Cours', 'Courses'), color: TEAL, scrollTo: 'section-action-cards', tab: 'cours' },
         { icon: 'fas fa-briefcase', value: category.debouches_count ?? debouches.length, label: t('categories.debouches'), color: C.green700, scrollTo: 'section-debouches', tab: 'debouches' },
         { icon: 'fas fa-certificate', value: category.certifications_count ?? certifications.length, label: 'Certifications', color: NAVY, scrollTo: 'section-certifications', tab: 'certifications' },
     ];
@@ -748,16 +749,16 @@ export default function CategoryDetail() {
         {
             key: 'cours',
             icon: 'fas fa-book-open',
-            title: 'Cours',
-            desc: 'Accédez aux cours et supports pédagogiques de cette spécialité.',
+            title: tr('Cours', 'Courses'),
+            desc: tr('Accédez aux cours et supports pédagogiques de cette spécialité.', 'Access the courses and learning materials for this speciality.'),
             color: TEAL,
             bg: C.mint,
         },
         {
             key: 'debouches',
             icon: 'fas fa-briefcase',
-            title: 'Débouchés',
-            desc: 'Découvrez les métiers et opportunités accessibles après cette formation.',
+            title: tr('Débouchés', 'Careers'),
+            desc: tr('Découvrez les métiers et opportunités accessibles après cette formation.', 'Discover the careers and opportunities open after this programme.'),
             color: C.green700,
             bg: '#fef2f2',
         },
@@ -765,7 +766,7 @@ export default function CategoryDetail() {
             key: 'certifications',
             icon: 'fas fa-certificate',
             title: 'Certifications',
-            desc: 'Accédez aux certifications disponibles pour cette spécialité.',
+            desc: tr('Accédez aux certifications disponibles pour cette spécialité.', 'Access the certifications available for this speciality.'),
             color: NAVY,
             bg: C.mint,
         },
@@ -801,8 +802,8 @@ export default function CategoryDetail() {
     // Group lacunes by UE -> Chapter
     const groupedLacunes = {};
     lacunes.forEach(lac => {
-        const ueKey = lac.ue_name || lac.ue_id || 'Autre';
-        const chKey = lac.chapter_title || lac.chapter_name || lac.chapter_id || 'General';
+        const ueKey = lac.ue_name || lac.ue_id || tr('Autre', 'Other');
+        const chKey = lac.chapter_title || lac.chapter_name || lac.chapter_id || tr('General', 'General');
         if (!groupedLacunes[ueKey]) groupedLacunes[ueKey] = {};
         if (!groupedLacunes[ueKey][chKey]) groupedLacunes[ueKey][chKey] = [];
         groupedLacunes[ueKey][chKey].push(lac);
@@ -848,7 +849,7 @@ export default function CategoryDetail() {
                                     fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 20,
                                     background: '#fef2f2', color: '#ef4444', border: '1px solid #fecaca',
                                 }}>
-                                    {lacCount} lacune{lacCount > 1 ? 's' : ''}
+                                    {lacCount} {tr(`lacune${lacCount > 1 ? 's' : ''}`, lacCount > 1 ? 'gaps' : 'gap')}
                                 </span>
                             )}
                         </div>
@@ -874,7 +875,7 @@ export default function CategoryDetail() {
                                 boxShadow: '0 2px 8px rgba(91,188,180,0.2)', fontFamily: 'inherit',
                             }}>
                             <i className={chScore && chScore.taken ? 'fas fa-redo' : 'fas fa-play'} style={{ fontSize: 10 }}></i>
-                            {chScore && chScore.taken ? 'Refaire' : 'Faire le Quiz'}
+                            {chScore && chScore.taken ? tr('Refaire', 'Retake') : tr('Faire le Quiz', 'Take the Quiz')}
                         </button>
                     )}
                 </div>
@@ -918,16 +919,16 @@ export default function CategoryDetail() {
     const nDeb = category.debouches_count ?? debouches.length;
     const nCert = category.certifications_count ?? certifications.length;
     const mainRows = [
-        { icon: 'fa-file-video', label: 'Cours (PDF & Vidéos)', sub: nCours != null ? `${nCours} cours` : null, onClick: () => openTab('cours'), open: activeTab === 'cours' },
-        { icon: 'fa-file-lines', label: "Bibliothèque d'Épreuves", to: '/sujets' },
-        { icon: 'fa-pen-to-square', label: 'Quiz Interactifs', to: '/evaluations' },
-        { icon: 'fa-file-signature', label: 'Fiches de Révision', to: '/fiches' },
+        { icon: 'fa-file-video', label: tr('Cours (PDF & Vidéos)', 'Courses (PDF & Videos)'), sub: nCours != null ? `${nCours} ${tr('cours', nCours > 1 ? 'courses' : 'course')}` : null, onClick: () => openTab('cours'), open: activeTab === 'cours' },
+        { icon: 'fa-file-lines', label: tr("Bibliothèque d'Épreuves", 'Past Papers Library'), to: '/sujets' },
+        { icon: 'fa-pen-to-square', label: tr('Quiz Interactifs', 'Interactive Quizzes'), to: '/evaluations' },
+        { icon: 'fa-file-signature', label: tr('Fiches de Révision', 'Revision Sheets'), to: '/fiches' },
     ];
     const moreRows = [
-        { icon: 'fa-circle-play', label: 'Vidéos de la spécialité', sub: category.videos_count != null ? `${category.videos_count} vidéo${category.videos_count > 1 ? 's' : ''}` : null, to: `/formations/${id}/videos` },
-        { icon: 'fa-route', label: "Parcours d'apprentissage", sub: category.roadmap_steps_count ? `${category.roadmap_steps_count} étapes` : null, to: `/formations/${id}/roadmap` },
-        { icon: 'fa-briefcase', label: 'Débouchés', sub: `${nDeb} métier${nDeb > 1 ? 's' : ''}`, onClick: () => openTab('debouches'), open: activeTab === 'debouches' },
-        { icon: 'fa-certificate', label: 'Certifications', sub: `${nCert} disponible${nCert > 1 ? 's' : ''}`, onClick: () => openTab('certifications'), open: activeTab === 'certifications' },
+        { icon: 'fa-circle-play', label: tr('Vidéos de la spécialité', 'Speciality videos'), sub: category.videos_count != null ? `${category.videos_count} ${tr(`vidéo${category.videos_count > 1 ? 's' : ''}`, category.videos_count > 1 ? 'videos' : 'video')}` : null, to: `/formations/${id}/videos` },
+        { icon: 'fa-route', label: tr("Parcours d'apprentissage", 'Learning path'), sub: category.roadmap_steps_count ? `${category.roadmap_steps_count} ${tr('étapes', 'steps')}` : null, to: `/formations/${id}/roadmap` },
+        { icon: 'fa-briefcase', label: tr('Débouchés', 'Careers'), sub: `${nDeb} ${tr(`métier${nDeb > 1 ? 's' : ''}`, nDeb > 1 ? 'careers' : 'career')}`, onClick: () => openTab('debouches'), open: activeTab === 'debouches' },
+        { icon: 'fa-certificate', label: 'Certifications', sub: `${nCert} ${tr(`disponible${nCert > 1 ? 's' : ''}`, 'available')}`, onClick: () => openTab('certifications'), open: activeTab === 'certifications' },
     ];
     const renderRow = (r) => {
         const inner = (
@@ -962,20 +963,20 @@ export default function CategoryDetail() {
                             <p className={`cd-desc ${descOpen ? 'open' : ''}`}>{category.description}</p>
                             {category.description.length > 180 && (
                                 <button type="button" className="cd-more" onClick={() => setDescOpen(o => !o)}>
-                                    {descOpen ? 'Voir moins' : 'Lire la suite'} <i className={`fas fa-chevron-${descOpen ? 'up' : 'down'}`}></i>
+                                    {descOpen ? tr('Voir moins', 'Show less') : tr('Lire la suite', 'Read more')} <i className={`fas fa-chevron-${descOpen ? 'up' : 'down'}`}></i>
                                 </button>
                             )}
                         </div>
                     )}
                     <div className="cd-rows">{mainRows.map(renderRow)}</div>
                     <PrimaryButton onClick={startCourse} className="cd-start" style={{ width: '100%', marginTop: 18, borderRadius: 18 }}>
-                        <span className="cd-play"><i className="fas fa-play"></i></span> Commencer le cours
+                        <span className="cd-play"><i className="fas fa-play"></i></span> {tr('Commencer le cours', 'Start the course')}
                     </PrimaryButton>
                 </div>
             </section>
 
             <section className="cd-more-sec">
-                <h2 className="cd-h2">Explorer aussi</h2>
+                <h2 className="cd-h2">{tr('Explorer aussi', 'Explore more')}</h2>
                 <div className="cd-rows cd-rows-grid">{moreRows.map(renderRow)}</div>
             </section>
 
@@ -989,8 +990,8 @@ export default function CategoryDetail() {
                                     <i className="fas fa-book-open"></i>
                                 </div>
                                 <div style={{ flex: 1 }}>
-                                    <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, margin: 0 }}>Unités d'enseignement</h3>
-                                    <p style={{ fontSize: 13, color: '#9ca3af', margin: '2px 0 0' }}>Cliquez sur une UE pour découvrir ses chapitres et quiz</p>
+                                    <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, margin: 0 }}>{tr("Unités d'enseignement", 'Teaching units')}</h3>
+                                    <p style={{ fontSize: 13, color: '#9ca3af', margin: '2px 0 0' }}>{tr('Cliquez sur une UE pour découvrir ses chapitres et quiz', 'Click on a unit to discover its chapters and quizzes')}</p>
                                 </div>
                                 {/* Lacunes toggle button (authenticated only) */}
                                 {user && (
@@ -1001,7 +1002,7 @@ export default function CategoryDetail() {
                                             fontWeight: 600, fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'inherit',
                                         }}>
                                         <i className="fas fa-exclamation-triangle" style={{ fontSize: 11 }}></i>
-                                        Mes Lacunes
+                                        {tr('Mes Lacunes', 'My Gaps')}
                                     </button>
                                 )}
                             </div>
@@ -1009,12 +1010,12 @@ export default function CategoryDetail() {
                             {loadingCours ? (
                                 <div style={{ textAlign: 'center', padding: '40px 0' }}>
                                     <div style={{ width: 36, height: 36, border: '3px solid #e5e7eb', borderTopColor: TEAL, borderRadius: '50%', margin: '0 auto 12px', animation: 'spin 0.8s linear infinite' }}></div>
-                                    <p style={{ fontSize: 13, color: '#9ca3af' }}>Chargement des cours...</p>
+                                    <p style={{ fontSize: 13, color: '#9ca3af' }}>{tr('Chargement des cours...', 'Loading courses...')}</p>
                                 </div>
                             ) : ues.length === 0 ? (
                                 <div style={{ textAlign: 'center', padding: '40px 0', color: '#9ca3af' }}>
                                     <i className="fas fa-book" style={{ fontSize: 36, marginBottom: 12, display: 'block', opacity: 0.3 }}></i>
-                                    <p style={{ fontSize: 14 }}>Aucun cours disponible pour le moment.</p>
+                                    <p style={{ fontSize: 14 }}>{tr('Aucun cours disponible pour le moment.', 'No courses available at the moment.')}</p>
                                 </div>
                             ) : (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -1076,7 +1077,7 @@ export default function CategoryDetail() {
                                                         {ue.code && <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 20, background: '#f3f4f6', color: '#6b7280' }}>{ue.code}</span>}
                                                         <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 20, background: C.mint50, color: C.green900 }}>S{ue.semestre}</span>
                                                         <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 20, background: C.mint, color: TEAL }}>Coef. {ue.coefficient}</span>
-                                                        <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 20, background: `${TEAL}15`, color: TEAL }}>{docs.length} cours</span>
+                                                        <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 20, background: `${TEAL}15`, color: TEAL }}>{docs.length} {tr('cours', docs.length > 1 ? 'courses' : 'course')}</span>
                                                         {hasChapters && <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 20, background: `${NAVY}10`, color: NAVY }}>{chapters.length} chap.</span>}
                                                     </div>
                                                 </button>
@@ -1089,7 +1090,7 @@ export default function CategoryDetail() {
                                                         {user && isLoadingCh && (
                                                             <div style={{ textAlign: 'center', padding: '24px 16px' }}>
                                                                 <div style={{ width: 30, height: 30, border: '2px solid #e5e7eb', borderTopColor: TEAL, borderRadius: '50%', margin: '0 auto 10px', animation: 'spin 0.8s linear infinite' }}></div>
-                                                                <p style={{ fontSize: 12, color: '#9ca3af', margin: 0 }}>Chargement des chapitres...</p>
+                                                                <p style={{ fontSize: 12, color: '#9ca3af', margin: 0 }}>{tr('Chargement des chapitres...', 'Loading chapters...')}</p>
                                                             </div>
                                                         )}
 
@@ -1097,7 +1098,7 @@ export default function CategoryDetail() {
                                                             <div style={{ padding: '16px 16px 8px' }}>
                                                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
                                                                     <i className="fas fa-list-ol" style={{ fontSize: 13, color: NAVY }}></i>
-                                                                    <span style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>Chapitres ({chapters.length})</span>
+                                                                    <span style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>{tr('Chapitres', 'Chapters')} ({chapters.length})</span>
                                                                 </div>
                                                                 {chapters.map(ch => renderChapter(ch, ue))}
                                                             </div>
@@ -1129,19 +1130,19 @@ export default function CategoryDetail() {
                                                                             <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
                                                                                 <button onClick={() => navigate(`/cours/${doc.id}/revision?title=${encodeURIComponent(doc.title)}&ue=${encodeURIComponent(ue.nom)}&file=${encodeURIComponent(doc.file_path || '')}&cat=${id}`)}
                                                                                     style={{ fontSize: 11, fontWeight: 600, padding: '6px 12px', borderRadius: 8, background: GRADIENT, color: 'white', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, boxShadow: '0 2px 6px rgba(91,188,180,0.25)', fontFamily: 'inherit' }}
-                                                                                    title="Reviser ce cours"
+                                                                                    title={tr('Reviser ce cours', 'Revise this course')}
                                                                                 >
-                                                                                    <i className="fas fa-book-reader" style={{ fontSize: 10 }}></i> Cours
+                                                                                    <i className="fas fa-book-reader" style={{ fontSize: 10 }}></i> {tr('Cours', 'Courses')}
                                                                                 </button>
                                                                                 <button onClick={() => navigate(`/cours/${doc.id}/revision?title=${encodeURIComponent(doc.title)}&ue=${encodeURIComponent(ue.nom)}&file=${encodeURIComponent(doc.file_path || '')}&cat=${id}&tab=audio`)}
                                                                                     style={{ fontSize: 11, fontWeight: 600, padding: '6px 10px', borderRadius: 8, background: '#1B2A4A', color: 'white', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'inherit' }}
-                                                                                    title="Lecon Audio IA"
+                                                                                    title={tr('Lecon Audio IA', 'AI audio lesson')}
                                                                                 >
                                                                                     <i className="fas fa-headphones" style={{ fontSize: 10 }}></i> Audio
                                                                                 </button>
                                                                                 <button onClick={() => navigate(`/cours/${doc.id}/revision?title=${encodeURIComponent(doc.title)}&ue=${encodeURIComponent(ue.nom)}&file=${encodeURIComponent(doc.file_path || '')}&cat=${id}&tab=video`)}
                                                                                     style={{ fontSize: 11, fontWeight: 600, padding: '6px 10px', borderRadius: 8, background: '#8B5CF6', color: 'white', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'inherit' }}
-                                                                                    title="Lecon Video IA"
+                                                                                    title={tr('Lecon Video IA', 'AI video lesson')}
                                                                                 >
                                                                                     <i className="fas fa-film" style={{ fontSize: 10 }}></i> Video
                                                                                 </button>
@@ -1157,7 +1158,7 @@ export default function CategoryDetail() {
                                                             <div style={{ padding: '0 16px 16px' }}>
                                                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0 8px', borderTop: '1px dashed #e5e7eb', marginTop: 4 }}>
                                                                     <i className="fas fa-file-alt" style={{ fontSize: 13, color: '#6b7280' }}></i>
-                                                                    <span style={{ fontSize: 12, fontWeight: 600, color: '#6b7280' }}>Tous les documents ({docs.length})</span>
+                                                                    <span style={{ fontSize: 12, fontWeight: 600, color: '#6b7280' }}>{tr('Tous les documents', 'All documents')} ({docs.length})</span>
                                                                 </div>
                                                                 {docs.map((doc) => (
                                                                     <div key={doc.id} style={{
@@ -1174,7 +1175,7 @@ export default function CategoryDetail() {
                                                                         <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
                                                                             <button onClick={() => navigate(`/cours/${doc.id}/revision?title=${encodeURIComponent(doc.title)}&ue=${encodeURIComponent(ue.nom)}&file=${encodeURIComponent(doc.file_path || '')}&cat=${id}`)}
                                                                                 style={{ fontSize: 10, fontWeight: 600, padding: '5px 10px', borderRadius: 7, background: GRADIENT, color: 'white', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, fontFamily: 'inherit' }}>
-                                                                                <i className="fas fa-book-reader" style={{ fontSize: 9 }}></i> Cours
+                                                                                <i className="fas fa-book-reader" style={{ fontSize: 9 }}></i> {tr('Cours', 'Courses')}
                                                                             </button>
                                                                             <button onClick={() => navigate(`/cours/${doc.id}/revision?title=${encodeURIComponent(doc.title)}&ue=${encodeURIComponent(ue.nom)}&file=${encodeURIComponent(doc.file_path || '')}&cat=${id}&tab=audio`)}
                                                                                 style={{ fontSize: 10, fontWeight: 600, padding: '5px 8px', borderRadius: 7, background: '#1B2A4A', color: 'white', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, fontFamily: 'inherit' }}>
@@ -1192,7 +1193,7 @@ export default function CategoryDetail() {
 
                                                         {(!user || (!hasChapters && !isLoadingCh)) && docs.length === 0 && (
                                                             <div style={{ padding: '16px 20px', textAlign: 'center', color: '#9ca3af', fontSize: 13 }}>
-                                                                Aucun cours pour cette UE.
+                                                                {tr('Aucun cours pour cette UE.', 'No courses for this unit.')}
                                                             </div>
                                                         )}
                                                     </div>
@@ -1208,7 +1209,7 @@ export default function CategoryDetail() {
                                 <div style={{ marginTop: 28, padding: '24px', background: C.mint50, borderRadius: 16, border: '1px solid #e5e7eb' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
                                         <i className="fas fa-chart-bar" style={{ fontSize: 16, color: TEAL }}></i>
-                                        <h4 style={{ fontSize: 16, fontWeight: 800, color: NAVY, margin: 0 }}>Progression globale</h4>
+                                        <h4 style={{ fontSize: 16, fontWeight: 800, color: NAVY, margin: 0 }}>{tr('Progression globale', 'Overall progress')}</h4>
                                     </div>
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                                         {ues.map(ue => {
@@ -1235,7 +1236,7 @@ export default function CategoryDetail() {
                                             const overall = Math.round(progs.reduce((a, b) => a + b, 0) / progs.length);
                                             return (
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6, paddingTop: 10, borderTop: '1px solid #e5e7eb' }}>
-                                                    <span style={{ fontSize: 13, fontWeight: 800, color: NAVY, minWidth: 140 }}>Maîtrise globale</span>
+                                                    <span style={{ fontSize: 13, fontWeight: 800, color: NAVY, minWidth: 140 }}>{tr('Maîtrise globale', 'Overall mastery')}</span>
                                                     <div style={{ flex: 1, height: 10, background: '#e5e7eb', borderRadius: 5, overflow: 'hidden' }}>
                                                         <div style={{
                                                             height: '100%', borderRadius: 5, transition: 'width 0.5s',
@@ -1265,24 +1266,24 @@ export default function CategoryDetail() {
                                     <i className="fas fa-exclamation-triangle"></i>
                                 </div>
                                 <div>
-                                    <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, margin: 0 }}>Mes Lacunes</h3>
-                                    <p style={{ fontSize: 13, color: '#9ca3af', margin: '2px 0 0' }}>Points à retravailler identifiés par l'IA</p>
+                                    <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, margin: 0 }}>{tr('Mes Lacunes', 'My Gaps')}</h3>
+                                    <p style={{ fontSize: 13, color: '#9ca3af', margin: '2px 0 0' }}>{tr("Points à retravailler identifiés par l'IA", 'Points to work on, identified by the AI')}</p>
                                 </div>
                                 <button onClick={fetchLacunes} style={{ marginLeft: 'auto', padding: '6px 12px', borderRadius: 8, border: '1px solid #e5e7eb', background: 'white', color: '#6b7280', fontSize: 11, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'inherit' }}>
-                                    <i className="fas fa-sync-alt" style={{ fontSize: 10 }}></i> Actualiser
+                                    <i className="fas fa-sync-alt" style={{ fontSize: 10 }}></i> {tr('Actualiser', 'Refresh')}
                                 </button>
                             </div>
 
                             {loadingLacunes ? (
                                 <div style={{ textAlign: 'center', padding: '30px 0' }}>
                                     <div style={{ width: 30, height: 30, border: '2px solid #e5e7eb', borderTopColor: '#ef4444', borderRadius: '50%', margin: '0 auto 10px', animation: 'spin 0.8s linear infinite' }}></div>
-                                    <p style={{ fontSize: 12, color: '#9ca3af' }}>Chargement des lacunes...</p>
+                                    <p style={{ fontSize: 12, color: '#9ca3af' }}>{tr('Chargement des lacunes...', 'Loading gaps...')}</p>
                                 </div>
                             ) : lacunes.length === 0 ? (
                                 <div style={{ textAlign: 'center', padding: '30px 0', color: '#9ca3af' }}>
                                     <i className="fas fa-check-circle" style={{ fontSize: 36, color: '#22c55e', marginBottom: 12, display: 'block' }}></i>
-                                    <p style={{ fontSize: 14, fontWeight: 600, color: '#22c55e' }}>Aucune lacune detectee !</p>
-                                    <p style={{ fontSize: 12, color: '#9ca3af' }}>Continuez à passer les quiz pour identifier vos points faibles.</p>
+                                    <p style={{ fontSize: 14, fontWeight: 600, color: '#22c55e' }}>{tr('Aucune lacune detectee !', 'No gaps detected!')}</p>
+                                    <p style={{ fontSize: 12, color: '#9ca3af' }}>{tr('Continuez à passer les quiz pour identifier vos points faibles.', 'Keep taking quizzes to identify your weak points.')}</p>
                                 </div>
                             ) : (
                                 <div>
@@ -1329,12 +1330,12 @@ export default function CategoryDetail() {
                                                                     {lac.revision_card && (
                                                                         <button onClick={() => {/* Could open a modal or navigate */}}
                                                                             style={{ fontSize: 10, fontWeight: 600, padding: '5px 10px', borderRadius: 7, background: C.mint, color: TEAL, border: `1px solid ${TEAL}40`, cursor: 'pointer', fontFamily: 'inherit' }}>
-                                                                            <i className="fas fa-sticky-note" style={{ fontSize: 9, marginRight: 3 }}></i>Fiche
+                                                                            <i className="fas fa-sticky-note" style={{ fontSize: 9, marginRight: 3 }}></i>{tr('Fiche', 'Sheet')}
                                                                         </button>
                                                                     )}
                                                                     <button onClick={() => setRetryLacune({ lacuneId: lac.id, topic: lac.topic || lac.description })}
                                                                         style={{ fontSize: 10, fontWeight: 600, padding: '5px 10px', borderRadius: 7, background: GRADIENT, color: 'white', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
-                                                                        <i className="fas fa-redo" style={{ fontSize: 9, marginRight: 3 }}></i>Retenter
+                                                                        <i className="fas fa-redo" style={{ fontSize: 9, marginRight: 3 }}></i>{tr('Retenter', 'Retry')}
                                                                     </button>
                                                                 </div>
                                                             </div>
@@ -1359,14 +1360,14 @@ export default function CategoryDetail() {
                             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 28 }}>
                                 <div style={{ width: 40, height: 40, borderRadius: 12, background: C.mint, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.green700, fontSize: 18 }}><i className="fas fa-briefcase"></i></div>
                                 <div>
-                                    <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, margin: 0 }}>Débouchés professionnels</h3>
-                                    <p style={{ fontSize: 13, color: '#9ca3af', margin: '2px 0 0' }}>Opportunités accessibles après cette formation</p>
+                                    <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, margin: 0 }}>{tr('Débouchés professionnels', 'Career opportunities')}</h3>
+                                    <p style={{ fontSize: 13, color: '#9ca3af', margin: '2px 0 0' }}>{tr('Opportunités accessibles après cette formation', 'Opportunities open after this programme')}</p>
                                 </div>
                             </div>
                             {debouches.length === 0 ? (
                                 <div style={{ textAlign: 'center', padding: '40px 0', color: '#9ca3af' }}>
                                     <i className="fas fa-folder-open" style={{ fontSize: 36, marginBottom: 12, display: 'block', opacity: 0.4 }}></i>
-                                    <p style={{ fontSize: 14 }}>Aucun débouché renseigné pour le moment.</p>
+                                    <p style={{ fontSize: 14 }}>{tr('Aucun débouché renseigné pour le moment.', 'No career listed at the moment.')}</p>
                                 </div>
                             ) : (
                                 <div className="cd-grid3">
@@ -1402,13 +1403,13 @@ export default function CategoryDetail() {
                                 <div style={{ width: 40, height: 40, borderRadius: 12, background: C.mint, display: 'flex', alignItems: 'center', justifyContent: 'center', color: NAVY, fontSize: 18 }}><i className="fas fa-certificate"></i></div>
                                 <div>
                                     <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, margin: 0 }}>Certifications</h3>
-                                    <p style={{ fontSize: 13, color: '#9ca3af', margin: '2px 0 0' }}>Certifications disponibles pour cette spécialité</p>
+                                    <p style={{ fontSize: 13, color: '#9ca3af', margin: '2px 0 0' }}>{tr('Certifications disponibles pour cette spécialité', 'Certifications available for this speciality')}</p>
                                 </div>
                             </div>
                             {certifications.length === 0 ? (
                                 <div style={{ textAlign: 'center', padding: '40px 0', color: '#9ca3af' }}>
                                     <i className="fas fa-certificate" style={{ fontSize: 36, marginBottom: 12, display: 'block', opacity: 0.3 }}></i>
-                                    <p style={{ fontSize: 14 }}>Aucune certification disponible pour le moment.</p>
+                                    <p style={{ fontSize: 14 }}>{tr('Aucune certification disponible pour le moment.', 'No certification available at the moment.')}</p>
                                 </div>
                             ) : (
                                 <div className="cd-grid3">
@@ -1430,8 +1431,8 @@ export default function CategoryDetail() {
                 <section style={{ padding: '48px 0 0' }}>
                     <div style={W}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-                            <h2 style={{ fontSize: 20, fontWeight: 800, color: NAVY, margin: 0 }}>Débouchés professionnels</h2>
-                            <span style={{ fontSize: 13, color: '#9ca3af' }}>{debouches.length} métier{debouches.length > 1 ? 's' : ''}</span>
+                            <h2 style={{ fontSize: 20, fontWeight: 800, color: NAVY, margin: 0 }}>{tr('Débouchés professionnels', 'Career opportunities')}</h2>
+                            <span style={{ fontSize: 13, color: '#9ca3af' }}>{debouches.length} {tr(`métier${debouches.length > 1 ? 's' : ''}`, debouches.length > 1 ? 'careers' : 'career')}</span>
                         </div>
                         <div className="cd-grid3">
                             {debouches.map((d, i) => (

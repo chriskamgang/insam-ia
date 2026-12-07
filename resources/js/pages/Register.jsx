@@ -4,11 +4,12 @@ import { useAuth } from '../context/AuthContext';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { C, GRADIENT, LogoMark } from '../components/v2/ui';
+import { tr, isEn } from '../i18n';
 
 // Inscription dans la charte de la page Connexion (pas de maquette dediee).
-const LEVELS = [
-    ['BTS1', 'Niveau 1 – Début BTS'], ['BTS2', 'Niveau 2 – BTS'], ['LICENCE', 'Niveau 3 – Licence'], ['BTS3', 'Niveau 3 – BTS 3 (santé)'],
-    ['M1', 'Niveau 4 – Master 1'], ['M2', 'Niveau 5 – Master 2'], ['HND1', 'HND – Level 1'], ['HND2', 'HND – Level 2'],
+const getLevels = () => [
+    ['BTS1', tr('Niveau 1 – Début BTS', 'Level 1 – BTS start')], ['BTS2', tr('Niveau 2 – BTS', 'Level 2 – BTS')], ['LICENCE', tr('Niveau 3 – Licence', 'Level 3 – Bachelor’s')], ['BTS3', tr('Niveau 3 – BTS 3 (santé)', 'Level 3 – BTS 3 (health)')],
+    ['M1', tr('Niveau 4 – Master 1', 'Level 4 – Master’s 1')], ['M2', tr('Niveau 5 – Master 2', 'Level 5 – Master’s 2')], ['HND1', 'HND – Level 1'], ['HND2', 'HND – Level 2'],
 ];
 
 function Field({ icon, children }) {
@@ -39,7 +40,7 @@ export default function Register() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (form.password !== form.password_confirmation) {
-            toast.error('Les mots de passe ne correspondent pas');
+            toast.error(tr('Les mots de passe ne correspondent pas', 'Passwords do not match'));
             return;
         }
         setLoading(true);
@@ -55,14 +56,14 @@ export default function Register() {
                 password: form.password,
                 password_confirmation: form.password_confirmation,
             });
-            toast.success('Compte créé avec succès !');
+            toast.success(tr('Compte créé avec succès !', 'Account created successfully!'));
             navigate('/inscription-academique');
         } catch (err) {
             const errors = err.response?.data?.errors;
             if (errors) {
                 Object.values(errors).flat().forEach(m => toast.error(m));
             } else {
-                toast.error(err.response?.data?.message || 'Erreur');
+                toast.error(err.response?.data?.message || tr('Erreur', 'Error'));
             }
         } finally {
             setLoading(false);
@@ -71,7 +72,7 @@ export default function Register() {
 
     // Specialites regroupees par filiere dans la liste deroulante.
     const groups = categories.reduce((acc, c) => {
-        const k = c.filiere_name || 'Autres';
+        const k = c.filiere_name || tr('Autres', 'Other');
         (acc[k] = acc[k] || []).push(c);
         return acc;
     }, {});
@@ -132,24 +133,24 @@ export default function Register() {
                     <span style={{ width: 1.5, height: 52, background: '#9CC9B6' }} />
                     <span>
                         <span className="rg-name" style={{ display: 'block' }}>INSAM-IA</span>
-                        <span className="rg-tag" style={{ display: 'block' }}>Apprendre • Réviser • Réussir</span>
+                        <span className="rg-tag" style={{ display: 'block' }}>{tr('Apprendre • Réviser • Réussir', 'Learn • Revise • Succeed')}</span>
                     </span>
                 </Link>
 
-                <h1 className="rg-title">Rejoignez-nous <em>gratuitement</em> !</h1>
-                <p className="rg-sub">Créez votre compte et accédez à des ressources adaptées à votre parcours.</p>
+                <h1 className="rg-title">{tr('Rejoignez-nous', 'Join us')} <em>{tr('gratuitement', 'for free')}</em>{tr(' !', '!')}</h1>
+                <p className="rg-sub">{tr('Créez votre compte et accédez à des ressources adaptées à votre parcours.', 'Create your account and access resources suited to your path.')}</p>
 
                 <div className="rg-card">
                     <form onSubmit={handleSubmit}>
                         <div className="rg-row">
-                            <Field icon="fa-user"><input className="rg-in" placeholder="Nom" aria-label="Nom" value={form.nom} onChange={set('nom')} required autoComplete="family-name" /></Field>
-                            <Field icon="fa-user"><input className="rg-in" placeholder="Prénom" aria-label="Prénom" value={form.prenom} onChange={set('prenom')} required autoComplete="given-name" /></Field>
+                            <Field icon="fa-user"><input className="rg-in" placeholder={tr('Nom', 'Last name')} aria-label={tr('Nom', 'Last name')} value={form.nom} onChange={set('nom')} required autoComplete="family-name" /></Field>
+                            <Field icon="fa-user"><input className="rg-in" placeholder={tr('Prénom', 'First name')} aria-label={tr('Prénom', 'First name')} value={form.prenom} onChange={set('prenom')} required autoComplete="given-name" /></Field>
                         </div>
-                        <Field icon="fa-envelope"><input className="rg-in" type="email" placeholder="Votre adresse email" value={form.email} onChange={set('email')} required autoComplete="email" /></Field>
-                        <Field icon="fa-phone"><input className="rg-in" type="tel" placeholder="Téléphone (+237 6XX XXX XXX)" value={form.telephone} onChange={set('telephone')} autoComplete="tel" /></Field>
+                        <Field icon="fa-envelope"><input className="rg-in" type="email" placeholder={tr('Votre adresse email', 'Your email address')} value={form.email} onChange={set('email')} required autoComplete="email" /></Field>
+                        <Field icon="fa-phone"><input className="rg-in" type="tel" placeholder={tr('Téléphone (+237 6XX XXX XXX)', 'Phone (+237 6XX XXX XXX)')} value={form.telephone} onChange={set('telephone')} autoComplete="tel" /></Field>
                         <Field icon="fa-graduation-cap">
                             <select className="rg-in" value={form.filiere} onChange={set('filiere')}>
-                                <option value="">Votre filière / spécialité</option>
+                                <option value="">{tr('Votre filière / spécialité', 'Your field / speciality')}</option>
                                 {Object.entries(groups).map(([fil, list]) => (
                                     <optgroup key={fil} label={fil}>
                                         {list.map(cat => <option key={cat.id} value={cat.name}>{cat.name}</option>)}
@@ -159,36 +160,36 @@ export default function Register() {
                         </Field>
                         <Field icon="fa-layer-group">
                             <select className="rg-in" value={form.niveau} onChange={set('niveau')}>
-                                <option value="">Votre niveau</option>
-                                {LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                                <option value="">{tr('Votre niveau', 'Your level')}</option>
+                                {getLevels().map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                             </select>
                         </Field>
                         <Field icon="fa-lock">
-                            <input className="rg-in" type={showPassword ? 'text' : 'password'} placeholder="Mot de passe (min. 6 caractères)" value={form.password} onChange={set('password')} required autoComplete="new-password" />
-                            <button type="button" className="rg-eye" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>
+                            <input className="rg-in" type={showPassword ? 'text' : 'password'} placeholder={tr('Mot de passe (min. 6 caractères)', 'Password (min. 6 characters)')} value={form.password} onChange={set('password')} required autoComplete="new-password" />
+                            <button type="button" className="rg-eye" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? tr('Masquer le mot de passe', 'Hide password') : tr('Afficher le mot de passe', 'Show password')}>
                                 <i className={`far ${showPassword ? 'fa-eye' : 'fa-eye-slash'}`} />
                             </button>
                         </Field>
                         <Field icon="fa-lock">
-                            <input className="rg-in" type={showPassword ? 'text' : 'password'} placeholder="Confirmez le mot de passe" aria-label="Confirmez le mot de passe" value={form.password_confirmation} onChange={set('password_confirmation')} required autoComplete="new-password" />
+                            <input className="rg-in" type={showPassword ? 'text' : 'password'} placeholder={tr('Confirmez le mot de passe', 'Confirm password')} aria-label={tr('Confirmez le mot de passe', 'Confirm password')} value={form.password_confirmation} onChange={set('password_confirmation')} required autoComplete="new-password" />
                         </Field>
                         <button type="submit" className="rg-btn" disabled={loading}>
-                            <i className="fas fa-user-plus" /> {loading ? 'Création…' : 'Créer mon compte'}
+                            <i className="fas fa-user-plus" /> {loading ? tr('Création…', 'Creating…') : tr('Créer mon compte', 'Create my account')}
                         </button>
                     </form>
                 </div>
 
                 <Link to="/login" className="rg-login">
                     <i className="fas fa-right-to-bracket" />
-                    <span>Déjà un compte ? <strong>Se connecter</strong></span>
+                    <span>{tr('Déjà un compte ?', 'Already have an account?')} <strong>{tr('Se connecter', 'Log in')}</strong></span>
                     <i className="fas fa-chevron-right" style={{ color: C.green900 }} />
                 </Link>
 
-                <div className="rg-foot">© {new Date().getFullYear()} INSAM-IA. Tous droits réservés.</div>
+                <div className="rg-foot">© {new Date().getFullYear()} INSAM-IA. {tr('Tous droits réservés.', 'All rights reserved.')}</div>
                 <div style={{ textAlign: 'center', marginTop: 8, fontSize: 12.5 }}>
-                    <Link to="/confidentialite" style={{ color: '#0C6B4F' }}>Confidentialité</Link>
+                    <Link to="/confidentialite" style={{ color: '#0C6B4F' }}>{tr('Confidentialité', 'Privacy')}</Link>
                     <span style={{ color: '#9AA5A2' }}>{'  •  '}</span>
-                    <Link to="/conditions" style={{ color: '#0C6B4F' }}>Conditions d'utilisation</Link>
+                    <Link to="/conditions" style={{ color: '#0C6B4F' }}>{tr("Conditions d'utilisation", 'Terms of use')}</Link>
                 </div>
             </div>
         </div>

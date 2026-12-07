@@ -1,14 +1,15 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import api from '../api';
+import { tr } from '../i18n';
 
 const W = { maxWidth: 900, margin: '0 auto', padding: '0 24px' };
 
 const LEVEL_COLORS = {
-    Debutant:      { bg: '#dcfce7', color: '#16a34a', label: 'Debutant' },
-    Intermediaire: { bg: '#fef9c3', color: '#ca8a04', label: 'Intermediaire' },
-    Avance:        { bg: '#ffedd5', color: '#ea580c', label: 'Avance' },
-    Expert:        { bg: '#ede9fe', color: '#7c3aed', label: 'Expert' },
+    Debutant:      { bg: '#dcfce7', color: '#16a34a', label: 'Debutant', en: 'Beginner' },
+    Intermediaire: { bg: '#fef9c3', color: '#ca8a04', label: 'Intermediaire', en: 'Intermediate' },
+    Avance:        { bg: '#ffedd5', color: '#ea580c', label: 'Avance', en: 'Advanced' },
+    Expert:        { bg: '#ede9fe', color: '#7c3aed', label: 'Expert', en: 'Expert' },
 };
 
 function levelStyle(level) {
@@ -101,7 +102,7 @@ function StepCard({ step, index, total, onClick }) {
                             color: lvl.color,
                             letterSpacing: 0.3,
                         }}>
-                            {lvl.label}
+                            {tr(lvl.label, lvl.en)}
                         </span>
                         {step.duration && (
                             <span style={{
@@ -156,7 +157,7 @@ function StepCard({ step, index, total, onClick }) {
                         display: 'flex', alignItems: 'center', gap: 6,
                     }}>
                         <i className="fas fa-arrow-right"></i>
-                        Voir les details
+                        {tr('Voir les details', 'View details')}
                     </span>
                 </div>
             </div>
@@ -184,7 +185,7 @@ export default function CategoryRoadmap() {
                 const raw = roadmapRes.data.roadmap || roadmapRes.data.data || roadmapRes.data || [];
                 setSteps(Array.isArray(raw) ? raw : raw.steps || []);
             })
-            .catch(() => setError('Impossible de charger le parcours.'))
+            .catch(() => setError(tr('Impossible de charger le parcours.', 'Unable to load the path.')))
             .finally(() => setLoading(false));
     }, [id]);
 
@@ -212,7 +213,7 @@ export default function CategoryRoadmap() {
                         onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.65)'}
                     >
                         <i className="fas fa-arrow-left"></i>
-                        Retour a la formation
+                        {tr('Retour a la formation', 'Back to the programme')}
                     </Link>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
@@ -234,10 +235,10 @@ export default function CategoryRoadmap() {
                         )}
                         <div>
                             <p style={{ color: '#5BBCB4', fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 6 }}>
-                                {category?.name || 'Formation'}
+                                {category?.name || tr('Formation', 'Programme')}
                             </p>
                             <h1 style={{ fontSize: 30, fontWeight: 800, color: 'white', margin: 0, lineHeight: 1.2 }}>
-                                Parcours de formation
+                                {tr('Parcours de formation', 'Training path')}
                             </h1>
                             {category?.description && (
                                 <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, marginTop: 8, maxWidth: 580 }}>
@@ -261,7 +262,7 @@ export default function CategoryRoadmap() {
                         }}>
                             <i className="fas fa-route" style={{ color: '#5BBCB4', fontSize: 13 }}></i>
                             <span style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: 600 }}>
-                                {steps.length} etape{steps.length > 1 ? 's' : ''} dans ce parcours
+                                {steps.length} {tr(`etape${steps.length > 1 ? 's' : ''} dans ce parcours`, `step${steps.length > 1 ? 's' : ''} in this path`)}
                             </span>
                         </div>
                     )}
@@ -283,7 +284,7 @@ export default function CategoryRoadmap() {
                                 animation: 'spin 0.8s linear infinite',
                                 margin: '0 auto 16px',
                             }} />
-                            <p style={{ color: '#9ca3af', fontSize: 14 }}>Chargement du parcours...</p>
+                            <p style={{ color: '#9ca3af', fontSize: 14 }}>{tr('Chargement du parcours...', 'Loading path...')}</p>
                             <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
                         </div>
                     )}
@@ -321,10 +322,10 @@ export default function CategoryRoadmap() {
                                 <i className="fas fa-route"></i>
                             </div>
                             <h3 style={{ fontSize: 18, fontWeight: 700, color: '#1B2A4A', marginBottom: 8 }}>
-                                Parcours en preparation
+                                {tr('Parcours en preparation', 'Path in preparation')}
                             </h3>
                             <p style={{ color: '#9ca3af', fontSize: 14 }}>
-                                Le parcours de formation sera disponible prochainement.
+                                {tr('Le parcours de formation sera disponible prochainement.', 'The training path will be available soon.')}
                             </p>
                         </div>
                     )}
@@ -335,7 +336,7 @@ export default function CategoryRoadmap() {
                             <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 40 }}>
                                 <div style={{ flex: 1, height: 1, background: '#e5e7eb' }} />
                                 <span style={{ fontSize: 13, fontWeight: 700, color: '#9ca3af', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>
-                                    ETAPES DU PARCOURS
+                                    {tr('ETAPES DU PARCOURS', 'PATH STEPS')}
                                 </span>
                                 <div style={{ flex: 1, height: 1, background: '#e5e7eb' }} />
                             </div>
@@ -363,9 +364,9 @@ export default function CategoryRoadmap() {
                                 }}>
                                     <i className="fas fa-flag-checkered"></i>
                                 </div>
-                                <p style={{ fontSize: 14, fontWeight: 600, color: '#5BBCB4' }}>Fin du parcours</p>
+                                <p style={{ fontSize: 14, fontWeight: 600, color: '#5BBCB4' }}>{tr('Fin du parcours', 'End of the path')}</p>
                                 <p style={{ fontSize: 13, color: '#9ca3af', textAlign: 'center', maxWidth: 400 }}>
-                                    Vous avez parcouru toutes les etapes de cette formation. Bonne chance !
+                                    {tr('Vous avez parcouru toutes les etapes de cette formation. Bonne chance !', 'You have completed all the steps of this programme. Good luck!')}
                                 </p>
                             </div>
                         </div>

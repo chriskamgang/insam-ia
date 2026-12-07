@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api';
+import { tr } from '../i18n';
 
 const TEAL = '#5BBCB4';
 const NAVY = '#1B2A4A';
@@ -141,7 +142,7 @@ export default function Verification() {
             a.remove();
             window.URL.revokeObjectURL(url);
         } catch {
-            alert('Erreur lors du telechargement du PDF.');
+            alert(tr('Erreur lors du telechargement du PDF.', 'Error while downloading the PDF.'));
         } finally {
             setDownloadingPdf(false);
         }
@@ -161,7 +162,7 @@ export default function Verification() {
             });
             setResult(res.data?.analysis || res.data?.result || '');
         } catch {
-            setResult('Erreur lors de la verification. Veuillez reessayer.');
+            setResult(tr('Erreur lors de la verification. Veuillez reessayer.', 'Error during verification. Please try again.'));
         } finally {
             setLoading(false);
         }
@@ -179,9 +180,9 @@ export default function Verification() {
                             <i className="fas fa-check-double" style={{ fontSize: 22, color: 'white' }}></i>
                         </div>
                         <div>
-                            <h1 style={{ fontSize: 24, fontWeight: 800, color: 'white', margin: 0 }}>Verification de conformite</h1>
+                            <h1 style={{ fontSize: 24, fontWeight: 800, color: 'white', margin: 0 }}>{tr('Verification de conformite', 'Compliance check')}</h1>
                             <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)', margin: '4px 0 0' }}>
-                                Verifiez si le support de cours couvre tous les points du syllabus ministeriel
+                                {tr('Verifiez si le support de cours couvre tous les points du syllabus ministeriel', 'Check whether the course material covers every point of the official syllabus')}
                             </p>
                         </div>
                     </div>
@@ -193,16 +194,16 @@ export default function Verification() {
                 {/* Category & UE selection */}
                 <div style={{ display: 'flex', gap: 14, marginBottom: 20, flexWrap: 'wrap' }}>
                     <div style={{ flex: 1, minWidth: 200 }}>
-                        <label style={{ fontSize: 11, fontWeight: 700, color: NAVY, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6, display: 'block' }}>Formation</label>
+                        <label style={{ fontSize: 11, fontWeight: 700, color: NAVY, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6, display: 'block' }}>{tr('Formation', 'Programme')}</label>
                         <select className="v-select" value={selectedCat} onChange={e => { setSelectedCat(e.target.value); setSelectedUe(''); setSyllabus(''); }}>
-                            <option value="">Selectionnez une formation...</option>
+                            <option value="">{tr('Selectionnez une formation...', 'Select a programme...')}</option>
                             {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </select>
                     </div>
                     <div style={{ flex: 1, minWidth: 200 }}>
-                        <label style={{ fontSize: 11, fontWeight: 700, color: NAVY, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6, display: 'block' }}>Unite d'Enseignement</label>
+                        <label style={{ fontSize: 11, fontWeight: 700, color: NAVY, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6, display: 'block' }}>{tr("Unite d'Enseignement", 'Course unit')}</label>
                         <select className="v-select" value={selectedUe} onChange={e => setSelectedUe(e.target.value)} disabled={!ues.length}>
-                            <option value="">Selectionnez une UE...</option>
+                            <option value="">{tr('Selectionnez une UE...', 'Select a course unit...')}</option>
                             {ues.map(u => <option key={u.id} value={u.id}>{u.nom} {u.code ? `(${u.code})` : ''}</option>)}
                         </select>
                     </div>
@@ -217,15 +218,15 @@ export default function Verification() {
                                 <i className="fas fa-landmark" style={{ fontSize: 14, color: NAVY }}></i>
                             </div>
                             <div style={{ flex: 1 }}>
-                                <div style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>Syllabus ministeriel</div>
-                                <div style={{ fontSize: 10, color: '#9ca3af' }}>Programme officiel du ministere</div>
+                                <div style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>{tr('Syllabus ministeriel', 'Official syllabus')}</div>
+                                <div style={{ fontSize: 10, color: '#9ca3af' }}>{tr('Programme officiel du ministere', 'Official programme of the ministry')}</div>
                             </div>
                         </div>
                         <div className="v-panel-body">
                             <textarea
                                 value={syllabus}
                                 onChange={e => setSyllabus(e.target.value)}
-                                placeholder={"Collez ici le syllabus du ministere...\n\nExemple:\n1. Magnetostatique\n2. Phenomene d'induction electromagnetique\n3. Dynamique des particules chargees\n..."}
+                                placeholder={tr("Collez ici le syllabus du ministere...\n\nExemple:\n1. Magnetostatique\n2. Phenomene d'induction electromagnetique\n3. Dynamique des particules chargees\n...", "Paste the ministry syllabus here...\n\nExample:\n1. Magnetostatics\n2. Electromagnetic induction\n3. Dynamics of charged particles\n...")}
                             />
                         </div>
                     </div>
@@ -237,15 +238,15 @@ export default function Verification() {
                                 <i className="fas fa-book-open" style={{ fontSize: 14, color: TEAL }}></i>
                             </div>
                             <div style={{ flex: 1 }}>
-                                <div style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>Support de cours</div>
-                                <div style={{ fontSize: 10, color: '#9ca3af' }}>Document du professeur / enseignant</div>
+                                <div style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>{tr('Support de cours', 'Course material')}</div>
+                                <div style={{ fontSize: 10, color: '#9ca3af' }}>{tr('Document du professeur / enseignant', 'Document from the teacher / lecturer')}</div>
                             </div>
                             <label style={{
                                 fontSize: 10, fontWeight: 600, padding: '5px 10px', borderRadius: 8,
                                 background: '#f3f4f6', color: '#6b7280', cursor: 'pointer',
                                 display: 'flex', alignItems: 'center', gap: 4,
                             }}>
-                                <i className="fas fa-upload" style={{ fontSize: 9 }}></i> Importer
+                                <i className="fas fa-upload" style={{ fontSize: 9 }}></i> {tr('Importer', 'Import')}
                                 <input type="file" accept=".txt,.md,.text" onChange={handleFileUpload} style={{ display: 'none' }} />
                             </label>
                         </div>
@@ -253,7 +254,7 @@ export default function Verification() {
                             <textarea
                                 value={support}
                                 onChange={e => setSupport(e.target.value)}
-                                placeholder={"Collez ici le contenu du support de cours...\n\nOu importez un fichier texte avec le bouton ci-dessus.\n\nExemple:\nChapitre 1: Magnetostatique\n1.1 Definition du champ magnetique\n1.2 Loi de Biot-Savart\n..."}
+                                placeholder={tr("Collez ici le contenu du support de cours...\n\nOu importez un fichier texte avec le bouton ci-dessus.\n\nExemple:\nChapitre 1: Magnetostatique\n1.1 Definition du champ magnetique\n1.2 Loi de Biot-Savart\n...", "Paste the course material here...\n\nOr import a text file with the button above.\n\nExample:\nChapter 1: Magnetostatics\n1.1 Definition of the magnetic field\n1.2 Biot-Savart law\n...")}
                             />
                         </div>
                     </div>
@@ -276,14 +277,14 @@ export default function Verification() {
                         }}
                     >
                         {loading ? (
-                            <><i className="fas fa-circle-notch fa-spin"></i> Analyse en cours...</>
+                            <><i className="fas fa-circle-notch fa-spin"></i> {tr('Analyse en cours...', 'Analysing...')}</>
                         ) : (
-                            <><i className="fas fa-search-plus"></i> Verifier la conformite</>
+                            <><i className="fas fa-search-plus"></i> {tr('Verifier la conformite', 'Check compliance')}</>
                         )}
                     </button>
                     {!loading && (
                         <p style={{ fontSize: 11, color: '#9ca3af', marginTop: 8 }}>
-                            L'IA comparera les deux documents et identifiera les ecarts
+                            {tr("L'IA comparera les deux documents et identifiera les ecarts", 'The AI will compare the two documents and identify the gaps')}
                         </p>
                     )}
                 </div>
@@ -296,11 +297,11 @@ export default function Verification() {
                                 <i className="fas fa-clipboard-check" style={{ fontSize: 16, color: TEAL }}></i>
                             </div>
                             <div style={{ flex: 1 }}>
-                                <div style={{ fontSize: 14, fontWeight: 700, color: NAVY }}>Rapport de verification</div>
-                                <div style={{ fontSize: 11, color: '#9ca3af' }}>Analyse de conformite par l'IA</div>
+                                <div style={{ fontSize: 14, fontWeight: 700, color: NAVY }}>{tr('Rapport de verification', 'Verification report')}</div>
+                                <div style={{ fontSize: 11, color: '#9ca3af' }}>{tr("Analyse de conformite par l'IA", 'AI compliance analysis')}</div>
                             </div>
                             <span style={{ fontSize: 10, fontWeight: 600, padding: '3px 10px', borderRadius: 20, background: '#e8f8f5', color: TEAL }}>
-                                <i className="fas fa-robot" style={{ marginRight: 4 }}></i>IA
+                                <i className="fas fa-robot" style={{ marginRight: 4 }}></i>{tr('IA', 'AI')}
                             </span>
                         </div>
                         <div className="v-result-body" dangerouslySetInnerHTML={{ __html: renderMd(result) }} />
@@ -325,9 +326,9 @@ export default function Verification() {
                             }}
                         >
                             {downloadingPdf ? (
-                                <><i className="fas fa-circle-notch fa-spin"></i> Generation du PDF...</>
+                                <><i className="fas fa-circle-notch fa-spin"></i> {tr('Generation du PDF...', 'Generating the PDF...')}</>
                             ) : (
-                                <><i className="fas fa-file-pdf"></i> Telecharger le rapport PDF</>
+                                <><i className="fas fa-file-pdf"></i> {tr('Telecharger le rapport PDF', 'Download the PDF report')}</>
                             )}
                         </button>
                     </div>

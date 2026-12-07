@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
+import { tr, isEn } from '../i18n';
 
 const TEAL = '#5BBCB4';
 const NAVY = '#1B2A4A';
@@ -41,7 +42,7 @@ export default function RevisionProgram() {
             const r = await api.get('/api/revision-plan/bts');
             setRevisionPlan(r.data);
             setRevisionType('bts');
-        } catch { toast.error('Erreur chargement plan BTS'); }
+        } catch { toast.error(tr('Erreur chargement plan BTS', 'Error loading the BTS plan')); }
         finally { setRevisionLoading(false); }
     };
 
@@ -52,7 +53,7 @@ export default function RevisionProgram() {
             const r = await api.post('/api/revision-plan/semester', { annee: selectedAnnee, semestre: selectedSemestre });
             setRevisionPlan(r.data);
             setRevisionType('semester');
-        } catch { toast.error('Erreur chargement plan semestre'); }
+        } catch { toast.error(tr('Erreur chargement plan semestre', 'Error loading the semester plan')); }
         finally { setRevisionLoading(false); }
     };
 
@@ -70,14 +71,14 @@ export default function RevisionProgram() {
             <section style={{ background: `linear-gradient(135deg, ${NAVY} 0%, #263d6b 100%)`, padding: '44px 0 36px' }}>
                 <div style={W}>
                     <Link to="/dashboard" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'rgba(255,255,255,0.65)', textDecoration: 'none', fontSize: 13, fontWeight: 500, marginBottom: 18 }}>
-                        <i className="fas fa-arrow-left"></i> Retour au dashboard
+                        <i className="fas fa-arrow-left"></i> {tr('Retour au dashboard', 'Back to dashboard')}
                     </Link>
                     <h1 style={{ fontSize: 28, fontWeight: 800, color: 'white', margin: '0 0 8px' }}>
                         <i className="fas fa-clipboard-list" style={{ color: TEAL, marginRight: 12 }}></i>
-                        Revision intelligente
+                        {tr('Revision intelligente', 'Smart revision')}
                     </h1>
                     <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 14, margin: 0 }}>
-                        Plan personnalise base sur vos evaluations - {user?.filiere || 'Votre filiere'}
+                        {tr('Plan personnalise base sur vos evaluations', 'Personalised plan based on your assessments')} - {user?.filiere || tr('Votre filiere', 'Your programme')}
                     </p>
                 </div>
             </section>
@@ -91,14 +92,14 @@ export default function RevisionProgram() {
                             onClick={() => handleTabChange('bts')}
                         >
                             <i className="fas fa-graduation-cap"></i>
-                            Revision pour le BTS
+                            {tr('Revision pour le BTS', 'BTS revision')}
                         </button>
                         <button
                             className={`rev-tab ${activeTab === 'semester' ? 'rev-tab-active' : 'rev-tab-inactive'}`}
                             onClick={() => handleTabChange('semester')}
                         >
                             <i className="fas fa-calendar-alt"></i>
-                            Revision par semestre
+                            {tr('Revision par semestre', 'Revision by semester')}
                         </button>
                     </div>
 
@@ -107,19 +108,19 @@ export default function RevisionProgram() {
                         <div style={{ background: 'white', borderRadius: 14, padding: 22, border: '1px solid #f0f0f0', marginBottom: 24 }}>
                             <h4 style={{ fontSize: 14, fontWeight: 700, color: NAVY, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
                                 <i className="fas fa-sliders-h" style={{ color: '#F5A623' }}></i>
-                                Choisissez l'annee et le semestre
+                                {tr("Choisissez l'annee et le semestre", 'Choose the year and the semester')}
                             </h4>
                             <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
                                 <select value={selectedAnnee} onChange={e => setSelectedAnnee(Number(e.target.value))}
                                     style={{ padding: '10px 16px', borderRadius: 10, border: '1.5px solid #e5e7eb', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>
                                     {(revisionOptions?.annees || [1, 2, 3]).map(a => (
-                                        <option key={a} value={a}>{a === 1 ? '1ere' : `${a}eme`} annee</option>
+                                        <option key={a} value={a}>{isEn() ? `Year ${a}` : `${a === 1 ? '1ere' : `${a}eme`} annee`}</option>
                                     ))}
                                 </select>
                                 <select value={selectedSemestre} onChange={e => setSelectedSemestre(Number(e.target.value))}
                                     style={{ padding: '10px 16px', borderRadius: 10, border: '1.5px solid #e5e7eb', fontSize: 14, fontFamily: 'inherit', cursor: 'pointer' }}>
-                                    <option value={1}>Semestre 1</option>
-                                    <option value={2}>Semestre 2</option>
+                                    <option value={1}>{tr('Semestre', 'Semester')} 1</option>
+                                    <option value={2}>{tr('Semestre', 'Semester')} 2</option>
                                 </select>
                                 <button onClick={loadSemesterRevision} style={{
                                     padding: '10px 24px', borderRadius: 10, border: 'none',
@@ -128,7 +129,7 @@ export default function RevisionProgram() {
                                     cursor: 'pointer', fontFamily: 'inherit',
                                     boxShadow: '0 3px 10px rgba(91,188,180,0.3)',
                                 }}>
-                                    <i className="fas fa-search" style={{ marginRight: 8 }}></i>Voir le plan
+                                    <i className="fas fa-search" style={{ marginRight: 8 }}></i>{tr('Voir le plan', 'View the plan')}
                                 </button>
                             </div>
                         </div>
@@ -138,7 +139,7 @@ export default function RevisionProgram() {
                     {revisionLoading && (
                         <div style={{ textAlign: 'center', padding: 60, color: '#9ca3af' }}>
                             <i className="fas fa-spinner fa-spin" style={{ fontSize: 28, color: TEAL }}></i>
-                            <p style={{ marginTop: 12, fontSize: 14 }}>Chargement du plan de revision...</p>
+                            <p style={{ marginTop: 12, fontSize: 14 }}>{tr('Chargement du plan de revision...', 'Loading the revision plan...')}</p>
                         </div>
                     )}
 
@@ -148,15 +149,15 @@ export default function RevisionProgram() {
                             {/* Summary cards */}
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 14, marginBottom: 24 }}>
                                 {(revisionType === 'bts' ? [
-                                    { label: 'Epreuves totales', value: revisionPlan.summary?.total_exams || 0, icon: 'fas fa-file-alt', color: NAVY, bg: '#f0f4ff' },
-                                    { label: 'Evaluees', value: revisionPlan.summary?.evaluated || 0, icon: 'fas fa-check-circle', color: TEAL, bg: '#e8f8f5' },
-                                    { label: 'Non evaluees', value: revisionPlan.summary?.not_evaluated || 0, icon: 'fas fa-hourglass-half', color: '#F5A623', bg: '#fff8ec' },
-                                    { label: 'A revoir', value: revisionPlan.summary?.weak || 0, icon: 'fas fa-exclamation-triangle', color: '#ef4444', bg: '#fef2f2' },
+                                    { label: tr('Epreuves totales', 'Total papers'), value: revisionPlan.summary?.total_exams || 0, icon: 'fas fa-file-alt', color: NAVY, bg: '#f0f4ff' },
+                                    { label: tr('Evaluees', 'Assessed'), value: revisionPlan.summary?.evaluated || 0, icon: 'fas fa-check-circle', color: TEAL, bg: '#e8f8f5' },
+                                    { label: tr('Non evaluees', 'Not assessed'), value: revisionPlan.summary?.not_evaluated || 0, icon: 'fas fa-hourglass-half', color: '#F5A623', bg: '#fff8ec' },
+                                    { label: tr('A revoir', 'To review'), value: revisionPlan.summary?.weak || 0, icon: 'fas fa-exclamation-triangle', color: '#ef4444', bg: '#fef2f2' },
                                 ] : [
-                                    { label: 'Total UE', value: revisionPlan.summary?.total_ues || 0, icon: 'fas fa-book', color: NAVY, bg: '#f0f4ff' },
-                                    { label: 'Cours termines', value: revisionPlan.summary?.courses_completed || 0, icon: 'fas fa-check-circle', color: TEAL, bg: '#e8f8f5' },
-                                    { label: 'A revoir', value: revisionPlan.summary?.weak || 0, icon: 'fas fa-exclamation-triangle', color: '#ef4444', bg: '#fef2f2' },
-                                    { label: 'Non commencees', value: revisionPlan.summary?.not_started || 0, icon: 'fas fa-hourglass-half', color: '#F5A623', bg: '#fff8ec' },
+                                    { label: tr('Total UE', 'Total course units'), value: revisionPlan.summary?.total_ues || 0, icon: 'fas fa-book', color: NAVY, bg: '#f0f4ff' },
+                                    { label: tr('Cours termines', 'Courses completed'), value: revisionPlan.summary?.courses_completed || 0, icon: 'fas fa-check-circle', color: TEAL, bg: '#e8f8f5' },
+                                    { label: tr('A revoir', 'To review'), value: revisionPlan.summary?.weak || 0, icon: 'fas fa-exclamation-triangle', color: '#ef4444', bg: '#fef2f2' },
+                                    { label: tr('Non commencees', 'Not started'), value: revisionPlan.summary?.not_started || 0, icon: 'fas fa-hourglass-half', color: '#F5A623', bg: '#fff8ec' },
                                 ]).map((s, i) => (
                                     <div key={i} style={{
                                         background: 'white', borderRadius: 14, padding: '18px 14px',
@@ -175,19 +176,19 @@ export default function RevisionProgram() {
                             <div style={{ background: 'white', borderRadius: 16, padding: 24, border: '1px solid #f0f0f0' }}>
                                 <h3 style={{ fontSize: 17, fontWeight: 700, color: NAVY, marginBottom: 6 }}>
                                     <i className="fas fa-tasks" style={{ color: TEAL, marginRight: 8 }}></i>
-                                    {revisionType === 'bts' ? 'Programme de revision BTS' : `Programme - Annee ${revisionPlan.annee}, Semestre ${revisionPlan.semestre}`}
+                                    {revisionType === 'bts' ? tr('Programme de revision BTS', 'BTS study plan') : tr(`Programme - Annee ${revisionPlan.annee}, Semestre ${revisionPlan.semestre}`, `Plan - Year ${revisionPlan.annee}, Semester ${revisionPlan.semestre}`)}
                                 </h3>
                                 <p style={{ fontSize: 13, color: '#6b7280', marginBottom: 24 }}>
                                     {revisionType === 'bts'
-                                        ? 'Vos matieres sont classees par priorite. Commencez par celles ou vous avez eu de mauvaises notes, puis lisez les cours des matieres non evaluees.'
-                                        : 'Revisez les UE de ce semestre en priorite selon vos resultats.'}
+                                        ? tr('Vos matieres sont classees par priorite. Commencez par celles ou vous avez eu de mauvaises notes, puis lisez les cours des matieres non evaluees.', 'Your subjects are ranked by priority. Start with those where you got poor marks, then read the courses of the subjects not yet assessed.')
+                                        : tr('Revisez les UE de ce semestre en priorite selon vos resultats.', 'Revise the course units of this semester in priority, based on your results.')}
                                 </p>
 
                                 {(revisionPlan.plan || []).length === 0 && !(revisionPlan.ues_without_exams?.length > 0) ? (
                                     <div style={{ textAlign: 'center', padding: 40, color: '#9ca3af' }}>
                                         <i className="fas fa-inbox" style={{ fontSize: 40, marginBottom: 14, color: '#e5e7eb' }}></i>
-                                        <p style={{ fontSize: 14, fontWeight: 600, color: '#6b7280' }}>Aucune epreuve trouvee pour votre filiere</p>
-                                        <p style={{ fontSize: 12 }}>Les UE et epreuves doivent etre ajoutees par l'administration.</p>
+                                        <p style={{ fontSize: 14, fontWeight: 600, color: '#6b7280' }}>{tr('Aucune epreuve trouvee pour votre filiere', 'No paper found for your programme')}</p>
+                                        <p style={{ fontSize: 12 }}>{tr("Les UE et epreuves doivent etre ajoutees par l'administration.", 'Course units and papers must be added by the administration.')}</p>
                                     </div>
                                 ) : (
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -197,7 +198,7 @@ export default function RevisionProgram() {
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
                                                     <div style={{ width: 5, height: 24, borderRadius: 3, background: '#ef4444' }}></div>
                                                     <h4 style={{ fontSize: 14, fontWeight: 700, color: '#ef4444', margin: 0 }}>
-                                                        A REVISER - Matieres avec notes insuffisantes
+                                                        {tr('A REVISER - Matieres avec notes insuffisantes', 'TO REVISE - Subjects with insufficient marks')}
                                                     </h4>
                                                 </div>
                                                 {revisionPlan.plan.filter(p => p.status === 'weak' || p.status === 'average').map((item, i) => (
@@ -217,20 +218,20 @@ export default function RevisionProgram() {
                                                         </div>
                                                         <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 10 }}>
                                                             <i className="fas fa-chart-line" style={{ marginRight: 6 }}></i>
-                                                            Evalue sur {item.evaluated_count}/{item.total_exams} epreuve{item.total_exams > 1 ? 's' : ''}
+                                                            {isEn() ? `Assessed on ${item.evaluated_count}/${item.total_exams} paper${item.total_exams > 1 ? 's' : ''}` : `Evalue sur ${item.evaluated_count}/${item.total_exams} epreuve${item.total_exams > 1 ? 's' : ''}`}
                                                         </div>
                                                         <div style={{ padding: 14, background: '#fff5f5', borderRadius: 10, border: '1px dashed #fca5a5' }}>
                                                             <div style={{ fontSize: 13, fontWeight: 600, color: '#b91c1c', marginBottom: 4 }}>
-                                                                <i className="fas fa-arrow-right" style={{ marginRight: 6 }}></i>Action: Reviser les chapitres de cette UE
+                                                                <i className="fas fa-arrow-right" style={{ marginRight: 6 }}></i>{tr('Action: Reviser les chapitres de cette UE', 'Action: Revise the chapters of this course unit')}
                                                             </div>
                                                             <p style={{ fontSize: 12, color: '#6b7280', margin: 0 }}>
-                                                                Retournez lire les cours de "{item.ue.nom}" et refaites les exercices des chapitres ou vous avez eu des difficultes.
+                                                                {tr(`Retournez lire les cours de "${item.ue.nom}" et refaites les exercices des chapitres ou vous avez eu des difficultes.`, `Go back and read the courses of "${item.ue.nom}" and redo the exercises of the chapters where you had difficulties.`)}
                                                             </p>
                                                         </div>
                                                         {/* Individual exams with scores */}
                                                         {item.exams && item.exams.filter(e => e.evaluated).length > 0 && (
                                                             <div style={{ marginTop: 12 }}>
-                                                                <div style={{ fontSize: 11, fontWeight: 600, color: '#6b7280', marginBottom: 6 }}>Epreuves evaluees :</div>
+                                                                <div style={{ fontSize: 11, fontWeight: 600, color: '#6b7280', marginBottom: 6 }}>{tr('Epreuves evaluees :', 'Assessed papers:')}</div>
                                                                 {item.exams.filter(e => e.evaluated).map((ex, ei) => (
                                                                     <div key={ei} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', fontSize: 12, color: '#374151' }}>
                                                                         <i className={`fas fa-${ex.score >= 50 ? 'check' : 'times'}`} style={{ color: ex.score >= 50 ? TEAL : '#ef4444', fontSize: 11 }}></i>
@@ -251,11 +252,11 @@ export default function RevisionProgram() {
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
                                                     <div style={{ width: 5, height: 24, borderRadius: 3, background: '#F5A623' }}></div>
                                                     <h4 style={{ fontSize: 14, fontWeight: 700, color: '#92400e', margin: 0 }}>
-                                                        A LIRE - Matieres non encore evaluees
+                                                        {tr('A LIRE - Matieres non encore evaluees', 'TO READ - Subjects not yet assessed')}
                                                     </h4>
                                                 </div>
                                                 <p style={{ fontSize: 12, color: '#6b7280', marginBottom: 12, marginLeft: 15 }}>
-                                                    Vous n'avez pas encore ete evalue sur ces matieres. Lisez les cours pour vous preparer.
+                                                    {tr("Vous n'avez pas encore ete evalue sur ces matieres. Lisez les cours pour vous preparer.", 'You have not yet been assessed on these subjects. Read the courses to prepare.')}
                                                 </p>
                                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>
                                                     {revisionPlan.plan.filter(p => p.status === 'not_evaluated' || p.status === 'not_started').map((item, i) => (
@@ -269,16 +270,16 @@ export default function RevisionProgram() {
                                                             </div>
                                                             {item.ue.annee && (
                                                                 <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 6 }}>
-                                                                    Annee {item.ue.annee} - Semestre {item.ue.semestre}
+                                                                    {tr('Annee', 'Year')} {item.ue.annee} - {tr('Semestre', 'Semester')} {item.ue.semestre}
                                                                 </div>
                                                             )}
                                                             <div style={{ fontSize: 12, color: '#92400e' }}>
                                                                 <i className="fas fa-arrow-right" style={{ marginRight: 4 }}></i>
-                                                                Aller lire les cours de cette UE
+                                                                {tr('Aller lire les cours de cette UE', 'Go and read the courses of this course unit')}
                                                             </div>
                                                             {item.total_exams > 0 && (
                                                                 <div style={{ fontSize: 10, color: '#6b7280', marginTop: 6 }}>
-                                                                    {item.total_exams} epreuve{item.total_exams > 1 ? 's' : ''} disponible{item.total_exams > 1 ? 's' : ''}
+                                                                    {isEn() ? `${item.total_exams} paper${item.total_exams > 1 ? 's' : ''} available` : `${item.total_exams} epreuve${item.total_exams > 1 ? 's' : ''} disponible${item.total_exams > 1 ? 's' : ''}`}
                                                                 </div>
                                                             )}
                                                         </div>
@@ -287,7 +288,7 @@ export default function RevisionProgram() {
                                                 {/* UEs without exams */}
                                                 {revisionPlan.ues_without_exams?.length > 0 && (
                                                     <div style={{ marginTop: 14 }}>
-                                                        <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 8 }}>Autres UE (sans epreuves BTS) :</div>
+                                                        <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 8 }}>{tr('Autres UE (sans epreuves BTS) :', 'Other course units (without BTS papers):')}</div>
                                                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                                                             {revisionPlan.ues_without_exams.map((item, i) => (
                                                                 <span key={`noexam-${i}`} style={{
@@ -310,7 +311,7 @@ export default function RevisionProgram() {
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
                                                     <div style={{ width: 5, height: 24, borderRadius: 3, background: TEAL }}></div>
                                                     <h4 style={{ fontSize: 14, fontWeight: 700, color: TEAL, margin: 0 }}>
-                                                        MAITRISEES - Continuez ainsi
+                                                        {tr('MAITRISEES - Continuez ainsi', 'MASTERED - Keep it up')}
                                                     </h4>
                                                 </div>
                                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>

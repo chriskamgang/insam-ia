@@ -2,18 +2,19 @@ import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
 import { useState, useRef, useEffect } from 'react';
+import { tr } from '../i18n';
 
 const TEAL = '#0E7A4F';
 const NAVY = '#1B2A4A';
 
-const TOOLS = [
-    { to: '/revision', icon: 'fas fa-brain', label: 'Révision IA' },
-    { to: '/simulation', icon: 'fas fa-clock', label: 'Simulation d\'examen' },
-    { to: '/predictions', icon: 'fas fa-bullseye', label: 'Prédictions d\'examens' },
-    { to: '/planification', icon: 'fas fa-calendar-alt', label: 'Planification' },
-    { to: '/bibliotheque', icon: 'fas fa-book', label: 'Bibliothèque intelligente' },
-    { to: '/communaute', icon: 'fas fa-comments', label: 'Forum Communautaire' },
-    { to: '/verification', icon: 'fas fa-clipboard-check', label: 'VÃ©rification Syllabus' },
+const TOOLS = () => [
+    { to: '/revision', icon: 'fas fa-brain', label: tr('Révision IA', 'AI Revision') },
+    { to: '/simulation', icon: 'fas fa-clock', label: tr('Simulation d\'examen', 'Exam simulation') },
+    { to: '/predictions', icon: 'fas fa-bullseye', label: tr('Prédictions d\'examens', 'Exam predictions') },
+    { to: '/planification', icon: 'fas fa-calendar-alt', label: tr('Planification', 'Planning') },
+    { to: '/bibliotheque', icon: 'fas fa-book', label: tr('Bibliothèque intelligente', 'Smart library') },
+    { to: '/communaute', icon: 'fas fa-comments', label: tr('Forum Communautaire', 'Community Forum') },
+    { to: '/verification', icon: 'fas fa-clipboard-check', label: tr('VÃ©rification Syllabus', 'Syllabus Check') },
 ];
 
 const navCSS = `
@@ -68,7 +69,7 @@ export default function Navbar() {
     // Close on route change
     useEffect(() => { setToolsOpen(false); setMobileOpen(false); }, [location.pathname]);
 
-    const isToolActive = TOOLS.some(t => location.pathname.startsWith(t.to));
+    const isToolActive = TOOLS().some(t => location.pathname.startsWith(t.to));
 
     return (
         <nav style={{
@@ -103,8 +104,8 @@ export default function Navbar() {
                 <div className="nav-center">
                     <NavItem to="/" end>{t('nav.home')}</NavItem>
                     <NavItem to={coursTo}>{t('nav.courses')}</NavItem>
-                    <NavItem to="/recherche">Rechercher</NavItem>
-                    {user && <NavItem to="/dashboard">Dashboard</NavItem>}
+                    <NavItem to="/recherche">{tr('Rechercher', 'Search')}</NavItem>
+                    {user && <NavItem to="/dashboard">{tr('Dashboard', 'Dashboard')}</NavItem>}
 
                     {/* Tools dropdown */}
                     {user && (
@@ -122,7 +123,7 @@ export default function Navbar() {
                                     transition: 'all .2s',
                                 }}
                             >
-                                Outils
+                                {tr('Outils', 'Tools')}
                                 <svg width="10" height="6" viewBox="0 0 10 6" fill="none" style={{
                                     transform: toolsOpen ? 'rotate(180deg)' : 'rotate(0)',
                                     transition: 'transform .2s',
@@ -145,7 +146,7 @@ export default function Navbar() {
                                     minWidth: 240,
                                     zIndex: 100,
                                 }}>
-                                    {TOOLS.map(tool => {
+                                    {TOOLS().map(tool => {
                                         const active = location.pathname.startsWith(tool.to);
                                         return (
                                             <Link
@@ -241,18 +242,18 @@ export default function Navbar() {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 20 }}>
                         <MobileNavItem to="/" end>{t('nav.home')}</MobileNavItem>
                         <MobileNavItem to={coursTo}>{t('nav.courses')}</MobileNavItem>
-                        <MobileNavItem to="/recherche">Rechercher</MobileNavItem>
-                        {user && <MobileNavItem to="/dashboard">Dashboard</MobileNavItem>}
+                        <MobileNavItem to="/recherche">{tr('Rechercher', 'Search')}</MobileNavItem>
+                        {user && <MobileNavItem to="/dashboard">{tr('Dashboard', 'Dashboard')}</MobileNavItem>}
                     </div>
 
                     {/* Tools (mobile) */}
                     {user && (
                         <div style={{ marginBottom: 20 }}>
                             <div style={{ fontSize: 11, fontWeight: 700, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8, padding: '0 12px' }}>
-                                Outils
+                                {tr('Outils', 'Tools')}
                             </div>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                                {TOOLS.map(tool => (
+                                {TOOLS().map(tool => (
                                     <Link key={tool.to} to={tool.to} style={{
                                         display: 'flex', alignItems: 'center', gap: 8,
                                         padding: '10px 12px', borderRadius: 10,

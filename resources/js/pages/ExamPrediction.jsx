@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLang } from '../context/LangContext';
 import api from '../api';
+import { tr } from '../i18n';
 
 const TEAL = '#5BBCB4';
 const NAVY = '#1B2A4A';
@@ -167,10 +168,10 @@ function BrainLoader({ message }) {
             </div>
             <div style={{ textAlign: 'center' }}>
                 <div style={{ fontSize: 18, fontWeight: 600, color: NAVY, marginBottom: 8 }}>
-                    L'IA analyse les tendances{dots}
+                    {tr("L'IA analyse les tendances", 'AI is analysing trends')}{dots}
                 </div>
                 <div style={{ fontSize: 14, color: '#6b7280' }}>
-                    {message || 'Veuillez patienter, cela peut prendre 10 à 20 secondes'}
+                    {message || tr('Veuillez patienter, cela peut prendre 10 à 20 secondes', 'Please wait, this may take 10 to 20 seconds')}
                 </div>
             </div>
             <style>{`
@@ -218,7 +219,7 @@ function ExamBadge({ count }) {
             borderRadius: 12,
         }}>
             <i className="fas fa-file-alt" style={{ fontSize: 10 }} />
-            {count} examen{count > 1 ? 's' : ''}
+            {tr(`${count} examen${count > 1 ? 's' : ''}`, `${count} exam${count > 1 ? 's' : ''}`)}
         </span>
     );
 }
@@ -260,7 +261,7 @@ function MatiereCard({ matiere, onPredict }) {
             {matiere.years && matiere.years.length > 0 && (
                 <div>
                     <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 6, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                        Annees disponibles
+                        {tr('Annees disponibles', 'Available years')}
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap' }}>
                         {matiere.years.map(y => <YearTag key={y} year={y} />)}
@@ -291,7 +292,7 @@ function MatiereCard({ matiere, onPredict }) {
                 }}
             >
                 <i className="fas fa-magic" />
-                Predire le sujet
+                {tr('Predire le sujet', 'Predict the paper')}
             </button>
         </div>
     );
@@ -345,7 +346,7 @@ function PredictionResult({ result, onBack }) {
                             {metadata?.exam_count != null && (
                                 <span style={{ fontSize: 13, color: '#94a3b8', fontWeight: 500 }}>
                                     <i className="fas fa-file-alt" style={{ marginRight: 5 }} />
-                                    {metadata.exam_count} examen{metadata.exam_count > 1 ? 's' : ''} analyses
+                                    {tr(`${metadata.exam_count} examen${metadata.exam_count > 1 ? 's' : ''} analyses`, `${metadata.exam_count} exam${metadata.exam_count > 1 ? 's' : ''} analysed`)}
                                 </span>
                             )}
                         </div>
@@ -386,7 +387,7 @@ function PredictionResult({ result, onBack }) {
                     }}
                 >
                     <i className="fas fa-arrow-left" />
-                    Predire une autre matiere
+                    {tr('Predire une autre matiere', 'Predict another subject')}
                 </button>
             </div>
         </div>
@@ -433,7 +434,7 @@ export default function ExamPrediction() {
         api.get(`/api/exam-predictions/analyze?category_id=${selectedCategoryId}`)
             .then(res => setAnalysisData(res.data))
             .catch(err => {
-                const msg = err?.response?.data?.message || 'Erreur lors de l\'analyse. Veuillez reessayer.';
+                const msg = err?.response?.data?.message || tr('Erreur lors de l\'analyse. Veuillez reessayer.', 'Error during analysis. Please try again.');
                 setAnalysisError(msg);
             })
             .finally(() => setLoadingAnalysis(false));
@@ -451,7 +452,7 @@ export default function ExamPrediction() {
         })
             .then(res => setPredictionResult(res.data))
             .catch(err => {
-                const msg = err?.response?.data?.message || 'Erreur lors de la prediction. Veuillez reessayer.';
+                const msg = err?.response?.data?.message || tr('Erreur lors de la prediction. Veuillez reessayer.', 'Error during prediction. Please try again.');
                 setPredictionError(msg);
             })
             .finally(() => setPredicting(false));
@@ -515,7 +516,7 @@ export default function ExamPrediction() {
                                 color: '#fff',
                                 letterSpacing: '-0.02em',
                             }}>
-                                Prediction des Sujets
+                                {tr('Prediction des Sujets', 'Exam Paper Prediction')}
                             </h1>
                             <p style={{
                                 margin: '6px 0 0',
@@ -523,7 +524,7 @@ export default function ExamPrediction() {
                                 color: '#94a3b8',
                                 maxWidth: 520,
                             }}>
-                                L'IA analyse les tendances des anciens sujets pour predire les futurs examens
+                                {tr("L'IA analyse les tendances des anciens sujets pour predire les futurs examens", 'AI analyses trends in past papers to predict future exams')}
                             </p>
                         </div>
                     </div>
@@ -559,7 +560,7 @@ export default function ExamPrediction() {
                             1
                         </div>
                         <span style={{ fontSize: 16, fontWeight: 700, color: NAVY }}>
-                            Choisissez votre filiere
+                            {tr('Choisissez votre filiere', 'Choose your field of study')}
                         </span>
                     </div>
 
@@ -574,7 +575,7 @@ export default function ExamPrediction() {
                                 textTransform: 'uppercase',
                                 letterSpacing: '0.05em',
                             }}>
-                                Filiere / Categorie
+                                {tr('Filiere / Categorie', 'Field of study / Category')}
                             </label>
                             <select
                                 value={selectedCategoryId}
@@ -599,7 +600,7 @@ export default function ExamPrediction() {
                                 }}
                             >
                                 <option value="">
-                                    {loadingCategories ? 'Chargement...' : '-- Selectionner une filiere --'}
+                                    {loadingCategories ? tr('Chargement...', 'Loading...') : tr('-- Selectionner une filiere --', '-- Select a field of study --')}
                                 </option>
                                 {categories.map(cat => (
                                     <option key={cat.id} value={cat.id}>
@@ -633,12 +634,12 @@ export default function ExamPrediction() {
                             {loadingAnalysis ? (
                                 <>
                                     <i className="fas fa-spinner fa-spin" />
-                                    Analyse en cours...
+                                    {tr('Analyse en cours...', 'Analysing...')}
                                 </>
                             ) : (
                                 <>
                                     <i className="fas fa-search" />
-                                    Analyser
+                                    {tr('Analyser', 'Analyse')}
                                 </>
                             )}
                         </button>
@@ -693,7 +694,7 @@ export default function ExamPrediction() {
                                 </div>
                                 <div>
                                     <span style={{ fontSize: 16, fontWeight: 700, color: NAVY }}>
-                                        {analysisData.category?.name || 'Matieres disponibles'}
+                                        {analysisData.category?.name || tr('Matieres disponibles', 'Available subjects')}
                                     </span>
                                     <span style={{
                                         marginLeft: 10,
@@ -701,7 +702,7 @@ export default function ExamPrediction() {
                                         color: '#6b7280',
                                         fontWeight: 500,
                                     }}>
-                                        — {analysisData.total_exams} examen{analysisData.total_exams !== 1 ? 's' : ''} au total
+                                        — {tr(`${analysisData.total_exams} examen${analysisData.total_exams !== 1 ? 's' : ''} au total`, `${analysisData.total_exams} exam${analysisData.total_exams !== 1 ? 's' : ''} in total`)}
                                     </span>
                                 </div>
                             </div>
@@ -715,7 +716,7 @@ export default function ExamPrediction() {
                                 border: `1px solid ${TEAL}44`,
                             }}>
                                 <i className="fas fa-layer-group" style={{ marginRight: 6 }} />
-                                {analysisData.matieres?.length || 0} matiere{(analysisData.matieres?.length || 0) !== 1 ? 's' : ''}
+                                {tr(`${analysisData.matieres?.length || 0} matiere${(analysisData.matieres?.length || 0) !== 1 ? 's' : ''}`, `${analysisData.matieres?.length || 0} subject${(analysisData.matieres?.length || 0) !== 1 ? 's' : ''}`)}
                             </div>
                         </div>
 
@@ -735,10 +736,10 @@ export default function ExamPrediction() {
                                     marginBottom: 16,
                                 }} />
                                 <div style={{ fontSize: 16, fontWeight: 600, color: '#6b7280', marginBottom: 6 }}>
-                                    Aucun sujet d'examen dans cette filiere
+                                    {tr("Aucun sujet d'examen dans cette filiere", 'No exam papers in this field of study')}
                                 </div>
                                 <div style={{ fontSize: 13, color: '#9ca3af' }}>
-                                    Essayez une autre filiere pour voir les predictions disponibles.
+                                    {tr('Essayez une autre filiere pour voir les predictions disponibles.', 'Try another field of study to see the available predictions.')}
                                 </div>
                             </div>
                         ) : (
@@ -784,8 +785,8 @@ export default function ExamPrediction() {
                             </div>
                             <span style={{ fontSize: 16, fontWeight: 700, color: NAVY }}>
                                 {predicting
-                                    ? `Prediction en cours pour "${predictingMatiere?.name}"...`
-                                    : `Prediction — ${predictingMatiere?.name}`}
+                                    ? tr(`Prediction en cours pour "${predictingMatiere?.name}"...`, `Prediction in progress for "${predictingMatiere?.name}"...`)
+                                    : tr(`Prediction — ${predictingMatiere?.name}`, `Prediction — ${predictingMatiere?.name}`)}
                             </span>
                         </div>
 
@@ -818,7 +819,7 @@ export default function ExamPrediction() {
                                     marginBottom: 14,
                                 }} />
                                 <div style={{ fontSize: 15, fontWeight: 600, color: '#dc2626', marginBottom: 8 }}>
-                                    Erreur de prediction
+                                    {tr('Erreur de prediction', 'Prediction error')}
                                 </div>
                                 <div style={{ fontSize: 13, color: '#6b7280', marginBottom: 20 }}>
                                     {predictionError}
@@ -840,7 +841,7 @@ export default function ExamPrediction() {
                                     }}
                                 >
                                     <i className="fas fa-arrow-left" />
-                                    Retour aux matieres
+                                    {tr('Retour aux matieres', 'Back to subjects')}
                                 </button>
                             </div>
                         )}

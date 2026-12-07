@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
+import { tr } from '../i18n';
 
 const TEAL = '#5BBCB4';
 const NAVY = '#1B2A4A';
@@ -43,17 +44,70 @@ const ENVIRONNEMENTS = [
     'Hopital/Clinique', 'Ecole/Formation', 'A domicile', 'Deplacement/Voyage',
 ];
 
+const ITEM_EN = {
+    'Mathematiques': 'Mathematics',
+    'Physique': 'Physics',
+    'Chimie': 'Chemistry',
+    'SVT': 'Biology (SVT)',
+    'Informatique': 'Computer Science',
+    'Francais': 'French',
+    'Anglais': 'English',
+    'Histoire-Geo': 'History-Geography',
+    'Philosophie': 'Philosophy',
+    'Economie': 'Economics',
+    'Comptabilite': 'Accounting',
+    'Droit': 'Law',
+    'Biologie': 'Biology',
+    'Electronique': 'Electronics',
+    'Mecanique': 'Mechanics',
+    'Dessin technique': 'Technical drawing',
+    'Technologie': 'Technology',
+    'Sante': 'Health',
+    'Commerce': 'Business',
+    'Art/Design': 'Art/Design',
+    'Agriculture': 'Agriculture',
+    'Sport': 'Sport',
+    'Musique': 'Music',
+    'Communication': 'Communication',
+    'Environnement': 'Environment',
+    'Entrepreneuriat': 'Entrepreneurship',
+    'Recherche': 'Research',
+    'Enseignement': 'Teaching',
+    'Ingenierie': 'Engineering',
+    'Droit/Justice': 'Law/Justice',
+    'Finance': 'Finance',
+    'Salaire eleve': 'High salary',
+    'Stabilite': 'Stability',
+    'Creativite': 'Creativity',
+    'Aider les autres': 'Helping others',
+    'Leadership': 'Leadership',
+    'Autonomie': 'Autonomy',
+    "Travail d'equipe": 'Teamwork',
+    'Innovation': 'Innovation',
+    'Reconnaissance': 'Recognition',
+    'Equilibre vie pro/perso': 'Work-life balance',
+    'Bureau': 'Office',
+    'Terrain/Exterieur': 'Field/Outdoors',
+    'Laboratoire': 'Laboratory',
+    'Atelier/Usine': 'Workshop/Factory',
+    'Hopital/Clinique': 'Hospital/Clinic',
+    'Ecole/Formation': 'School/Training',
+    'A domicile': 'At home',
+    'Deplacement/Voyage': 'Travel',
+};
+const itemLabel = (item) => tr(item, ITEM_EN[item] || item);
+
 const CHECKLIST_DOCS = [
-    { id: 'bac', label: 'Releve de notes du BAC / GCE' },
-    { id: 'diplome', label: 'Copie du diplome (BAC, GCE, etc.)' },
-    { id: 'cni', label: 'Copie de la CNI ou acte de naissance' },
-    { id: 'photos', label: 'Photos d\'identite (4x4)' },
-    { id: 'cv', label: 'CV mis a jour' },
-    { id: 'lettre', label: 'Lettre de motivation' },
-    { id: 'recommandation', label: 'Lettres de recommandation' },
-    { id: 'certificat', label: 'Certificat medical' },
-    { id: 'frais', label: 'Preuve de paiement des frais d\'inscription' },
-    { id: 'formulaire', label: 'Formulaire d\'inscription rempli' },
+    { id: 'bac', label: 'Releve de notes du BAC / GCE', en: 'BAC / GCE transcript' },
+    { id: 'diplome', label: 'Copie du diplome (BAC, GCE, etc.)', en: 'Copy of diploma (BAC, GCE, etc.)' },
+    { id: 'cni', label: 'Copie de la CNI ou acte de naissance', en: 'Copy of national ID card or birth certificate' },
+    { id: 'photos', label: 'Photos d\'identite (4x4)', en: 'Passport photos (4x4)' },
+    { id: 'cv', label: 'CV mis a jour', en: 'Updated CV' },
+    { id: 'lettre', label: tr('Lettre de motivation', 'Motivation letter'), en: 'Motivation letter' },
+    { id: 'recommandation', label: 'Lettres de recommandation', en: 'Letters of recommendation' },
+    { id: 'certificat', label: 'Certificat medical', en: 'Medical certificate' },
+    { id: 'frais', label: 'Preuve de paiement des frais d\'inscription', en: 'Proof of payment of registration fees' },
+    { id: 'formulaire', label: 'Formulaire d\'inscription rempli', en: 'Completed registration form' },
 ];
 
 const isMobile = () => typeof window !== 'undefined' && window.innerWidth < 768;
@@ -161,7 +215,7 @@ function LoadingSpinner({ text }) {
                 margin: '0 auto 16px',
             }} />
             <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
-            <p style={{ color: NAVY, fontWeight: 600, fontSize: 15 }}>{text || 'Chargement'}{dots}</p>
+            <p style={{ color: NAVY, fontWeight: 600, fontSize: 15 }}>{text || tr('Chargement', 'Loading')}{dots}</p>
         </div>
     );
 }
@@ -206,7 +260,7 @@ function PhaseNavigation({ phase, onPhaseClick }) {
                                     color: active ? TEAL : done ? NAVY : GRAY,
                                     textAlign: 'center', lineHeight: 1.2,
                                 }}>
-                                    {p.fr}
+                                    {tr(p.fr, p.en)}
                                 </span>
                             </div>
                             {i < PHASE_LABELS.length - 1 && (
@@ -272,7 +326,7 @@ function Phase1Content({
             setProfile(prev => ({ ...prev, ...res.data.profile }));
             setSubStep(1);
         } catch (e) {
-            alert('Erreur lors de la soumission du test RIASEC');
+            alert(tr('Erreur lors de la soumission du test RIASEC', 'Error while submitting the RIASEC test'));
         }
         setLoading(false);
     };
@@ -301,7 +355,7 @@ function Phase1Content({
             setProfile(prev => ({ ...prev, ...res.data.profile }));
             setSubStep(2);
         } catch (e) {
-            alert('Erreur lors de la soumission de l\'auto-evaluation');
+            alert(tr('Erreur lors de la soumission de l\'auto-evaluation', 'Error while submitting the self-assessment'));
         }
         setLoading(false);
     };
@@ -316,7 +370,7 @@ function Phase1Content({
             setSynthesis(res.data);
             setProfile(prev => ({ ...prev, ...(res.data.profile || {}), current_phase: 2 }));
         } catch (e) {
-            alert('Erreur lors de la generation de la synthese');
+            alert(tr('Erreur lors de la generation de la synthese', 'Error while generating the summary'));
         }
         setLoading(false);
     };
@@ -326,12 +380,12 @@ function Phase1Content({
         S: '#2ecc71', E: '#f39c12', C: '#1abc9c',
     };
     const RIASEC_NAMES = {
-        R: 'Realiste', I: 'Investigateur', A: 'Artiste',
-        S: 'Social', E: 'Entreprenant', C: 'Conventionnel',
+        R: tr('Realiste', 'Realistic'), I: tr('Investigateur', 'Investigative'), A: tr('Artiste', 'Artistic'),
+        S: tr('Social', 'Social'), E: tr('Entreprenant', 'Enterprising'), C: tr('Conventionnel', 'Conventional'),
     };
 
     if (loading && subStep === 0 && riasecQuestions.length === 0) {
-        return <LoadingSpinner text="Chargement du test RIASEC" />;
+        return <LoadingSpinner text={tr("Chargement du test RIASEC", 'Loading the RIASEC test')} />;
     }
 
     /* ---------- SUB-STEP 1A: RIASEC ---------- */
@@ -339,15 +393,14 @@ function Phase1Content({
         return (
             <div>
                 <div style={styles.card}>
-                    <h3 style={styles.cardTitle}>Test RIASEC - Decouvrez votre profil</h3>
+                    <h3 style={styles.cardTitle}>{tr('Test RIASEC - Decouvrez votre profil', 'RIASEC Test - Discover your profile')}</h3>
                     <p style={styles.cardDesc}>
-                        Evaluez chaque affirmation de 1 (pas du tout d'accord) a 5 (tout a fait d'accord).
-                        Ce test identifie vos preferences professionnelles selon 6 dimensions.
+                        {tr("Evaluez chaque affirmation de 1 (pas du tout d'accord) a 5 (tout a fait d'accord). Ce test identifie vos preferences professionnelles selon 6 dimensions.", 'Rate each statement from 1 (strongly disagree) to 5 (strongly agree). This test identifies your career preferences across 6 dimensions.')}
                     </p>
 
                     {/* Progress */}
                     <div style={{ marginBottom: 8, fontSize: 13, color: GRAY, fontWeight: 600 }}>
-                        {answeredCount} / {riasecQuestions.length} questions
+                        {answeredCount} / {riasecQuestions.length} {tr('questions', 'questions')}
                     </div>
                     <div style={styles.progressBar(0)}>
                         <div style={styles.progressFill(riasecQuestions.length > 0 ? (answeredCount / riasecQuestions.length) * 100 : 0)} />
@@ -373,7 +426,7 @@ function Phase1Content({
                                 ))}
                             </div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: GRAY, marginTop: 6, padding: '0 8px' }}>
-                                <span>Pas du tout</span><span>Tout a fait</span>
+                                <span>{tr('Pas du tout', 'Not at all')}</span><span>{tr('Tout a fait', 'Completely')}</span>
                             </div>
                         </div>
                     ))}
@@ -385,17 +438,17 @@ function Phase1Content({
                             disabled={riasecPage === 0}
                             onClick={() => setRiasecPage(p => p - 1)}
                         >
-                            Precedent
+                            {tr('Precedent', 'Previous')}
                         </button>
                         <span style={{ fontSize: 13, color: GRAY, alignSelf: 'center' }}>
-                            Page {riasecPage + 1} / {totalPages || 1}
+                            {tr('Page', 'Page')} {riasecPage + 1} / {totalPages || 1}
                         </span>
                         {riasecPage < totalPages - 1 ? (
                             <button
                                 style={styles.btn}
                                 onClick={() => setRiasecPage(p => p + 1)}
                             >
-                                Suivant
+                                {tr('Suivant', 'Next')}
                             </button>
                         ) : (
                             <button
@@ -403,7 +456,7 @@ function Phase1Content({
                                 disabled={!allRiasecDone || loading}
                                 onClick={submitRiasec}
                             >
-                                {loading ? 'Envoi...' : 'Valider le test'}
+                                {loading ? tr('Envoi...', 'Sending...') : tr('Valider le test', 'Submit the test')}
                             </button>
                         )}
                     </div>
@@ -415,10 +468,10 @@ function Phase1Content({
     /* ---------- SUB-STEP 1B: AUTO-EVALUATION ---------- */
     if (subStep === 1) {
         const sections = [
-            { key: 'matieres', title: 'Matieres fortes', desc: 'Selectionnez vos matieres preferees ou dans lesquelles vous excellez.', items: MATIERES },
-            { key: 'passions', title: 'Passions & Centres d\'interet', desc: 'Quels domaines vous passionnent au quotidien ?', items: PASSIONS },
-            { key: 'valeurs', title: 'Valeurs de travail', desc: 'Qu\'est-ce qui est important pour vous dans un metier ?', items: VALEURS },
-            { key: 'environnements', title: 'Preferences environnementales', desc: 'Dans quel cadre aimeriez-vous travailler ?', items: ENVIRONNEMENTS },
+            { key: 'matieres', title: 'Matieres fortes', en_title: 'Strong subjects', desc: 'Selectionnez vos matieres preferees ou dans lesquelles vous excellez.', en_desc: 'Select your favourite subjects or the ones you excel in.', items: MATIERES },
+            { key: 'passions', title: 'Passions & Centres d\'interet', en_title: 'Passions & Interests', desc: 'Quels domaines vous passionnent au quotidien ?', en_desc: 'Which fields are you passionate about day to day?', items: PASSIONS },
+            { key: 'valeurs', title: 'Valeurs de travail', en_title: 'Work values', desc: 'Qu\'est-ce qui est important pour vous dans un metier ?', en_desc: 'What matters to you in a career?', items: VALEURS },
+            { key: 'environnements', title: 'Preferences environnementales', en_title: 'Work environment preferences', desc: 'Dans quel cadre aimeriez-vous travailler ?', en_desc: 'In what setting would you like to work?', items: ENVIRONNEMENTS },
         ];
 
         const hasSelections = sections.every(s => (selfAssessment[s.key] || []).length > 0);
@@ -426,16 +479,15 @@ function Phase1Content({
         return (
             <div>
                 <div style={styles.card}>
-                    <h3 style={styles.cardTitle}>Auto-evaluation</h3>
+                    <h3 style={styles.cardTitle}>{tr('Auto-evaluation', 'Self-assessment')}</h3>
                     <p style={styles.cardDesc}>
-                        Selectionnez les elements qui vous correspondent dans chaque categorie.
-                        Soyez honnete, il n'y a pas de mauvaise reponse.
+                        {tr("Selectionnez les elements qui vous correspondent dans chaque categorie. Soyez honnete, il n'y a pas de mauvaise reponse.", 'Select the items that describe you in each category. Be honest, there is no wrong answer.')}
                     </p>
 
                     {sections.map(sec => (
                         <div key={sec.key} style={{ marginBottom: 24 }}>
-                            <h4 style={styles.sectionTitle}>{sec.title}</h4>
-                            <p style={{ fontSize: 13, color: GRAY, marginBottom: 10 }}>{sec.desc}</p>
+                            <h4 style={styles.sectionTitle}>{tr(sec.title, sec.en_title)}</h4>
+                            <p style={{ fontSize: 13, color: GRAY, marginBottom: 10 }}>{tr(sec.desc, sec.en_desc)}</p>
                             <div style={{ display: 'flex', flexWrap: 'wrap' }}>
                                 {sec.items.map(item => (
                                     <span
@@ -443,7 +495,7 @@ function Phase1Content({
                                         style={styles.chip((selfAssessment[sec.key] || []).includes(item))}
                                         onClick={() => toggleSelfItem(sec.key, item)}
                                     >
-                                        {item}
+                                        {itemLabel(item)}
                                     </span>
                                 ))}
                             </div>
@@ -452,14 +504,14 @@ function Phase1Content({
 
                     <div style={styles.btnNav}>
                         <button style={styles.btnOutline} onClick={() => setSubStep(0)}>
-                            Precedent
+                            {tr('Precedent', 'Previous')}
                         </button>
                         <button
                             style={{ ...styles.btn, ...(!hasSelections ? styles.btnDisabled : {}) }}
                             disabled={!hasSelections || loading}
                             onClick={submitSelfAssessment}
                         >
-                            {loading ? 'Envoi...' : 'Valider l\'auto-evaluation'}
+                            {loading ? tr('Envoi...', 'Sending...') : tr('Valider l\'auto-evaluation', 'Submit the self-assessment')}
                         </button>
                     </div>
                 </div>
@@ -472,27 +524,27 @@ function Phase1Content({
         return (
             <div>
                 <div style={styles.card}>
-                    <h3 style={styles.cardTitle}>Synthese de votre profil</h3>
+                    <h3 style={styles.cardTitle}>{tr('Synthese de votre profil', 'Your profile summary')}</h3>
                     <p style={styles.cardDesc}>
-                        L'intelligence artificielle analyse vos reponses pour dresser votre profil d'orientation complet.
+                        {tr("L'intelligence artificielle analyse vos reponses pour dresser votre profil d'orientation complet.", 'Artificial intelligence analyses your answers to build your complete orientation profile.')}
                     </p>
 
                     {!synthesis && !loading && (
                         <div style={{ textAlign: 'center', padding: 20 }}>
                             <button style={{ ...styles.btn, padding: '16px 40px', fontSize: 16 }} onClick={generateSynthesis}>
-                                Generer ma synthese de profil
+                                {tr('Generer ma synthese de profil', 'Generate my profile summary')}
                             </button>
                         </div>
                     )}
 
-                    {loading && <LoadingSpinner text="Analyse IA en cours" />}
+                    {loading && <LoadingSpinner text={tr("Analyse IA en cours", 'AI analysis in progress')} />}
 
                     {synthesis && (
                         <div>
                             {/* RIASEC Bar Chart */}
                             {synthesis.riasec_scores && (
                                 <div style={{ marginBottom: 24 }}>
-                                    <h4 style={styles.sectionTitle}>Scores RIASEC</h4>
+                                    <h4 style={styles.sectionTitle}>{tr('Scores RIASEC', 'RIASEC Scores')}</h4>
                                     <div style={styles.barChart}>
                                         {Object.entries(synthesis.riasec_scores).map(([key, val]) => {
                                             const maxScore = Math.max(...Object.values(synthesis.riasec_scores), 1);
@@ -525,7 +577,7 @@ function Phase1Content({
                                     background: `linear-gradient(135deg, ${NAVY} 0%, ${TEAL} 100%)`,
                                     borderRadius: 14, padding: 20, marginBottom: 20, color: WHITE,
                                 }}>
-                                    <div style={{ fontSize: 13, opacity: 0.8, marginBottom: 4 }}>Votre profil dominant</div>
+                                    <div style={{ fontSize: 13, opacity: 0.8, marginBottom: 4 }}>{tr('Votre profil dominant', 'Your dominant profile')}</div>
                                     <div style={{ fontSize: 20, fontWeight: 800 }}>{synthesis.profile_type}</div>
                                     {synthesis.profile_description && (
                                         <p style={{ fontSize: 13, lineHeight: 1.6, marginTop: 10, opacity: 0.9 }}>
@@ -538,7 +590,7 @@ function Phase1Content({
                             {/* AI Summary */}
                             {synthesis.summary && (
                                 <div style={{ marginBottom: 20 }}>
-                                    <h4 style={styles.sectionTitle}>Analyse detaillee</h4>
+                                    <h4 style={styles.sectionTitle}>{tr('Analyse detaillee', 'Detailed analysis')}</h4>
                                     <div style={{
                                         background: NAVY_LIGHT, borderRadius: 12, padding: 18,
                                         fontSize: 14, lineHeight: 1.7, color: NAVY,
@@ -552,7 +604,7 @@ function Phase1Content({
                             {/* Target Domains */}
                             {synthesis.target_domains && synthesis.target_domains.length > 0 && (
                                 <div style={{ marginBottom: 20 }}>
-                                    <h4 style={styles.sectionTitle}>Domaines cibles recommandes</h4>
+                                    <h4 style={styles.sectionTitle}>{tr('Domaines cibles recommandes', 'Recommended target fields')}</h4>
                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                                         {synthesis.target_domains.map((d, i) => (
                                             <div key={i} style={{
@@ -573,10 +625,10 @@ function Phase1Content({
 
                             <div style={styles.btnNav}>
                                 <button style={styles.btnOutline} onClick={() => setSubStep(1)}>
-                                    Precedent
+                                    {tr('Precedent', 'Previous')}
                                 </button>
                                 <button style={styles.btn} onClick={onNext}>
-                                    Phase suivante : Exploration
+                                    {tr('Phase suivante : Exploration', 'Next phase: Exploration')}
                                 </button>
                             </div>
                         </div>
@@ -598,11 +650,11 @@ function Phase2Content({
     loading, setLoading, onNext, onPrev,
 }) {
     const CRITERIA_LIST = [
-        { key: 'accreditation', label: 'Accreditation / Reconnaissance' },
-        { key: 'cout', label: 'Cout des etudes' },
-        { key: 'insertion', label: 'Taux d\'insertion professionnelle' },
-        { key: 'infrastructures', label: 'Infrastructures et equipements' },
-        { key: 'stages', label: 'Opportunites de stages' },
+        { key: 'accreditation', label: tr('Accreditation / Reconnaissance', 'Accreditation / Recognition') },
+        { key: 'cout', label: tr('Cout des etudes', 'Cost of studies') },
+        { key: 'insertion', label: tr('Taux d\'insertion professionnelle', 'Graduate employment rate') },
+        { key: 'infrastructures', label: tr('Infrastructures et equipements', 'Infrastructure and equipment') },
+        { key: 'stages', label: tr('Opportunites de stages', 'Internship opportunities') },
     ];
 
     useEffect(() => {
@@ -641,22 +693,22 @@ function Phase2Content({
             setProfile(prev => ({ ...prev, ...(res.data.profile || {}), current_phase: 3 }));
             onNext();
         } catch (e) {
-            alert('Erreur lors de la sauvegarde');
+            alert(tr('Erreur lors de la sauvegarde', 'Error while saving'));
         }
         setLoading(false);
     };
 
     if (loading && ecoles.length === 0) {
-        return <LoadingSpinner text="Chargement des etablissements" />;
+        return <LoadingSpinner text={tr("Chargement des etablissements", 'Loading institutions')} />;
     }
 
     return (
         <div>
             {/* Ecoles Grid */}
             <div style={styles.card}>
-                <h3 style={styles.cardTitle}>Etablissements recommandes</h3>
+                <h3 style={styles.cardTitle}>{tr('Etablissements recommandes', 'Recommended institutions')}</h3>
                 <p style={styles.cardDesc}>
-                    Selectionnez jusqu'a 4 etablissements pour les comparer. Les recommandations sont basees sur votre profil.
+                    {tr("Selectionnez jusqu'a 4 etablissements pour les comparer. Les recommandations sont basees sur votre profil.", 'Select up to 4 institutions to compare. Recommendations are based on your profile.')}
                 </p>
 
                 <div style={{
@@ -711,7 +763,7 @@ function Phase2Content({
 
                 {ecoles.length === 0 && !loading && (
                     <div style={{ textAlign: 'center', padding: 30, color: GRAY }}>
-                        Aucun etablissement disponible pour le moment.
+                        {tr('Aucun etablissement disponible pour le moment.', 'No institution available at the moment.')}
                     </div>
                 )}
             </div>
@@ -719,12 +771,12 @@ function Phase2Content({
             {/* Comparison Table */}
             {selectedEcoles.length >= 2 && (
                 <div style={styles.card}>
-                    <h3 style={styles.cardTitle}>Comparaison ({selectedEcoles.length} etablissements)</h3>
+                    <h3 style={styles.cardTitle}>{tr('Comparaison', 'Comparison')} ({selectedEcoles.length} {tr('etablissements', 'institutions')})</h3>
                     <div style={{ overflowX: 'auto' }}>
                         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                             <thead>
                                 <tr style={{ background: NAVY_LIGHT }}>
-                                    <th style={{ padding: '10px 14px', textAlign: 'left', color: NAVY, fontWeight: 700, borderRadius: '8px 0 0 0' }}>Critere</th>
+                                    <th style={{ padding: '10px 14px', textAlign: 'left', color: NAVY, fontWeight: 700, borderRadius: '8px 0 0 0' }}>{tr('Critere', 'Criterion')}</th>
                                     {selectedEcoles.map((e, i) => (
                                         <th key={e.id} style={{
                                             padding: '10px 14px', textAlign: 'center', color: NAVY, fontWeight: 700,
@@ -737,12 +789,12 @@ function Phase2Content({
                             </thead>
                             <tbody>
                                 {[
-                                    { key: 'type', label: 'Type' },
-                                    { key: 'ville', label: 'Ville' },
+                                    { key: 'type', label: tr('Type', 'Type') },
+                                    { key: 'ville', label: tr('Ville', 'City') },
                                     { key: 'accreditation', label: 'Accreditation' },
-                                    { key: 'cout_annuel', label: 'Cout annuel' },
-                                    { key: 'taux_insertion', label: 'Taux insertion' },
-                                    { key: 'nb_filieres', label: 'Nb filieres' },
+                                    { key: 'cout_annuel', label: tr('Cout annuel', 'Annual cost') },
+                                    { key: 'taux_insertion', label: tr('Taux insertion', 'Employment rate') },
+                                    { key: 'nb_filieres', label: tr('Nb filieres', 'No. of programmes') },
                                 ].map((row, ri) => (
                                     <tr key={row.key} style={{ background: ri % 2 === 0 ? WHITE : GRAY_LIGHT }}>
                                         <td style={{ padding: '10px 14px', fontWeight: 600, color: NAVY }}>{row.label}</td>
@@ -763,7 +815,7 @@ function Phase2Content({
 
             {/* Criteria Selection */}
             <div style={styles.card}>
-                <h3 style={styles.cardTitle}>Criteres de selection importants pour vous</h3>
+                <h3 style={styles.cardTitle}>{tr('Criteres de selection importants pour vous', 'Selection criteria that matter to you')}</h3>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {CRITERIA_LIST.map(c => (
                         <span
@@ -778,13 +830,13 @@ function Phase2Content({
             </div>
 
             <div style={styles.btnNav}>
-                <button style={styles.btnOutline} onClick={onPrev}>Precedent</button>
+                <button style={styles.btnOutline} onClick={onPrev}>{tr('Precedent', 'Previous')}</button>
                 <button
                     style={{ ...styles.btn, ...(selectedEcoles.length === 0 ? styles.btnDisabled : {}) }}
                     disabled={selectedEcoles.length === 0 || loading}
                     onClick={submitComparison}
                 >
-                    {loading ? 'Envoi...' : 'Valider et continuer'}
+                    {loading ? tr('Envoi...', 'Sending...') : tr('Valider et continuer', 'Submit and continue')}
                 </button>
             </div>
         </div>
@@ -811,7 +863,7 @@ function Phase3Content({
             });
             setMarketAnalysis(res.data);
         } catch (e) {
-            alert('Erreur lors de l\'analyse du marche');
+            alert(tr('Erreur lors de l\'analyse du marche', 'Error while analysing the job market'));
         }
         setAnalysisLoading(false);
     };
@@ -858,7 +910,7 @@ function Phase3Content({
             setProfile(prev => ({ ...prev, ...(res.data.profile || {}), current_phase: 4 }));
             onNext();
         } catch (e) {
-            alert('Erreur lors de la sauvegarde du choix');
+            alert(tr('Erreur lors de la sauvegarde du choix', 'Error while saving your choice'));
         }
         setLoading(false);
     };
@@ -869,20 +921,20 @@ function Phase3Content({
         <div>
             {/* Market Analysis */}
             <div style={styles.card}>
-                <h3 style={styles.cardTitle}>Analyse du marche de l'emploi</h3>
+                <h3 style={styles.cardTitle}>{tr("Analyse du marche de l'emploi", 'Job market analysis')}</h3>
                 <p style={styles.cardDesc}>
-                    Obtenez une analyse IA du marche de l'emploi en lien avec votre profil et les specialites disponibles.
+                    {tr("Obtenez une analyse IA du marche de l'emploi en lien avec votre profil et les specialites disponibles.", 'Get an AI analysis of the job market related to your profile and the available specialities.')}
                 </p>
 
                 {!marketAnalysis && !analysisLoading && (
                     <div style={{ textAlign: 'center', padding: 16 }}>
                         <button style={{ ...styles.btn, padding: '14px 36px' }} onClick={fetchAnalysis}>
-                            Obtenir l'analyse du marche
+                            {tr("Obtenir l'analyse du marche", 'Get the market analysis')}
                         </button>
                     </div>
                 )}
 
-                {analysisLoading && <LoadingSpinner text="Analyse du marche en cours" />}
+                {analysisLoading && <LoadingSpinner text={tr("Analyse du marche en cours", 'Market analysis in progress')} />}
 
                 {marketAnalysis && (
                     <div style={{
@@ -897,7 +949,7 @@ function Phase3Content({
             {/* Filieres of selected ecoles */}
             {selectedEcoles.length > 0 && (
                 <div style={styles.card}>
-                    <h3 style={styles.cardTitle}>Filieres disponibles dans vos ecoles</h3>
+                    <h3 style={styles.cardTitle}>{tr('Filieres disponibles dans vos ecoles', 'Programmes available at your schools')}</h3>
                     <div style={{
                         display: 'grid',
                         gridTemplateColumns: isMobile() ? '1fr' : 'repeat(2, 1fr)',
@@ -917,7 +969,7 @@ function Phase3Content({
                                         </span>
                                     ))}
                                     {(!ecole.filieres || ecole.filieres.length === 0) && (
-                                        <span style={{ fontSize: 12, color: GRAY }}>Aucune filiere listee</span>
+                                        <span style={{ fontSize: 12, color: GRAY }}>{tr('Aucune filiere listee', 'No programme listed')}</span>
                                     )}
                                 </div>
                             </div>
@@ -928,10 +980,10 @@ function Phase3Content({
 
             {/* Selection */}
             <div style={styles.card}>
-                <h3 style={styles.cardTitle}>Votre choix</h3>
+                <h3 style={styles.cardTitle}>{tr('Votre choix', 'Your choice')}</h3>
 
                 <div style={{ marginBottom: 20 }}>
-                    <label style={styles.label}>Ecole cible</label>
+                    <label style={styles.label}>{tr('Ecole cible', 'Target school')}</label>
                     <select
                         style={styles.select}
                         value={chosenEcole || ''}
@@ -941,7 +993,7 @@ function Phase3Content({
                             setChosenSpecialiteSecours('');
                         }}
                     >
-                        <option value="">-- Choisissez un etablissement --</option>
+                        <option value="">{tr('-- Choisissez un etablissement --', '-- Choose an institution --')}</option>
                         {selectedEcoles.map(e => (
                             <option key={e.id} value={e.id}>{e.nom || e.name}</option>
                         ))}
@@ -949,14 +1001,14 @@ function Phase3Content({
                 </div>
 
                 <div style={{ marginBottom: 20 }}>
-                    <label style={styles.label}>Specialite principale</label>
+                    <label style={styles.label}>{tr('Specialite principale', 'Main speciality')}</label>
                     <select
                         style={styles.select}
                         value={chosenSpecialite || ''}
                         onChange={e => setChosenSpecialite(e.target.value)}
                         disabled={!chosenEcole}
                     >
-                        <option value="">-- Choisissez une specialite --</option>
+                        <option value="">{tr('-- Choisissez une specialite --', '-- Choose a speciality --')}</option>
                         {currentFiliereSpecialites.length > 0 ? (
                             currentFiliereSpecialites.map(s => (
                                 <option key={s.id} value={s.id}>{s.name}</option>
@@ -970,14 +1022,14 @@ function Phase3Content({
                 </div>
 
                 <div style={{ marginBottom: 20 }}>
-                    <label style={styles.label}>Specialite de secours (optionnel)</label>
+                    <label style={styles.label}>{tr('Specialite de secours (optionnel)', 'Backup speciality (optional)')}</label>
                     <select
                         style={styles.select}
                         value={chosenSpecialiteSecours || ''}
                         onChange={e => setChosenSpecialiteSecours(e.target.value)}
                         disabled={!chosenEcole}
                     >
-                        <option value="">-- Choisissez une specialite de secours --</option>
+                        <option value="">{tr('-- Choisissez une specialite de secours --', '-- Choose a backup speciality --')}</option>
                         {currentFiliereSpecialites.length > 0 ? (
                             currentFiliereSpecialites.filter(s => s.id !== chosenSpecialite).map(s => (
                                 <option key={s.id} value={s.id}>{s.name}</option>
@@ -994,13 +1046,13 @@ function Phase3Content({
             </div>
 
             <div style={styles.btnNav}>
-                <button style={styles.btnOutline} onClick={onPrev}>Precedent</button>
+                <button style={styles.btnOutline} onClick={onPrev}>{tr('Precedent', 'Previous')}</button>
                 <button
                     style={{ ...styles.btn, ...(!canSubmit ? styles.btnDisabled : {}) }}
                     disabled={!canSubmit || loading}
                     onClick={submitChoice}
                 >
-                    {loading ? 'Envoi...' : 'Valider mon choix'}
+                    {loading ? tr('Envoi...', 'Sending...') : tr('Valider mon choix', 'Confirm my choice')}
                 </button>
             </div>
         </div>
@@ -1031,7 +1083,7 @@ function Phase4Content({
             });
             setMotivationLetter(res.data.letter || res.data.content || res.data.text || '');
         } catch (e) {
-            alert('Erreur lors de la generation de la lettre');
+            alert(tr('Erreur lors de la generation de la lettre', 'Error while generating the letter'));
         }
         setLoading(false);
     };
@@ -1053,7 +1105,7 @@ function Phase4Content({
             setInterviewQuestions(res.data.questions || []);
             setInterviewAnswers({});
         } catch (e) {
-            alert('Erreur lors de la generation des questions');
+            alert(tr('Erreur lors de la generation des questions', 'Error while generating the questions'));
         }
         setLoading(false);
     };
@@ -1067,7 +1119,7 @@ function Phase4Content({
             });
             setInterviewFeedback(res.data.feedback || res.data.text || '');
         } catch (e) {
-            alert('Erreur lors de l\'evaluation des reponses');
+            alert(tr('Erreur lors de l\'evaluation des reponses', 'Error while evaluating the answers'));
         }
         setLoading(false);
     };
@@ -1092,7 +1144,7 @@ function Phase4Content({
             setCompleted(true);
             setProfile(prev => ({ ...prev, ...(res.data.profile || {}), completed: true }));
         } catch (e) {
-            alert('Erreur lors de la finalisation');
+            alert(tr('Erreur lors de la finalisation', 'Error while finalising'));
         }
         setLoading(false);
     };
@@ -1103,11 +1155,10 @@ function Phase4Content({
             <div style={styles.successBox}>
                 <div style={{ fontSize: 56, marginBottom: 16 }}>&#127891;</div>
                 <h2 style={{ fontSize: 26, fontWeight: 800, margin: '0 0 12px' }}>
-                    Felicitations !
+                    {tr('Felicitations !', 'Congratulations!')}
                 </h2>
                 <p style={{ fontSize: 16, opacity: 0.9, lineHeight: 1.6, maxWidth: 500, margin: '0 auto 24px' }}>
-                    Votre parcours d'orientation est termine. Vous avez maintenant toutes les cles
-                    pour reussir votre entree dans l'enseignement superieur.
+                    {tr("Votre parcours d'orientation est termine. Vous avez maintenant toutes les cles pour reussir votre entree dans l'enseignement superieur.", 'Your orientation journey is complete. You now have all the keys to succeed in your entry into higher education.')}
                 </p>
 
                 {profile && (
@@ -1115,25 +1166,25 @@ function Phase4Content({
                         background: 'rgba(255,255,255,0.15)', borderRadius: 14, padding: 20,
                         textAlign: 'left', maxWidth: 500, margin: '0 auto',
                     }}>
-                        <h4 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>Recapitulatif</h4>
+                        <h4 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>{tr('Recapitulatif', 'Summary')}</h4>
                         {profile.profile_type && (
                             <div style={{ marginBottom: 8, fontSize: 14 }}>
-                                <strong>Profil :</strong> {profile.profile_type}
+                                <strong>{tr('Profil :', 'Profile:')}</strong> {profile.profile_type}
                             </div>
                         )}
                         {profile.chosen_ecole_name && (
                             <div style={{ marginBottom: 8, fontSize: 14 }}>
-                                <strong>Ecole :</strong> {profile.chosen_ecole_name}
+                                <strong>{tr('Ecole :', 'School:')}</strong> {profile.chosen_ecole_name}
                             </div>
                         )}
                         {profile.specialite_principale && (
                             <div style={{ marginBottom: 8, fontSize: 14 }}>
-                                <strong>Specialite :</strong> {profile.specialite_principale}
+                                <strong>{tr('Specialite :', 'Speciality:')}</strong> {profile.specialite_principale}
                             </div>
                         )}
                         {profile.specialite_secours && (
                             <div style={{ marginBottom: 8, fontSize: 14 }}>
-                                <strong>Plan B :</strong> {profile.specialite_secours}
+                                <strong>{tr('Plan B :', 'Plan B:')}</strong> {profile.specialite_secours}
                             </div>
                         )}
                     </div>
@@ -1143,7 +1194,7 @@ function Phase4Content({
                     style={{ ...styles.btn, background: WHITE, color: NAVY, marginTop: 24, padding: '14px 36px' }}
                     onClick={() => window.location.href = '/dashboard'}
                 >
-                    Retour au tableau de bord
+                    {tr('Retour au tableau de bord', 'Back to dashboard')}
                 </button>
             </div>
         );
@@ -1154,21 +1205,20 @@ function Phase4Content({
         return (
             <div>
                 <div style={styles.card}>
-                    <h3 style={styles.cardTitle}>Lettre de motivation</h3>
+                    <h3 style={styles.cardTitle}>{tr('Lettre de motivation', 'Motivation letter')}</h3>
                     <p style={styles.cardDesc}>
-                        Generez une lettre de motivation personnalisee basee sur votre profil,
-                        l'ecole et la specialite choisies.
+                        {tr("Generez une lettre de motivation personnalisee basee sur votre profil, l'ecole et la specialite choisies.", 'Generate a personalised motivation letter based on your profile and your chosen school and speciality.')}
                     </p>
 
                     {!motivationLetter && !loading && (
                         <div style={{ textAlign: 'center', padding: 20 }}>
                             <button style={{ ...styles.btn, padding: '14px 36px', fontSize: 16 }} onClick={generateLetter}>
-                                Generer ma lettre de motivation
+                                {tr('Generer ma lettre de motivation', 'Generate my motivation letter')}
                             </button>
                         </div>
                     )}
 
-                    {loading && !motivationLetter && <LoadingSpinner text="Redaction de votre lettre" />}
+                    {loading && !motivationLetter && <LoadingSpinner text={tr("Redaction de votre lettre", 'Writing your letter')} />}
 
                     {motivationLetter && (
                         <div>
@@ -1185,7 +1235,7 @@ function Phase4Content({
                                     style={{ ...styles.btn, background: copySuccess ? GREEN : TEAL }}
                                     onClick={copyLetter}
                                 >
-                                    {copySuccess ? 'Copie !' : 'Copier la lettre'}
+                                    {copySuccess ? tr('Copie !', 'Copied!') : tr('Copier la lettre', 'Copy the letter')}
                                 </button>
                             </div>
                         </div>
@@ -1193,9 +1243,9 @@ function Phase4Content({
                 </div>
 
                 <div style={styles.btnNav}>
-                    <button style={styles.btnOutline} onClick={onPrev}>Precedent</button>
+                    <button style={styles.btnOutline} onClick={onPrev}>{tr('Precedent', 'Previous')}</button>
                     <button style={styles.btn} onClick={() => setSubStep(1)}>
-                        Etape suivante : Entretien
+                        {tr('Etape suivante : Entretien', 'Next step: Interview')}
                     </button>
                 </div>
             </div>
@@ -1207,21 +1257,20 @@ function Phase4Content({
         return (
             <div>
                 <div style={styles.card}>
-                    <h3 style={styles.cardTitle}>Simulation d'entretien</h3>
+                    <h3 style={styles.cardTitle}>{tr("Simulation d'entretien", 'Interview simulation')}</h3>
                     <p style={styles.cardDesc}>
-                        Preparez-vous a l'entretien d'admission en repondant a des questions
-                        generees par l'IA, adaptees a votre profil et a votre ecole cible.
+                        {tr("Preparez-vous a l'entretien d'admission en repondant a des questions generees par l'IA, adaptees a votre profil et a votre ecole cible.", 'Prepare for the admission interview by answering AI-generated questions tailored to your profile and your target school.')}
                     </p>
 
                     {interviewQuestions.length === 0 && !loading && (
                         <div style={{ textAlign: 'center', padding: 20 }}>
                             <button style={{ ...styles.btn, padding: '14px 36px', fontSize: 16 }} onClick={getInterviewQuestions}>
-                                Demarrer la simulation
+                                {tr('Demarrer la simulation', 'Start the simulation')}
                             </button>
                         </div>
                     )}
 
-                    {loading && interviewQuestions.length === 0 && <LoadingSpinner text="Preparation des questions" />}
+                    {loading && interviewQuestions.length === 0 && <LoadingSpinner text={tr("Preparation des questions", 'Preparing the questions')} />}
 
                     {interviewQuestions.length > 0 && !interviewFeedback && (
                         <div>
@@ -1231,11 +1280,11 @@ function Phase4Content({
                                     borderBottom: i < interviewQuestions.length - 1 ? '1px solid #f0f0f0' : 'none',
                                 }}>
                                     <p style={{ fontSize: 14, fontWeight: 700, color: NAVY, marginBottom: 10 }}>
-                                        Question {i + 1} : {typeof q === 'string' ? q : q.text || q.question}
+                                        {tr('Question', 'Question')} {i + 1}{tr(' :', ':')} {typeof q === 'string' ? q : q.text || q.question}
                                     </p>
                                     <textarea
                                         style={styles.textarea}
-                                        placeholder="Votre reponse..."
+                                        placeholder={tr("Votre reponse...", 'Your answer...')}
                                         value={interviewAnswers[i] || ''}
                                         onChange={e => setInterviewAnswers(prev => ({ ...prev, [i]: e.target.value }))}
                                     />
@@ -1248,19 +1297,19 @@ function Phase4Content({
                                     disabled={!allQuestionsAnswered || loading}
                                     onClick={submitInterviewAnswers}
                                 >
-                                    {loading ? 'Evaluation en cours...' : 'Soumettre mes reponses'}
+                                    {loading ? tr('Evaluation en cours...', 'Evaluation in progress...') : tr('Soumettre mes reponses', 'Submit my answers')}
                                 </button>
                             </div>
                         </div>
                     )}
 
                     {loading && interviewQuestions.length > 0 && !interviewFeedback && (
-                        <LoadingSpinner text="Evaluation de vos reponses" />
+                        <LoadingSpinner text={tr("Evaluation de vos reponses", 'Evaluating your answers')} />
                     )}
 
                     {interviewFeedback && (
                         <div>
-                            <h4 style={styles.sectionTitle}>Feedback de l'IA</h4>
+                            <h4 style={styles.sectionTitle}>{tr("Feedback de l'IA", 'AI feedback')}</h4>
                             <div style={{
                                 background: TEAL_LIGHT, borderRadius: 12, padding: 20,
                                 fontSize: 14, lineHeight: 1.7, color: NAVY, whiteSpace: 'pre-wrap',
@@ -1273,10 +1322,10 @@ function Phase4Content({
 
                 <div style={styles.btnNav}>
                     <button style={styles.btnOutline} onClick={() => setSubStep(0)}>
-                        Precedent
+                        {tr('Precedent', 'Previous')}
                     </button>
                     <button style={styles.btn} onClick={() => setSubStep(2)}>
-                        Etape suivante : Passeport
+                        {tr('Etape suivante : Passeport', 'Next step: Passport')}
                     </button>
                 </div>
             </div>
@@ -1287,32 +1336,32 @@ function Phase4Content({
     if (subStep === 2) {
         const tips = [
             {
-                title: 'Gestion de l\'autonomie',
+                title: tr('Gestion de l\'autonomie', 'Managing your independence'),
                 items: [
-                    'Apprenez a gerer votre emploi du temps sans encadrement strict.',
-                    'Fixez-vous des objectifs hebdomadaires et mensuels.',
-                    'Utilisez un agenda ou une application de productivite.',
-                    'Developpez votre discipline personnelle des maintenant.',
+                    tr('Apprenez a gerer votre emploi du temps sans encadrement strict.', 'Learn to manage your schedule without strict supervision.'),
+                    tr('Fixez-vous des objectifs hebdomadaires et mensuels.', 'Set weekly and monthly goals.'),
+                    tr('Utilisez un agenda ou une application de productivite.', 'Use a planner or a productivity app.'),
+                    tr('Developpez votre discipline personnelle des maintenant.', 'Build your personal discipline starting now.'),
                 ],
             },
             {
-                title: 'Methodes de travail universitaire',
+                title: tr('Methodes de travail universitaire', 'University study methods'),
                 items: [
-                    'Prenez des notes actives pendant les cours (mots-cles, schemas).',
-                    'Revisez regulierement, pas seulement avant les examens.',
-                    'Formez des groupes d\'etude avec vos camarades.',
-                    'Utilisez les ressources de la bibliotheque et en ligne.',
-                    'Participez aux travaux diriges et travaux pratiques.',
+                    tr('Prenez des notes actives pendant les cours (mots-cles, schemas).', 'Take active notes during lectures (keywords, diagrams).'),
+                    tr('Revisez regulierement, pas seulement avant les examens.', 'Revise regularly, not only before exams.'),
+                    tr('Formez des groupes d\'etude avec vos camarades.', 'Form study groups with your classmates.'),
+                    tr('Utilisez les ressources de la bibliotheque et en ligne.', 'Use library and online resources.'),
+                    tr('Participez aux travaux diriges et travaux pratiques.', 'Take part in tutorials and practical sessions.'),
                 ],
             },
             {
-                title: 'Transition lycee-superieur',
+                title: tr('Transition lycee-superieur', 'High school to university transition'),
                 items: [
-                    'Le rythme est plus intense : preparez-vous mentalement.',
-                    'Les professeurs ne verifieront pas vos devoirs systematiquement.',
-                    'La recherche personnelle devient essentielle.',
-                    'Engagez-vous dans les associations etudiantes pour vous integrer.',
-                    'N\'hesitez pas a consulter le service d\'orientation de l\'ecole.',
+                    tr('Le rythme est plus intense : preparez-vous mentalement.', 'The pace is more intense: prepare yourself mentally.'),
+                    tr('Les professeurs ne verifieront pas vos devoirs systematiquement.', 'Lecturers will not systematically check your homework.'),
+                    tr('La recherche personnelle devient essentielle.', 'Personal research becomes essential.'),
+                    tr('Engagez-vous dans les associations etudiantes pour vous integrer.', 'Get involved in student associations to integrate.'),
+                    tr('N\'hesitez pas a consulter le service d\'orientation de l\'ecole.', "Do not hesitate to consult the school's guidance service."),
                 ],
             },
         ];
@@ -1320,9 +1369,9 @@ function Phase4Content({
         return (
             <div>
                 <div style={styles.card}>
-                    <h3 style={styles.cardTitle}>Passeport universitaire</h3>
+                    <h3 style={styles.cardTitle}>{tr('Passeport universitaire', 'University passport')}</h3>
                     <p style={styles.cardDesc}>
-                        Conseils pratiques et checklist pour bien preparer votre entree dans l'enseignement superieur.
+                        {tr("Conseils pratiques et checklist pour bien preparer votre entree dans l'enseignement superieur.", 'Practical tips and a checklist to prepare well for your entry into higher education.')}
                     </p>
 
                     {tips.map((section, si) => (
@@ -1343,9 +1392,9 @@ function Phase4Content({
                 </div>
 
                 <div style={styles.card}>
-                    <h3 style={styles.cardTitle}>Checklist de documents a preparer</h3>
+                    <h3 style={styles.cardTitle}>{tr('Checklist de documents a preparer', 'Checklist of documents to prepare')}</h3>
                     <p style={styles.cardDesc}>
-                        Cochez chaque document au fur et a mesure que vous le rassemblez.
+                        {tr('Cochez chaque document au fur et a mesure que vous le rassemblez.', 'Tick each document as you gather it.')}
                     </p>
 
                     {CHECKLIST_DOCS.map(doc => (
@@ -1377,7 +1426,7 @@ function Phase4Content({
                             }}
                             onClick={() => toggleDoc(doc.id)}
                             >
-                                {doc.label}
+                                {tr(doc.label, doc.en)}
                             </span>
                         </label>
                     ))}
@@ -1386,20 +1435,20 @@ function Phase4Content({
                         marginTop: 16, padding: '12px 16px', borderRadius: 10,
                         background: NAVY_LIGHT, fontSize: 13, color: NAVY, fontWeight: 600,
                     }}>
-                        {checkedDocs.length} / {CHECKLIST_DOCS.length} documents prepares
+                        {checkedDocs.length} / {CHECKLIST_DOCS.length} {tr('documents prepares', 'documents prepared')}
                     </div>
                 </div>
 
                 <div style={styles.btnNav}>
                     <button style={styles.btnOutline} onClick={() => setSubStep(1)}>
-                        Precedent
+                        {tr('Precedent', 'Previous')}
                     </button>
                     <button
                         style={{ ...styles.btn, padding: '14px 36px', fontSize: 16 }}
                         disabled={loading}
                         onClick={completeOrientation}
                     >
-                        {loading ? 'Finalisation...' : 'Terminer mon orientation'}
+                        {loading ? tr('Finalisation...', 'Finalising...') : tr('Terminer mon orientation', 'Complete my orientation')}
                     </button>
                 </div>
             </div>
@@ -1471,7 +1520,7 @@ export default function Orientation() {
                 if (p.specialite_principale) setChosenSpecialite(p.specialite_principale);
                 if (p.specialite_secours) setChosenSpecialiteSecours(p.specialite_secours);
             } catch (e) {
-                setInitError('Impossible de demarrer le module d\'orientation. Veuillez vous connecter.');
+                setInitError(true);
             }
             setLoading(false);
         };
@@ -1498,10 +1547,10 @@ export default function Orientation() {
         return (
             <div style={styles.page}>
                 <div style={styles.hero}>
-                    <h1 style={styles.heroTitle}>Orientation Scolaire & Professionnelle</h1>
+                    <h1 style={styles.heroTitle}>{tr('Orientation Scolaire & Professionnelle', 'School & Career Guidance')}</h1>
                 </div>
                 <div style={{ ...styles.container, marginTop: 40 }}>
-                    <LoadingSpinner text="Initialisation du module" />
+                    <LoadingSpinner text={tr("Initialisation du module", 'Initialising the module')} />
                 </div>
             </div>
         );
@@ -1511,16 +1560,16 @@ export default function Orientation() {
         return (
             <div style={styles.page}>
                 <div style={styles.hero}>
-                    <h1 style={styles.heroTitle}>Orientation Scolaire & Professionnelle</h1>
+                    <h1 style={styles.heroTitle}>{tr('Orientation Scolaire & Professionnelle', 'School & Career Guidance')}</h1>
                 </div>
                 <div style={{ ...styles.container, marginTop: 40 }}>
                     <div style={{ ...styles.card, textAlign: 'center' }}>
-                        <p style={{ color: RED, fontWeight: 600, fontSize: 15 }}>{initError}</p>
+                        <p style={{ color: RED, fontWeight: 600, fontSize: 15 }}>{tr('Impossible de demarrer le module d\'orientation. Veuillez vous connecter.', 'Unable to start the orientation module. Please log in.')}</p>
                         <button
                             style={{ ...styles.btn, marginTop: 16 }}
                             onClick={() => window.location.href = '/login'}
                         >
-                            Se connecter
+                            {tr('Se connecter', 'Log in')}
                         </button>
                     </div>
                 </div>
@@ -1532,9 +1581,9 @@ export default function Orientation() {
         <div style={styles.page}>
             {/* Hero */}
             <div style={styles.hero}>
-                <h1 style={styles.heroTitle}>Orientation Scolaire & Professionnelle</h1>
+                <h1 style={styles.heroTitle}>{tr('Orientation Scolaire & Professionnelle', 'School & Career Guidance')}</h1>
                 <p style={styles.heroSub}>
-                    Un parcours en 4 etapes pour trouver votre voie dans l'enseignement superieur
+                    {tr("Un parcours en 4 etapes pour trouver votre voie dans l'enseignement superieur", 'A 4-step journey to find your path in higher education')}
                 </p>
             </div>
 

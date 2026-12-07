@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { tr, isEn } from '../../i18n';
 
 export const K = {
     green: '#0E7A4F',
@@ -28,26 +29,26 @@ const cycleLabel = (user) => {
     if (/^HND/i.test(n)) return 'HND';
     if (/^L/i.test(n)) return 'Licence';
     if (/^M/i.test(n)) return 'Master';
-    return n || 'Étudiant';
+    return n || tr('Étudiant', 'Student');
 };
 
-export const levelLabel = (user) => (user?.niveau ? levelAccess(user).label : '') + (user?.semestre ? ` • Semestre ${user.semestre}` : '');
+export const levelLabel = (user) => (user?.niveau ? levelAccess(user).label : '') + (user?.semestre ? ` • ${tr('Semestre', 'Semester')} ${user.semestre}` : '');
 
 /** "1 et 2", "1, 2, 3 et 4"… */
-export const semText = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : String(l[0] ?? ''));
-const ORD = ['', '1ère année', '2e année', '3e année'];
+export const semText = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} ${tr('et', 'and')} ${l[l.length - 1]}` : String(l[0] ?? ''));
+const ORD = () => ['', tr('1ère année', '1st year'), tr('2e année', '2nd year'), tr('3e année', '3rd year')];
 // Niveaux du cahier des charges (30/11/2026) : Niveau N = semestres 1 a 2N, cumulatif.
 // 1 Debut BTS, 2 BTS, 3 Licence (BTS 3 en sante), 4 Master 1, 5 Master 2 (S1 a S9) ; HND : niveaux 1 et 2.
 export const levelAccess = (user, max) => {
     const s = String(user?.niveau || '').toUpperCase(), d = Number((s.match(/\d/) || [0])[0]) || 1;
     const hnd = /^HND/.test(s);
     const n = /^L/.test(s) ? 3 : /^M/.test(s) ? 3 + d : Math.min(d, 5);
-    const name = hnd ? `HND ${n}` : ({ 1: 'Début BTS', 2: 'BTS', 3: /^BTS/.test(s) ? 'BTS 3' : 'Licence', 4: 'Master 1', 5: 'Master 2' })[n];
+    const name = hnd ? `HND ${n}` : ({ 1: tr('Début BTS', 'BTS Start'), 2: 'BTS', 3: /^BTS/.test(s) ? 'BTS 3' : tr('Licence', 'Bachelor\'s'), 4: 'Master 1', 5: 'Master 2' })[n];
     const semsOf = (k) => Array.from({ length: k === 5 ? 9 : 2 * k }, (_, i) => i + 1);
     const sems = semsOf(n), top = max || (hnd ? 2 : 5);
     const more = n < top ? semsOf(n + 1).filter(x => !sems.includes(x)) : [];
-    return { n, title: `Niveau ${n}`, name, label: `Niveau ${n} (${name})`, sems, year: ORD[Math.min(n, 3)] || '',
-        next: more.length ? `${more.length > 1 ? `Les semestres ${semText(more)} seront disponibles` : `Le semestre ${more[0]} sera disponible`} au Niveau ${n + 1}.` : null };
+    return { n, title: `${tr('Niveau', 'Level')} ${n}`, name, label: `${tr('Niveau', 'Level')} ${n} (${name})`, sems, year: ORD()[Math.min(n, 3)] || '',
+        next: more.length ? `${more.length > 1 ? tr(`Les semestres ${semText(more)} seront disponibles`, `Semesters ${semText(more)} will be available`) : tr(`Le semestre ${more[0]} sera disponible`, `Semester ${more[0]} will be available`)} ${tr('au Niveau', 'at Level')} ${n + 1}.` : null };
 };
 
 /** Carre "IA" du logo (maquettes). */
@@ -71,27 +72,27 @@ function Brand() {
             <AppLogo size={40} />
             <span>
                 <span style={{ display: 'block', fontWeight: 800, fontSize: 19, color: K.text, letterSpacing: -.2, lineHeight: 1.1 }}>INSAM-IA</span>
-                <span style={{ display: 'block', fontSize: 11, color: K.muted, marginTop: 2 }}>Apprendre • Réviser • Réussir</span>
+                <span style={{ display: 'block', fontSize: 11, color: K.muted, marginTop: 2 }}>{tr('Apprendre • Réviser • Réussir', 'Learn • Revise • Succeed')}</span>
             </span>
         </Link>
     );
 }
 
 // Menu lateral (maquette 10:10, premiere version).
-const MENU_TOP = [
-    { to: '/dashboard', label: 'Accueil', icon: 'fa-house' },
-    { to: '/profil', label: 'Mon espace', icon: 'fa-user' },
-    { to: '/session-bts/sujets?tab=anciens', label: 'Anciens sujets', icon: 'fa-folder' },
-    { to: '/communaute', label: 'Forum', icon: 'fa-comment-dots' },
+const MENU_TOP = () => [
+    { to: '/dashboard', label: tr('Accueil', 'Home'), icon: 'fa-house' },
+    { to: '/profil', label: tr('Mon espace', 'My space'), icon: 'fa-user' },
+    { to: '/session-bts/sujets?tab=anciens', label: tr('Anciens sujets', 'Past papers'), icon: 'fa-folder' },
+    { to: '/communaute', label: tr('Forum', 'Forum'), icon: 'fa-comment-dots' },
 ];
-const MENU_MID = [
-    { to: '/assistant', label: 'Assistant IA', icon: 'fa-robot' },
-    { to: '/formations', label: 'Programmes de formation (PI)', icon: 'fa-book-open', badge: 'Nouveau' },
+const MENU_MID = () => [
+    { to: '/assistant', label: tr('Assistant IA', 'AI Assistant'), icon: 'fa-robot' },
+    { to: '/formations', label: tr('Programmes de formation (PI)', 'Training programmes (PI)'), icon: 'fa-book-open', badge: tr('Nouveau', 'New') },
 ];
-const MENU_REV = [
-    { to: '/revision', label: 'Révision', sub: 'Revoir vos cours et suivre votre progression', icon: 'fa-arrows-rotate' },
-    { to: '/quiz', label: 'Exercices & Quiz', sub: 'Testez vos connaissances', icon: 'fa-clipboard-check' },
-    { to: '/progression', label: 'Ma progression', sub: 'Suivez votre évolution', icon: 'fa-chart-line', strong: true },
+const MENU_REV = () => [
+    { to: '/revision', label: tr('Révision', 'Revision'), sub: tr('Revoir vos cours et suivre votre progression', 'Review your courses and track your progress'), icon: 'fa-arrows-rotate' },
+    { to: '/quiz', label: tr('Exercices & Quiz', 'Exercises & Quizzes'), sub: tr('Testez vos connaissances', 'Test your knowledge'), icon: 'fa-clipboard-check' },
+    { to: '/progression', label: tr('Ma progression', 'My progress'), sub: tr('Suivez votre évolution', 'Track your improvement'), icon: 'fa-chart-line', strong: true },
 ];
 
 export function SideMenu({ open, onClose }) {
@@ -153,53 +154,53 @@ export function SideMenu({ open, onClose }) {
             <aside className={`sm ${open ? 'open' : ''}`} aria-hidden={!open}>
                 <div className="sm-head">
                     <Brand />
-                    <button className="sm-x" onClick={onClose} aria-label="Fermer le menu"><i className="fas fa-xmark" /></button>
+                    <button className="sm-x" onClick={onClose} aria-label={tr('Fermer le menu', 'Close menu')}><i className="fas fa-xmark" /></button>
                 </div>
                 <div className="sm-profile">
                     <span className="sm-av"><i className="fas fa-user" /><em><i className="fas fa-check" /></em></span>
                     <span style={{ minWidth: 0 }}>
                         <b style={{ display: 'block', fontSize: 15, color: K.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</b>
-                        <small style={{ color: K.muted, fontSize: 12 }}>Étudiant INSAM-IA</small>
+                        <small style={{ color: K.muted, fontSize: 12 }}>{tr('Étudiant INSAM-IA', 'INSAM-IA Student')}</small>
                     </span>
-                    <button className="sm-chip" onClick={() => go('/inscription-academique')} title="Modifier mon parcours">
+                    <button className="sm-chip" onClick={() => go('/inscription-academique')} title={tr('Modifier mon parcours', 'Edit my track')}>
                         {cycleLabel(user)} <i className="fas fa-chevron-down" style={{ fontSize: 9 }} />
                     </button>
                 </div>
                 <div className="sm-list">
-                    {MENU_TOP.map(it => <Item key={it.to} it={it} />)}
+                    {MENU_TOP().map(it => <Item key={it.to} it={it} />)}
                 </div>
                 <div className="sm-sep" />
                 <div className="sm-list">
-                    {MENU_MID.map(it => <Item key={it.to} it={it} />)}
+                    {MENU_MID().map(it => <Item key={it.to} it={it} />)}
                 </div>
-                <div className="sm-sec">Examens BTS</div>
+                <div className="sm-sec">{tr('Examens BTS', 'HND Exams')}</div>
                 <div className="sm-list">
-                    <Rich it={{ to: '/session-bts', label: 'Session Examen BTS', sub: 'Sujets proposés & Anciens BTS', icon: 'fa-award' }} />
+                    <Rich it={{ to: '/session-bts', label: tr('Session Examen BTS', 'HND Exam Session'), sub: tr('Sujets proposés & Anciens BTS', 'Suggested papers & Past HND papers'), icon: 'fa-award' }} />
                 </div>
-                <div className="sm-sec">Révision &amp; évaluation</div>
+                <div className="sm-sec">{tr('Révision & évaluation', 'Revision & assessment')}</div>
                 <div className="sm-list">
-                    {MENU_REV.map(it => <Rich key={it.to} it={it} />)}
+                    {MENU_REV().map(it => <Rich key={it.to} it={it} />)}
                 </div>
                 <div className="sm-sep" />
                 <div className="sm-list">
-                    <Item it={{ to: '/profil', label: 'Paramètres', icon: 'fa-gear' }} />
+                    <Item it={{ to: '/profil', label: tr('Paramètres', 'Settings'), icon: 'fa-gear' }} />
                     <button className="sm-item" onClick={async () => { onClose(); await logout(); navigate('/'); }}>
                         <i className="fas fa-right-from-bracket" />
-                        <span className="sm-l">Se déconnecter</span>
+                        <span className="sm-l">{tr('Se déconnecter', 'Log out')}</span>
                         <i className="fas fa-chevron-right sm-chev" />
                     </button>
                 </div>
-                <div className="sm-foot">© 2026 INSAM-IA. Tous droits réservés.</div>
+                <div className="sm-foot">{tr('© 2026 INSAM-IA. Tous droits réservés.', '© 2026 INSAM-IA. All rights reserved.')}</div>
             </aside>
         </>
     );
 }
 
-const TABS = [
-    { to: '/dashboard', label: 'Accueil', icon: 'fa-house' },
-    { to: '/revision', label: 'Révision', icon: 'fa-brain' },
-    { to: '/parcours/examens', label: 'Examens', icon: 'fa-file-circle-check' },
-    { to: '/parcours/plus', label: 'Plus', icon: 'fa-ellipsis' },
+const TABS = () => [
+    { to: '/dashboard', label: tr('Accueil', 'Home'), icon: 'fa-house' },
+    { to: '/revision', label: tr('Révision', 'Revision'), icon: 'fa-brain' },
+    { to: '/parcours/examens', label: tr('Examens', 'Exams'), icon: 'fa-file-circle-check' },
+    { to: '/parcours/plus', label: tr('Plus', 'More'), icon: 'fa-ellipsis' },
 ];
 
 export function AppTabs() {
@@ -217,7 +218,7 @@ export function AppTabs() {
                 @media (max-width: 1020px) { .at { display: flex; } .at-space { display: block; } }
             `}</style>
             <nav className="at">
-                {TABS.map(t => (
+                {TABS().map(t => (
                     <Link key={t.to} to={t.to} className={pathname === t.to || (t.to === '/parcours/plus' && ['/mes-cours', '/progression', '/profil', '/fiches', '/bibliotheque'].some(path => pathname.startsWith(path))) || (t.to !== '/dashboard' && pathname.startsWith(t.to + '/')) ? 'on' : ''}>
                         <i className={`fas ${t.icon}`} />{t.label}
                     </Link>
@@ -267,26 +268,26 @@ export function AppHeader() {
             <header style={{ position: 'sticky', top: 0, zIndex: 50, background: 'rgba(255,255,255,.96)', backdropFilter: 'blur(8px)', borderBottom: `1px solid ${K.line}` }}>
                 <div className="app-header-inner">
                     <Brand />
-                    <nav className="app-desktop-nav" aria-label="Navigation principale">
-                        <Link to="/dashboard">Accueil</Link>
-                        <Link to="/mes-cours">Mes cours</Link>
-                        <Link to="/progression">Progression</Link>
+                    <nav className="app-desktop-nav" aria-label={tr('Navigation principale', 'Main navigation')}>
+                        <Link to="/dashboard">{tr('Accueil', 'Home')}</Link>
+                        <Link to="/mes-cours">{tr('Mes cours', 'My courses')}</Link>
+                        <Link to="/progression">{tr('Progression', 'Progress')}</Link>
                         <Link to="/quiz">Quiz</Link>
                         <details>
-                            <summary>Outils <i className="fas fa-chevron-down" style={{ fontSize: 10 }} /></summary>
+                            <summary>{tr('Outils', 'Tools')} <i className="fas fa-chevron-down" style={{ fontSize: 10 }} /></summary>
                             <div className="app-desktop-tools">
-                                {[...MENU_MID, { to: '/session-bts', label: 'Examens BTS' }, { to: '/session-bts/sujets?tab=anciens', label: 'Anciens sujets' }, ...MENU_REV, { to: '/communaute', label: 'Forum' }].map(it =>
+                                {[...MENU_MID(), { to: '/session-bts', label: tr('Examens BTS', 'HND Exams') }, { to: '/session-bts/sujets?tab=anciens', label: tr('Anciens sujets', 'Past papers') }, ...MENU_REV(), { to: '/communaute', label: tr('Forum', 'Forum') }].map(it =>
                                     <Link key={it.to} to={it.to}>{it.label}</Link>
                                 )}
                             </div>
                         </details>
-                        <Link to="/profil">Mon espace</Link>
+                        <Link to="/profil">{tr('Mon espace', 'My space')}</Link>
                     </nav>
                     <form className="app-header-search" role="search" onSubmit={e => { e.preventDefault(); navigate(`/recherche?q=${encodeURIComponent(search.trim())}`); }}>
                         <i className="fas fa-magnifying-glass" aria-hidden="true" />
-                        <input aria-label="Rechercher une formation" placeholder="Rechercher..." value={search} onChange={e => setSearch(e.target.value)} />
+                        <input aria-label={tr('Rechercher une formation', 'Search for a programme')} placeholder={tr('Rechercher...', 'Search...')} value={search} onChange={e => setSearch(e.target.value)} />
                     </form>
-                    <Link className="app-mobile-search" to="/recherche" aria-label="Rechercher"><i className="fas fa-magnifying-glass" /></Link>
+                    <Link className="app-mobile-search" to="/recherche" aria-label={tr('Rechercher', 'Search')}><i className="fas fa-magnifying-glass" /></Link>
                     <button className="app-menu-button" onClick={() => setOpen(true)} aria-label="Menu" style={{ background: 'none', border: 0, fontSize: 22, color: K.text, cursor: 'pointer', padding: 6 }}>
                         <i className="fas fa-bars" />
                     </button>
@@ -303,7 +304,7 @@ export function AppTitle({ title, sub, right = null, back = true, onBack }) {
     return (
         <div className="student-page-title" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '24px 0 22px' }}>
             {back && (
-                <button onClick={onBack || (() => (window.history.length > 1 ? navigate(-1) : navigate('/dashboard')))} aria-label="Retour"
+                <button onClick={onBack || (() => (window.history.length > 1 ? navigate(-1) : navigate('/dashboard')))} aria-label={tr('Retour', 'Back')}
                     style={{ width: 36, height: 36, borderRadius: '50%', border: 0, background: '#EEF2F5', color: K.text, cursor: 'pointer', flexShrink: 0, fontSize: 15 }}>
                     <i className="fas fa-arrow-left" />
                 </button>
@@ -453,5 +454,5 @@ export function fileUrl(path) {
 
 export function formatSize(bytes) {
     if (!bytes) return 'PDF';
-    return bytes >= 1048576 ? `PDF • ${(bytes / 1048576).toFixed(1).replace('.', ',')} Mo` : `PDF • ${Math.max(1, Math.round(bytes / 1024))} Ko`;
+    return bytes >= 1048576 ? `PDF • ${(bytes / 1048576).toFixed(1).replace('.', isEn() ? '.' : ',')} ${tr('Mo', 'MB')}` : `PDF • ${Math.max(1, Math.round(bytes / 1024))} ${tr('Ko', 'KB')}`;
 }

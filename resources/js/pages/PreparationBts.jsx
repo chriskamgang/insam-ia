@@ -6,13 +6,12 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast';
 import api from '../api';
 import Markdown from '../components/v2/Markdown';
+import { tr, isEn, setUiLang } from '../i18n';
 import MathEditor, { insertAtCursor, needsMath } from '../components/v2/MathEditor';
 import { AppShell, AppTitle, Box, Bar, Ring, GreenButton, GhostButton, Pills, Tip, K } from '../components/v2/app';
 
-// Langue de l'espace : anglais pour la preparation HND (07/12/2026), francais sinon.
-let EN = false;
-const setLang = (l) => { EN = l === 'en' || l === 'HND'; };
-const tr = (fr, en) => (EN ? en : fr);
+// Langue de l'espace : anglais pour la preparation HND (07/12/2026), francais sinon (langue globale de l'interface).
+const setLang = (l) => { if (l === 'en' || l === 'HND') setUiLang('en'); };
 const Loading = ({ text }) => <div style={{ textAlign: 'center', color: K.muted, padding: 30 }}><i className="fas fa-spinner fa-spin" style={{ color: K.green }} /> {text || tr('Chargement…', 'Loading…')}</div>;
 const dur = (m) => (!m ? null : m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}` : `${m} min`);
 // Titre en majuscules -> casse normale, en gardant les sigles entre parentheses (EPS, TEA, MSI…).
@@ -158,7 +157,7 @@ export function BtsEpreuve() {
                             <span style={{ width: 36, height: 36, borderRadius: '50%', background: K.navySoft, color: K.navy, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, flexShrink: 0 }}>{s.numero}</span>
                             <span style={{ flex: 1, minWidth: 0 }}>
                                 <b style={{ display: 'block', fontSize: 14, color: K.navy }}>{s.titre}</b>
-                                <small style={{ color: K.muted }}>{EN ? (!/^Exerci[cs]es/.test(s.titre) ? 'Full exam paper with marking guide' : 'Application exercises with detailed solutions') : s.numero === 1 ? 'Conseillé en travail dirigé, avec le corrigé' : s.numero === 2 ? 'Conseillé en devoir surveillé' : 'Conseillé en examen blanc chronométré'}{s.tentatives ? tr(` • ${s.tentatives} tentative${s.tentatives > 1 ? 's' : ''}`, ` • ${s.tentatives} attempt${s.tentatives > 1 ? 's' : ''}`) : ''}</small>
+                                <small style={{ color: K.muted }}>{isEn() ? (!/^Exerci[cs]es/.test(s.titre) ? 'Full exam paper with marking guide' : 'Application exercises with detailed solutions') : s.numero === 1 ? 'Conseillé en travail dirigé, avec le corrigé' : s.numero === 2 ? 'Conseillé en devoir surveillé' : 'Conseillé en examen blanc chronométré'}{s.tentatives ? tr(` • ${s.tentatives} tentative${s.tentatives > 1 ? 's' : ''}`, ` • ${s.tentatives} attempt${s.tentatives > 1 ? 's' : ''}`) : ''}</small>
                             </span>
                             {s.meilleure_note != null && <b style={{ color: noteColor(s.meilleure_note) }}>{s.meilleure_note}/20</b>}
                             <i className="fas fa-chevron-right" style={{ color: K.muted }} />
@@ -322,7 +321,7 @@ function Comprendre({ sujetId, question, onClose }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                     <i className="fas fa-lightbulb" style={{ fontSize: 22, color: K.gold }} />
                     <b style={{ flex: 1, fontSize: 16, color: K.navy }}>{tr('Comprendre cette question', 'Understand this question')}</b>
-                    <button onClick={onClose} aria-label="Fermer" style={{ border: 0, background: 'none', fontSize: 20, color: K.muted, cursor: 'pointer' }}><i className="fas fa-xmark" /></button>
+                    <button onClick={onClose} aria-label={tr('Fermer', 'Close')} style={{ border: 0, background: 'none', fontSize: 20, color: K.muted, cursor: 'pointer' }}><i className="fas fa-xmark" /></button>
                 </div>
                 {!d && !err && <Loading text={tr('Recherche de la notion dans vos cours…', 'Finding the topic in your courses…')} />}
                 {err && <div style={{ color: K.muted, padding: 12 }}>{err}</div>}
@@ -364,12 +363,12 @@ export function BtsSyntheses() {
     const match = (c, t) => !q || `${c.matiere} ${t}`.toLowerCase().includes(q.toLowerCase());
     return (
         <AppShell>
-            <AppTitle title="Synthèses des cours" sub="L'essentiel de chaque chapitre, par notion" onBack={() => navigate('/parcours/preparation-bts')} />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher une matière ou un chapitre…" style={{ width: '100%', boxSizing: 'border-box', height: 44, borderRadius: 12, border: `1px solid ${K.line}`, padding: '0 14px', fontSize: 14, marginBottom: 12 }} />
+            <AppTitle title={tr('Synthèses des cours', 'Course summaries')} sub={tr("L'essentiel de chaque chapitre, par notion", 'The essentials of each chapter, by topic')} onBack={() => navigate('/parcours/preparation-bts')} />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Rechercher une matière ou un chapitre…', 'Search for a subject or a chapter…')} style={{ width: '100%', boxSizing: 'border-box', height: 44, borderRadius: 12, border: `1px solid ${K.line}`, padding: '0 14px', fontSize: 14, marginBottom: 12 }} />
             {!d && <Loading />}
             {groups.map(([g, list]) => (
                 <div key={g} style={{ marginBottom: 14 }}>
-                    <b style={{ display: 'block', fontSize: 15, margin: '6px 2px 8px' }}>{g}</b>
+                    <b style={{ display: 'block', fontSize: 15, margin: '6px 2px 8px' }}>{g.startsWith('Semestre ') ? tr(g, g.replace('Semestre', 'Semester')) : tr(g, 'HND papers')}</b>
                     {list.map(c => {
                         const chs = c.chapitres.filter(x => match(c, x.title));
                         if (!chs.length) return null;
@@ -388,7 +387,7 @@ export function BtsSyntheses() {
                     })}
                 </div>
             ))}
-            {d && !d.length && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>Aucun cours disponible pour le moment.</Box>}
+            {d && !d.length && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>{tr('Aucun cours disponible pour le moment.', 'No course available at the moment.')}</Box>}
         </AppShell>
     );
 }
@@ -400,18 +399,18 @@ export function BtsSynthese() {
     const [d, setD] = useState(null);
     const [err, setErr] = useState('');
     useEffect(() => {
-        api.post('/api/academic/bts/syntheses', { document_id: doc, chapter_title: ch }).then(r => setD(r.data.synthese)).catch(e => setErr(e.response?.data?.message || 'Synthèse indisponible.'));
+        api.post('/api/academic/bts/syntheses', { document_id: doc, chapter_title: ch }).then(r => setD(r.data.synthese)).catch(e => setErr(e.response?.data?.message || tr('Synthèse indisponible.', 'Summary not available.')));
     }, [doc, ch]);
     const sections = useMemo(() => (d ? d.markdown.split(/^(?=### )/m).filter(x => x.trim().startsWith('###')) : []), [d]);
     useEffect(() => { if (d && n) setTimeout(() => document.getElementById(`notion-${n}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); }, [d, n]);
     return (
         <AppShell>
-            <AppTitle title="Synthèse" sub={ch.replace(/^[^\p{L}\p{N}]+/u, '')} onBack={() => navigate('/parcours/preparation-bts/syntheses')} />
-            {!d && !err && <Loading text="Préparation de la synthèse (la première fois, quelques secondes)…" />}
+            <AppTitle title={tr('Synthèse', 'Summary')} sub={ch.replace(/^[^\p{L}\p{N}]+/u, '')} onBack={() => navigate('/parcours/preparation-bts/syntheses')} />
+            {!d && !err && <Loading text={tr('Préparation de la synthèse (la première fois, quelques secondes)…', 'Preparing the summary (a few seconds the first time)…')} />}
             {err && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>{err}</Box>}
             {d && (
                 <>
-                    <small style={{ display: 'block', color: K.muted, marginBottom: 8 }}>{d.semestre ? `Semestre ${d.semestre} • ` : ''}{d.matiere}</small>
+                    <small style={{ display: 'block', color: K.muted, marginBottom: 8 }}>{d.semestre ? `${tr('Semestre', 'Semester')} ${d.semestre} • ` : ''}{d.matiere}</small>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
                         {d.notions.map(x => <button key={x.slug} onClick={() => document.getElementById(`notion-${x.slug}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} style={{ padding: '6px 12px', borderRadius: 999, border: `1px solid ${K.line}`, background: '#fff', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>{x.titre}</button>)}
                     </div>
@@ -420,7 +419,7 @@ export function BtsSynthese() {
                             <Markdown text={sec} />
                         </Box>
                     ))}
-                    <GhostButton onClick={() => navigate(`/cours/${d.document_id}/revision?t=${encodeURIComponent(d.chapter_title)}`)}><i className="fas fa-book-open" /> Voir le chapitre complet dans le cours</GhostButton>
+                    <GhostButton onClick={() => navigate(`/cours/${d.document_id}/revision?t=${encodeURIComponent(d.chapter_title)}`)}><i className="fas fa-book-open" /> {tr('Voir le chapitre complet dans le cours', 'View the full chapter in the course')}</GhostButton>
                 </>
             )}
         </AppShell>
@@ -439,11 +438,11 @@ export function BtsEtablissement() {
     const groups = useMemo(() => { const m = new Map(); list.forEach(x => { if (!m.has(x.matiere)) m.set(x.matiere, []); m.get(x.matiere).push(x); }); return [...m.entries()]; }, [list]);
     return (
         <AppShell>
-            <AppTitle title="Épreuves de l'établissement" sub="Simulation chronométrée et correction par l'IA" onBack={() => navigate('/parcours/preparation-bts')} />
-            <Pills items={[['type', `Sujets proposés (${(d || []).filter(x => x.type === 'type').length})`], ['ancien', `Anciens sujets BTS (${(d || []).filter(x => x.type === 'ancien').length})`]]} value={tab} onChange={setTab} />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher une matière ou un sujet…" style={{ width: '100%', boxSizing: 'border-box', height: 44, borderRadius: 12, border: `1px solid ${K.line}`, padding: '0 14px', fontSize: 14, margin: '12px 0' }} />
+            <AppTitle title={tr("Épreuves de l'établissement", 'School exam papers')} sub={tr("Simulation chronométrée et correction par l'IA", 'Timed simulation and AI marking')} onBack={() => navigate('/parcours/preparation-bts')} />
+            <Pills items={[['type', tr(`Sujets proposés (${(d || []).filter(x => x.type === 'type').length})`, `Proposed papers (${(d || []).filter(x => x.type === 'type').length})`)], ['ancien', tr(`Anciens sujets BTS (${(d || []).filter(x => x.type === 'ancien').length})`, `Past papers (${(d || []).filter(x => x.type === 'ancien').length})`)]]} value={tab} onChange={setTab} />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Rechercher une matière ou un sujet…', 'Search for a subject or a paper…')} style={{ width: '100%', boxSizing: 'border-box', height: 44, borderRadius: 12, border: `1px solid ${K.line}`, padding: '0 14px', fontSize: 14, margin: '12px 0' }} />
             {!d && <Loading />}
-            {d && !list.length && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>Aucun sujet dans cette rubrique pour votre spécialité.</Box>}
+            {d && !list.length && <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>{tr('Aucun sujet dans cette rubrique pour votre spécialité.', 'No paper in this section for your specialty.')}</Box>}
             {groups.map(([m, l]) => (
                 <div key={m} style={{ marginBottom: 12 }}>
                     <b style={{ display: 'block', fontSize: 14.5, margin: '4px 2px 8px' }}>{m}</b>
@@ -451,7 +450,7 @@ export function BtsEtablissement() {
                         {l.map(x => (
                             <Box key={x.id} onClick={() => navigate(`/parcours/preparation-bts/etablissement/${x.id}`)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', cursor: 'pointer' }}>
                                 <i className="fas fa-file-pdf" style={{ color: '#DC2626', fontSize: 18 }} />
-                                <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: 'block', fontSize: 13.5, color: K.navy }}>{x.title}</b><small style={{ color: K.muted }}>{[x.annee, x.corrige ? 'avec corrigé' : 'sans corrigé'].filter(Boolean).join(' • ')}</small></span>
+                                <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: 'block', fontSize: 13.5, color: K.navy }}>{x.title}</b><small style={{ color: K.muted }}>{[x.annee, x.corrige ? tr('avec corrigé', 'with solution') : tr('sans corrigé', 'without solution')].filter(Boolean).join(' • ')}</small></span>
                                 {x.meilleure_note != null && <b style={{ color: noteColor(x.meilleure_note) }}>{x.meilleure_note}/20</b>}
                                 <i className="fas fa-chevron-right" style={{ color: K.muted }} />
                             </Box>
@@ -478,57 +477,57 @@ export function BtsExamen() {
     useEffect(() => { api.get(`/api/academic/bts/etablissement/${id}`).then(r => setD(r.data)).catch(() => setD(false)); setCopie(localStorage.getItem(key) || ''); }, [id]);
     useEffect(() => { if (copie) localStorage.setItem(key, copie); }, [copie]);
     useEffect(() => { if (!sim?.duration_minutes || res) return; const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, [sim, res]);
-    if (d === null) return <AppShell><AppTitle title="Sujet" /><Loading text="Préparation des pages du sujet…" /></AppShell>;
-    if (!d) return <AppShell><AppTitle title="Sujet" /><Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>Sujet introuvable.</Box></AppShell>;
+    if (d === null) return <AppShell><AppTitle title={tr('Sujet', 'Paper')} /><Loading text={tr('Préparation des pages du sujet…', 'Preparing the pages of the paper…')} /></AppShell>;
+    if (!d) return <AppShell><AppTitle title={tr('Sujet', 'Paper')} /><Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>{tr('Sujet introuvable.', 'Paper not found.')}</Box></AppShell>;
     const s = d.sujet;
-    const start = (mode) => api.post(`/api/academic/bts/etablissement/${s.id}/commencer`, { mode }).then(r => { setSim(r.data.simulation); setRes(null); }).catch(() => toast.error('Impossible de commencer.'));
+    const start = (mode) => api.post(`/api/academic/bts/etablissement/${s.id}/commencer`, { mode }).then(r => { setSim(r.data.simulation); setRes(null); }).catch(() => toast.error(tr('Impossible de commencer.', 'Could not start.')));
     const rendre = async () => {
-        if (copie.trim().length < 5) { toast.error('Rédigez votre copie avant de la rendre.'); return; }
+        if (copie.trim().length < 5) { toast.error(tr('Rédigez votre copie avant de la rendre.', 'Write your answers before submitting.')); return; }
         setSending(true);
         try { const r = await api.post(`/api/academic/bts/simulations/${sim.id}/rendre`, { copie }); setRes(r.data); localStorage.removeItem(key); window.scrollTo(0, 0); }
-        catch (e) { toast.error(e.response?.data?.message || 'La correction a échoué, réessayez.'); }
+        catch (e) { toast.error(e.response?.data?.message || tr('La correction a échoué, réessayez.', 'Marking failed, please try again.')); }
         finally { setSending(false); }
     };
     const reste = sim?.duration_minutes && !res ? Math.max(0, Math.round((new Date(String(sim.started_at).replace(' ', 'T')).getTime() + sim.duration_minutes * 60000 - now) / 1000)) : null;
     const hms = (x) => `${Math.floor(x / 3600)}:${String(Math.floor(x / 60) % 60).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
-    const Pages = ({ list }) => list.map((src, i) => <img key={src} src={src} alt={`Page ${i + 1}`} loading="lazy" style={{ display: 'block', width: '100%', borderRadius: 8, border: `1px solid ${K.line}`, marginBottom: 8, background: '#fff' }} />);
+    const Pages = ({ list }) => list.map((src, i) => <img key={src} src={src} alt={`${tr('Page', 'Page')} ${i + 1}`} loading="lazy" style={{ display: 'block', width: '100%', borderRadius: 8, border: `1px solid ${K.line}`, marginBottom: 8, background: '#fff' }} />);
     return (
         <AppShell>
-            <AppTitle title={s.type === 'ancien' ? 'Ancien sujet BTS' : 'Sujet proposé'} sub={s.title} onBack={() => navigate('/parcours/preparation-bts/etablissement')} />
-            {reste != null && <div style={{ position: 'sticky', top: 8, zIndex: 5, padding: '10px 14px', borderRadius: 12, background: reste < 600 ? '#FDECEC' : K.navy, color: reste < 600 ? '#DC2626' : '#fff', fontWeight: 800, marginBottom: 10 }}><i className="fas fa-stopwatch" /> Simulation : {hms(reste)} restant{reste === 0 && ' — temps écoulé, rendez votre copie'}</div>}
+            <AppTitle title={s.type === 'ancien' ? tr('Ancien sujet BTS', 'Past paper') : tr('Sujet proposé', 'Proposed paper')} sub={s.title} onBack={() => navigate('/parcours/preparation-bts/etablissement')} />
+            {reste != null && <div style={{ position: 'sticky', top: 8, zIndex: 5, padding: '10px 14px', borderRadius: 12, background: reste < 600 ? '#FDECEC' : K.navy, color: reste < 600 ? '#DC2626' : '#fff', fontWeight: 800, marginBottom: 10 }}><i className="fas fa-stopwatch" /> {tr('Simulation :', 'Simulation:')} {hms(reste)} {tr('restant', 'left')}{reste === 0 && tr(' — temps écoulé, rendez votre copie', ' — time is up, submit your answers')}</div>}
             {res && (
                 <Box style={{ padding: 16, marginBottom: 12, borderColor: noteColor(res.note) }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                         <Ring pct={res.note * 5} size={86} stroke={9} color={noteColor(res.note)}><b style={{ fontSize: 18 }}>{res.note}/20</b></Ring>
-                        <span><b style={{ display: 'block', fontSize: 16 }}>Copie corrigée</b><small style={{ color: K.muted }}>Correction par l'IA {s.a_corrige ? "à partir du corrigé de l'établissement" : 'au regard du sujet (pas de corrigé)'}.</small></span>
+                        <span><b style={{ display: 'block', fontSize: 16 }}>{tr('Copie corrigée', 'Marked')}</b><small style={{ color: K.muted }}>{tr("Correction par l'IA ", 'Marked by AI ')}{s.a_corrige ? tr("à partir du corrigé de l'établissement", 'using the school solution') : tr('au regard du sujet (pas de corrigé)', 'based on the paper (no solution available)')}.</small></span>
                     </div>
                     <div style={{ marginTop: 12 }}><Markdown text={res.simulation?.ai_feedback || ''} /></div>
                 </Box>
             )}
-            {!s.pages.length ? <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>Les pages de ce sujet n'ont pas pu être affichées.</Box> : <Pages list={s.pages} />}
+            {!s.pages.length ? <Box style={{ padding: 20, textAlign: 'center', color: K.muted }}>{tr("Les pages de ce sujet n'ont pas pu être affichées.", 'The pages of this paper could not be displayed.')}</Box> : <Pages list={s.pages} />}
             {!sim && (
                 <div style={{ display: 'grid', gap: 10, marginTop: 8 }}>
-                    <GreenButton onClick={() => start('entrainement')}><i className="fas fa-pen" /> S'entraîner (sans chrono)</GreenButton>
-                    <GhostButton onClick={() => start('examen')}><i className="fas fa-stopwatch" /> Simulation chronométrée (3 h)</GhostButton>
+                    <GreenButton onClick={() => start('entrainement')}><i className="fas fa-pen" /> {tr("S'entraîner (sans chrono)", 'Practise (untimed)')}</GreenButton>
+                    <GhostButton onClick={() => start('examen')}><i className="fas fa-stopwatch" /> {tr('Simulation chronométrée (3 h)', 'Timed simulation (3 h)')}</GhostButton>
                 </div>
             )}
             {sim && !res && (
                 <Box style={{ padding: 14, marginTop: 12 }}>
-                    <b style={{ fontSize: 14 }}>Ma copie</b>
-                    <small style={{ display: 'block', color: K.muted, marginBottom: 6 }}>Indiquez le numéro des questions. Votre copie est gardée sur cet appareil au fur et à mesure.</small>
-                    <textarea ref={ref} value={copie} onChange={e => setCopie(e.target.value)} rows={12} placeholder="Exercice 1&#10;1) …" style={{ width: '100%', boxSizing: 'border-box', borderRadius: 12, border: `1px solid ${K.line}`, padding: 12, fontSize: 14, fontFamily: 'inherit', resize: 'vertical' }} />
+                    <b style={{ fontSize: 14 }}>{tr('Ma copie', 'My answers')}</b>
+                    <small style={{ display: 'block', color: K.muted, marginBottom: 6 }}>{tr('Indiquez le numéro des questions. Votre copie est gardée sur cet appareil au fur et à mesure.', 'Number your answers. Your work is kept on this device as you type.')}</small>
+                    <textarea ref={ref} value={copie} onChange={e => setCopie(e.target.value)} rows={12} placeholder={tr('Exercice 1\n1) …', 'Exercise 1\n1) …')} style={{ width: '100%', boxSizing: 'border-box', borderRadius: 12, border: `1px solid ${K.line}`, padding: 12, fontSize: 14, fontFamily: 'inherit', resize: 'vertical' }} />
                     <div style={{ marginTop: 8 }}><MathEditor context={`${s.title} ${s.matiere || ''} calcul formule`} onInsert={(latex) => insertAtCursor(ref.current, copie, setCopie, latex)} /></div>
-                    {/\$/.test(copie) && <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: '#F7F9FB', border: `1px dashed ${K.line}` }}><small style={{ color: K.muted, fontWeight: 700 }}>Aperçu</small><Markdown text={copie} /></div>}
-                    <GreenButton style={{ marginTop: 10 }} disabled={sending} onClick={rendre}>{sending ? 'Correction en cours…' : 'Rendre ma copie'} <i className="fas fa-check" /></GreenButton>
+                    {/\$/.test(copie) && <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: '#F7F9FB', border: `1px dashed ${K.line}` }}><small style={{ color: K.muted, fontWeight: 700 }}>{tr('Aperçu', 'Preview')}</small><Markdown text={copie} /></div>}
+                    <GreenButton style={{ marginTop: 10 }} disabled={sending} onClick={rendre}>{sending ? tr('Correction en cours…', 'Marking…') : tr('Rendre ma copie', 'Submit my answers')} <i className="fas fa-check" /></GreenButton>
                 </Box>
             )}
             {s.a_corrige && (
                 <div style={{ marginTop: 12 }}>
-                    {!corr ? <GhostButton onClick={() => api.get(`/api/academic/bts/etablissement/${s.id}/corrige`).then(r => setCorr(r.data.pages)).catch(() => toast.error('Corrigé indisponible.'))}><i className="fas fa-key" /> Voir le corrigé</GhostButton>
-                        : <><b style={{ display: 'block', color: K.blue, margin: '6px 2px' }}>Corrigé</b><Pages list={corr} /></>}
+                    {!corr ? <GhostButton onClick={() => api.get(`/api/academic/bts/etablissement/${s.id}/corrige`).then(r => setCorr(r.data.pages)).catch(() => toast.error(tr('Corrigé indisponible.', 'Solution not available.')))}><i className="fas fa-key" /> {tr('Voir le corrigé', 'Show the solution')}</GhostButton>
+                        : <><b style={{ display: 'block', color: K.blue, margin: '6px 2px' }}>{tr('Corrigé', 'Solution')}</b><Pages list={corr} /></>}
                 </div>
             )}
-            {res && <div style={{ marginTop: 12 }}><GhostButton onClick={() => { setSim(null); setRes(null); setCopie(''); window.scrollTo(0, 0); }}><i className="fas fa-rotate" /> Refaire ce sujet</GhostButton></div>}
+            {res && <div style={{ marginTop: 12 }}><GhostButton onClick={() => { setSim(null); setRes(null); setCopie(''); window.scrollTo(0, 0); }}><i className="fas fa-rotate" /> {tr('Refaire ce sujet', 'Try again')}</GhostButton></div>}
         </AppShell>
     );
 }

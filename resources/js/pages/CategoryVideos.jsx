@@ -1,6 +1,7 @@
 import { useParams, Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useLang } from '../context/LangContext';
+import { tr, isEn } from '../i18n';
 import api from '../api';
 
 const W = { maxWidth: 1200, margin: '0 auto', padding: '0 24px' };
@@ -64,10 +65,10 @@ export default function CategoryVideos() {
                         onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#5BBCB4'; }}
                     >
                         <i className="fas fa-arrow-left" style={{ fontSize: 12 }}></i>
-                        {category ? category.name : 'Formation'}
+                        {category ? category.name : tr('Formation', 'Course')}
                     </Link>
                     <i className="fas fa-chevron-right" style={{ fontSize: 11, color: '#d1d5db' }}></i>
-                    <span style={{ fontSize: 14, color: '#6b7280' }}>Videos TP</span>
+                    <span style={{ fontSize: 14, color: '#6b7280' }}>{tr('Videos TP', 'Practical Videos')}</span>
                 </div>
             </div>
 
@@ -81,15 +82,15 @@ export default function CategoryVideos() {
                                     <i className={category?.icon || 'fas fa-play-circle'}></i>
                                 </div>
                                 <div>
-                                    <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.2, color: '#5BBCB4', textTransform: 'uppercase' }}>Videos TP</span>
+                                    <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.2, color: '#5BBCB4', textTransform: 'uppercase' }}>{tr('Videos TP', 'Practical Videos')}</span>
                                     <h1 style={{ fontSize: 28, fontWeight: 800, color: '#1B2A4A', margin: 0, lineHeight: 1.2 }}>
-                                        {category ? category.name : 'Formation'}
+                                        {category ? category.name : tr('Formation', 'Course')}
                                     </h1>
                                 </div>
                             </div>
                             <p style={{ fontSize: 14, color: '#6b7280', margin: 0 }}>
-                                <strong style={{ color: '#1B2A4A' }}>{filtered.length}</strong> video{filtered.length !== 1 ? 's' : ''} disponible{filtered.length !== 1 ? 's' : ''}
-                                {search && <span> pour "<em>{search}</em>"</span>}
+                                <strong style={{ color: '#1B2A4A' }}>{filtered.length}</strong> {tr(`video${filtered.length !== 1 ? 's' : ''} disponible${filtered.length !== 1 ? 's' : ''}`, `video${filtered.length !== 1 ? 's' : ''} available`)}
+                                {search && <span> {tr('pour', 'for')} "<em>{search}</em>"</span>}
                             </p>
                         </div>
 
@@ -98,7 +99,7 @@ export default function CategoryVideos() {
                             <i className="fas fa-search" style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', color: '#9ca3af', fontSize: 14 }}></i>
                             <input
                                 type="text"
-                                placeholder="Rechercher une video..."
+                                placeholder={tr('Rechercher une video...', 'Search for a video...')}
                                 value={search}
                                 onChange={e => setSearch(e.target.value)}
                                 style={{ width: '100%', paddingLeft: 44, paddingRight: 16, paddingTop: 12, paddingBottom: 12, borderRadius: 50, border: '1.5px solid #e5e7eb', fontSize: 14, color: '#1B2A4A', background: 'white', outline: 'none', boxSizing: 'border-box', transition: 'border-color .2s' }}
@@ -122,14 +123,14 @@ export default function CategoryVideos() {
                         <div style={{ textAlign: 'center', padding: '80px 0', background: 'white', borderRadius: 20, border: '1px solid #f0f0f0' }}>
                             <i className="fas fa-video-slash" style={{ fontSize: 48, color: '#d1d5db', marginBottom: 16, display: 'block' }}></i>
                             <h3 style={{ fontSize: 18, fontWeight: 700, color: '#1B2A4A', marginBottom: 8 }}>
-                                {search ? 'Aucune video trouvee' : 'Aucune video disponible'}
+                                {search ? tr('Aucune video trouvee', 'No video found') : tr('Aucune video disponible', 'No video available')}
                             </h3>
                             <p style={{ fontSize: 14, color: '#9ca3af', margin: '0 auto', maxWidth: 320 }}>
-                                {search ? `Aucun resultat pour "${search}". Essayez un autre mot-cle.` : 'Les videos TP de cette formation seront disponibles bientot.'}
+                                {search ? tr(`Aucun resultat pour "${search}". Essayez un autre mot-cle.`, `No results for "${search}". Try another keyword.`) : tr('Les videos TP de cette formation seront disponibles bientot.', 'The practical videos for this course will be available soon.')}
                             </p>
                             {search && (
                                 <button onClick={() => setSearch('')} style={{ marginTop: 20, background: '#5BBCB4', color: 'white', border: 'none', borderRadius: 50, padding: '10px 24px', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>
-                                    Voir toutes les videos
+                                    {tr('Voir toutes les videos', 'View all videos')}
                                 </button>
                             )}
                         </div>
@@ -168,7 +169,7 @@ export default function CategoryVideos() {
                                         {/* Tags row */}
                                         <div style={{ display: 'flex', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
                                             {v.is_new && (
-                                                <span style={{ fontSize: 10, background: '#e8f8f5', color: '#5BBCB4', padding: '3px 8px', borderRadius: 4, fontWeight: 700 }}>NOUVEAU</span>
+                                                <span style={{ fontSize: 10, background: '#e8f8f5', color: '#5BBCB4', padding: '3px 8px', borderRadius: 4, fontWeight: 700 }}>{tr('NOUVEAU', 'NEW')}</span>
                                             )}
                                             {v.level && (
                                                 <span style={{ fontSize: 10, background: '#f3f4f6', color: '#6b7280', padding: '3px 8px', borderRadius: 4, fontWeight: 600 }}>{v.level}</span>
@@ -191,10 +192,10 @@ export default function CategoryVideos() {
                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', paddingTop: 10, borderTop: '1px solid #f3f4f6' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#9ca3af' }}>
                                                 <i className="fas fa-eye" style={{ fontSize: 11 }}></i>
-                                                <span style={{ fontSize: 12 }}>{(v.views_count || 0).toLocaleString('fr-FR')}</span>
+                                                <span style={{ fontSize: 12 }}>{(v.views_count || 0).toLocaleString(isEn() ? 'en-GB' : 'fr-FR')}</span>
                                             </div>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#5BBCB4', fontSize: 12, fontWeight: 600 }}>
-                                                <span>Voir</span>
+                                                <span>{tr('Voir', 'View')}</span>
                                                 <i className="fas fa-arrow-right" style={{ fontSize: 10 }}></i>
                                             </div>
                                         </div>

@@ -5,13 +5,14 @@ import { useAuth } from '../context/AuthContext';
 import api from '../api';
 import { C, GRADIENT, PageShell, PageTop, Card, Chip, PrimaryButton, IconBubble } from '../components/v2/ui';
 import Markdown, { markdownToHtml } from '../components/v2/Markdown';
+import { tr, isEn } from '../i18n';
 
 // Révision d'un cours (nouvelle charte blanc / vert du 26/11/2026) :
 // chapitres + progression, onglets Cours / Quiz / Audio / Vidéo, assistant IA repliable,
 // vérification du syllabus (admin / enseignant uniquement).
 
 const MANAGER_ROLES = ['admin', 'enseignant'];
-const DID_UNAVAILABLE = "L'avatar vidéo n'est pas encore disponible.";
+const didUnavailable = () => tr("L'avatar vidéo n'est pas encore disponible.", 'The video avatar is not available yet.');
 
 const escHtml = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -187,12 +188,12 @@ const crCSS = `
 
 // Sections qui ne sont pas des chapitres (vue d'ensemble, objectifs, introduction, conclusion…) :
 // lecture seule, pas d'exercices ni de quiz (demande de Chris, 03/12/2026).
-export const isOverview = (t = '') => !/chapitre/i.test(t) && /vue d.ensemble|objectifs?|sommaire|plan du cours|pr[ée]requis|^\s*introduction\s*$/i.test(t);
+export const isOverview = (t = '') => !/chapitre|chapter/i.test(t) && /vue d.ensemble|overview|objectifs?|objectives?|learning outcomes?|sommaire|^\s*(?:table of )?contents\s*$|plan du cours|course (?:plan|outline)|pr[ée]requis|prerequisites?|^\s*introduction\s*$/i.test(t);
 
 // Pas de nom d'enseignant dans le cours affiche (demande de Chris, 03/12/2026) : les supports importes
 // portent parfois « Mme X » dans le titre ou une ligne « Enseignante : … ».
-const stripTeacher = (md = '') => md.replace(/^[ \t>*_-]*(?:\*\*|__)?\s*(?:enseignant|enseignante|professeur|formateur|formatrice)s?\s*(?:\*\*|__)?\s*:.*$/gimu, '').replace(/\n{3,}/g, '\n\n');
-const cleanDocTitle = (t = '') => t.replace(/\s*[/•-]*\s*(?:[a-z]{2,4}\s?\d{3}\s*\/\s*)?(?:Mme|Mlle|M\.|Mr|Dr|Pr)\.?\s+\S+.*$/iu, '').replace(/\s*\/\s*[A-ZÀ-Ý-]{3,}\s*$/u, '').replace(/\s{2,}[A-ZÀ-Ý-]{3,}\s*$/u, '').replace(/^[•\s]+/u, '').trim() || t;
+const stripTeacher = (md = '') => md.replace(/^[ \t>*_-]*(?:\*\*|__)?\s*(?:enseignant|enseignante|professeur|formateur|formatrice|teacher|lecturer|instructor|tutor|professor|trainer)s?\s*(?:\*\*|__)?\s*:.*$/gimu, '').replace(/\n{3,}/g, '\n\n');
+const cleanDocTitle = (t = '') => t.replace(/\s*[/•-]*\s*(?:[a-z]{2,4}\s?\d{3}\s*\/\s*)?(?:Mme|Mlle|Mrs|Miss|Prof|M\.|Mr|Dr|Pr)\.?\s+\S+.*$/iu, '').replace(/\s*\/\s*[A-ZÀ-Ý-]{3,}\s*$/u, '').replace(/\s{2,}[A-ZÀ-Ý-]{3,}\s*$/u, '').replace(/^[•\s]+/u, '').trim() || t;
 
 export default function CourseRevision() {
     const { docId } = useParams();
@@ -217,7 +218,7 @@ export default function CourseRevision() {
     const ueParam = params.get('ue') || '';
     const ueId = /^\d+$/.test(ueParam) ? Number(ueParam) : null;
     const ueName = ueId ? '' : ueParam;
-    const title = params.get('title') || ueName || 'Cours';
+    const title = params.get('title') || ueName || tr('Cours', 'Course');
     const filePath = params.get('file') || '';
     const categoryId = params.get('cat') || '';
     const initialTab = params.get('tab') || 'course';
@@ -325,7 +326,7 @@ export default function CourseRevision() {
                 }
             })
             .catch(err => {
-                toast.error(err.response?.data?.message || 'Impossible de charger ce cours.');
+                toast.error(err.response?.data?.message || tr('Impossible de charger ce cours.', 'Unable to load this course.'));
             })
             .finally(() => setDocLoading(false));
     }, [docId]);
@@ -347,7 +348,7 @@ export default function CourseRevision() {
         const ch = chapters[idx];
         if (ch?.title && user?.category_id) {
             api.post('/api/academic/chapters/read', { document_id: Number(docId), chapter_title: ch.title.slice(0, 255), chapter_index: idx, total: chapters.length })
-                .then(r => { if (r.data.course_completed) toast.success('Bravo ! Vous avez terminé tout ce cours.'); else if (!isOverview(ch.title)) toast.success('Chapitre terminé. Place aux exercices !'); })
+                .then(r => { if (r.data.course_completed) toast.success(tr('Bravo ! Vous avez terminé tout ce cours.', 'Well done! You have finished this whole course.')); else if (!isOverview(ch.title)) toast.success(tr('Chapitre terminé. Place aux exercices !', 'Chapter finished. Time for the exercises!')); })
                 .catch(() => {});
         }
     };
@@ -370,7 +371,7 @@ export default function CourseRevision() {
             setVerifyReport(res.data.result || '');
             setVerifyStep(2);
         } catch (err) {
-            const msg = err.response?.data?.message || 'Erreur lors de la vérification. Veuillez réessayer.';
+            const msg = err.response?.data?.message || tr('Erreur lors de la vérification. Veuillez réessayer.', 'Error during verification. Please try again.');
             toast.error(msg);
             setVerifyReport(msg);
             setVerifyStep(2);
@@ -382,10 +383,10 @@ export default function CourseRevision() {
     const downloadReportPdf = () => {
         const courseTitle = escHtml(courseDoc?.title || title);
         const html = `<!DOCTYPE html>
-<html lang="fr">
+<html lang="${isEn() ? 'en' : 'fr'}">
 <head>
 <meta charset="UTF-8">
-<title>Rapport de conformité — ${courseTitle}</title>
+<title>${tr('Rapport de conformité', 'Compliance report')} — ${courseTitle}</title>
 <style>
   body { font-family: 'Inter', 'Segoe UI', sans-serif; max-width: 800px; margin: 40px auto; color: ${C.text}; line-height: 1.7; }
   h1 { color: ${C.green900}; font-size: 22px; border-bottom: 3px solid ${C.green700}; padding-bottom: 10px; }
@@ -402,13 +403,13 @@ export default function CourseRevision() {
 </style>
 </head>
 <body>
-<h1>Rapport de conformité du syllabus</h1>
-<p class="meta">Cours : <strong>${courseTitle}</strong> &nbsp;|&nbsp; Généré le ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+<h1>${tr('Rapport de conformité du syllabus', 'Syllabus compliance report')}</h1>
+<p class="meta">${tr('Cours', 'Course')} : <strong>${courseTitle}</strong> &nbsp;|&nbsp; ${tr('Généré le', 'Generated on')} ${new Date().toLocaleDateString(isEn() ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
 ${markdownToHtml(verifyReport || '')}
 </body>
 </html>`;
         const w = window.open('', '_blank');
-        if (!w) { toast.error("Autorisez les fenêtres pop-up pour télécharger le rapport."); return; }
+        if (!w) { toast.error(tr("Autorisez les fenêtres pop-up pour télécharger le rapport.", 'Allow pop-ups to download the report.')); return; }
         w.document.write(html);
         w.document.close();
         setTimeout(() => w.print(), 500);
@@ -417,7 +418,7 @@ ${markdownToHtml(verifyReport || '')}
     const organizeAndSave = async () => {
         if (!syllabusText.trim()) return;
         if (!canManage) {
-            toast.error('Seuls les administrateurs et les enseignants peuvent enregistrer le cours.');
+            toast.error(tr('Seuls les administrateurs et les enseignants peuvent enregistrer le cours.', 'Only administrators and teachers can save the course.'));
             return;
         }
         setOrganizeLoading(true);
@@ -434,7 +435,7 @@ ${markdownToHtml(verifyReport || '')}
             setSavingCourse(true);
             await api.post(`/api/documents/${docId}/save-content`, { content: organized });
             setSavedSuccess(true);
-            toast.success('Cours organisé et enregistré.');
+            toast.success(tr('Cours organisé et enregistré.', 'Course organised and saved.'));
             // Refresh the generated course view
             setGeneratedCourse(organized);
             setTimeout(() => {
@@ -446,7 +447,7 @@ ${markdownToHtml(verifyReport || '')}
                 setExtraContent('');
             }, 2000);
         } catch (err) {
-            toast.error(err.response?.data?.message || "Erreur lors de l'organisation. Veuillez réessayer.");
+            toast.error(err.response?.data?.message || tr("Erreur lors de l'organisation. Veuillez réessayer.", 'Error while organising the course. Please try again.'));
         } finally {
             setOrganizeLoading(false);
             setSavingCourse(false);
@@ -478,7 +479,7 @@ ${markdownToHtml(verifyReport || '')}
                 if (attempts > 80) { // ~4min max
                     clearInterval(profPollRef.current);
                     setProfVideoLoading(false);
-                    setProfVideoError('La vidéo prend trop de temps à être générée. Réessayez plus tard.');
+                    setProfVideoError(tr('La vidéo prend trop de temps à être générée. Réessayez plus tard.', 'The video is taking too long to generate. Please try again later.'));
                     return;
                 }
                 try {
@@ -490,15 +491,15 @@ ${markdownToHtml(verifyReport || '')}
                     } else if (check.data.status === 'error') {
                         clearInterval(profPollRef.current);
                         setProfVideoLoading(false);
-                        setProfVideoError('Erreur lors de la génération de la vidéo.');
+                        setProfVideoError(tr('Erreur lors de la génération de la vidéo.', 'Error while generating the video.'));
                     }
                 } catch (err) {
                     // Route absente : inutile de continuer à interroger le serveur
                     if (err.response?.status === 404) {
                         clearInterval(profPollRef.current);
                         setProfVideoLoading(false);
-                        setProfVideoError(DID_UNAVAILABLE);
-                        toast.error(DID_UNAVAILABLE);
+                        setProfVideoError(didUnavailable());
+                        toast.error(didUnavailable());
                     }
                     // sinon : on continue d'interroger
                 }
@@ -507,7 +508,7 @@ ${markdownToHtml(verifyReport || '')}
             setProfVideoLoading(false);
             const status = err.response?.status;
             const serverMsg = err.response?.data?.message || err.response?.data?.error;
-            const msg = (!status || status === 404 || status === 405 || status >= 500 || !serverMsg) ? DID_UNAVAILABLE : serverMsg;
+            const msg = (!status || status === 404 || status === 405 || status >= 500 || !serverMsg) ? didUnavailable() : serverMsg;
             setProfVideoError(msg);
             toast.error(msg);
         }
@@ -568,7 +569,7 @@ ${markdownToHtml(verifyReport || '')}
             return;
         }
         const utter = new window.SpeechSynthesisUtterance(chunks[idx]);
-        utter.lang = 'fr-FR';
+        utter.lang = isEn() ? 'en-GB' : 'fr-FR';
         utter.rate = 0.92;
         utter.pitch = 1.05;
         utter.onend = () => {
@@ -696,8 +697,8 @@ ${markdownToHtml(verifyReport || '')}
             });
             setAudioScript(res.data.script || '');
         } catch (err) {
-            toast.error(err.response?.data?.message || 'Erreur lors de la génération du script audio.');
-            setAudioScript('Erreur lors de la génération du script audio.');
+            toast.error(err.response?.data?.message || tr('Erreur lors de la génération du script audio.', 'Error while generating the audio script.'));
+            setAudioScript(tr('Erreur lors de la génération du script audio.', 'Error while generating the audio script.'));
         } finally {
             setAudioScriptLoading(false);
         }
@@ -752,11 +753,11 @@ ${markdownToHtml(verifyReport || '')}
             if (session !== audioSessionRef.current) return;
             setTtsLoading(false);
             if (ttsSupported) {
-                toast("Voix du serveur indisponible : lecture avec la voix de l'appareil.", { icon: 'ℹ️' });
+                toast(tr("Voix du serveur indisponible : lecture avec la voix de l'appareil.", 'Server voice unavailable: playing with the device voice.'), { icon: 'ℹ️' });
                 speakText(text);
                 return;
             }
-            toast.error(err.response?.data?.message || "La lecture audio a échoué. Réessayez.");
+            toast.error(err.response?.data?.message || tr("La lecture audio a échoué. Réessayez.", 'Audio playback failed. Please try again.'));
         }
         if (session === audioSessionRef.current) { setTtsPlaying(false); setTtsLoading(false); audioElRef.current = null; }
     };
@@ -785,7 +786,7 @@ ${markdownToHtml(verifyReport || '')}
             });
             setVideoSlides(res.data.slides || []);
         } catch (err) {
-            toast.error(err.response?.data?.message || 'Impossible de générer le diaporama.');
+            toast.error(err.response?.data?.message || tr('Impossible de générer le diaporama.', 'Unable to generate the slideshow.'));
             setVideoSlides([]);
         } finally {
             setVideoSlidesLoading(false);
@@ -824,7 +825,7 @@ ${markdownToHtml(verifyReport || '')}
             });
             setGeneratedCourse(stripTeacher(res.data.summary || ''));
         } catch (err) {
-            toast.error(err.response?.data?.message || 'La génération du cours a échoué.');
+            toast.error(err.response?.data?.message || tr('La génération du cours a échoué.', 'Course generation failed.'));
             setGeneratedCourse(null);
         } finally {
             setCourseGenerating(false);
@@ -841,17 +842,17 @@ ${markdownToHtml(verifyReport || '')}
         if (summaryLoading) return;
         setSummaryLoading(true);
         const docContent = courseDoc?.content || '';
-        setMessages(prev => [...prev, { role: 'system', content: 'Génération du résumé détaillé en cours…' }]);
+        setMessages(prev => [...prev, { role: 'system', content: tr('Génération du résumé détaillé en cours…', 'Generating the detailed summary…') }]);
         try {
             const res = await api.post('/api/exams/summarize-course', {
                 course_title: courseDoc?.title || title,
                 course_content: docContent,
                 filiere: ueName,
             });
-            const summary = res.data.summary || 'Résumé non disponible.';
-            setMessages(prev => [...prev.filter(m => m.role !== 'system'), { role: 'assistant', content: '**Résumé du cours :**\n\n' + summary }]);
+            const summary = res.data.summary || tr('Résumé non disponible.', 'Summary not available.');
+            setMessages(prev => [...prev.filter(m => m.role !== 'system'), { role: 'assistant', content: tr('**Résumé du cours :**', '**Course summary:**') + '\n\n' + summary }]);
         } catch {
-            setMessages(prev => [...prev.filter(m => m.role !== 'system'), { role: 'assistant', content: 'Erreur lors de la génération du résumé.' }]);
+            setMessages(prev => [...prev.filter(m => m.role !== 'system'), { role: 'assistant', content: tr('Erreur lors de la génération du résumé.', 'Error while generating the summary.') }]);
         } finally {
             setSummaryLoading(false);
         }
@@ -869,16 +870,18 @@ ${markdownToHtml(verifyReport || '')}
             const context = messages
                 .filter(m => m.role !== 'system')
                 .slice(-6)
-                .map(m => `${m.role === 'user' ? 'Etudiant' : 'IA'}: ${m.content}`)
+                .map(m => `${m.role === 'user' ? tr('Etudiant', 'Student') : tr('IA', 'AI')}: ${m.content}`)
                 .join('\n\n');
 
             const res = await api.post('/api/chat', {
-                message: `Contexte: L'etudiant revise le cours "${courseDoc?.title || title}" (UE: ${ueName}).\n\nContenu du cours:\n${docContent}\n\nConversation precedente:\n${context}\n\nQuestion: ${q}\n\nReponds de maniere pedagogique. Utilise le format Markdown.`,
+                message: isEn()
+                    ? `Context: The student is revising the course "${courseDoc?.title || title}" (Unit: ${ueName}).\n\nCourse content:\n${docContent}\n\nPrevious conversation:\n${context}\n\nQuestion: ${q}\n\nAnswer in English in a pedagogical way. Use Markdown format.`
+                    : `Contexte: L'etudiant revise le cours "${courseDoc?.title || title}" (UE: ${ueName}).\n\nContenu du cours:\n${docContent}\n\nConversation precedente:\n${context}\n\nQuestion: ${q}\n\nReponds de maniere pedagogique. Utilise le format Markdown.`,
             });
-            const answer = res.data?.response || res.data?.message || res.data?.answer || 'Pas de réponse.';
+            const answer = res.data?.response || res.data?.message || res.data?.answer || tr('Pas de réponse.', 'No response.');
             setMessages(prev => [...prev, { role: 'assistant', content: answer }]);
         } catch {
-            setMessages(prev => [...prev, { role: 'assistant', content: 'Erreur de connexion. Réessayez.' }]);
+            setMessages(prev => [...prev, { role: 'assistant', content: tr('Erreur de connexion. Réessayez.', 'Connection error. Please try again.') }]);
         } finally {
             setLoading(false);
             inputRef.current?.focus();
@@ -917,14 +920,14 @@ ${markdownToHtml(verifyReport || '')}
                 matiere: courseDoc?.title || title,
                 filiere: ueName,
             });
-            const exercise = res.data.exercise || 'Aucun exercice généré.';
-            setMessages(prev => [...prev, { role: 'assistant', content: "**Exercices générés par l'IA :**\n\n" + exercise }]);
+            const exercise = res.data.exercise || tr('Aucun exercice généré.', 'No exercise generated.');
+            setMessages(prev => [...prev, { role: 'assistant', content: tr("**Exercices générés par l'IA :**", '**AI-generated exercises:**') + '\n\n' + exercise }]);
             setRightPanel('course');
             setAssistOpen(true);
-            toast.success("Exercices ajoutés dans l'assistant.");
+            toast.success(tr("Exercices ajoutés dans l'assistant.", 'Exercises added to the assistant.'));
         } catch (err) {
-            toast.error(err.response?.data?.message || 'Erreur lors de la génération des exercices.');
-            setMessages(prev => [...prev, { role: 'assistant', content: 'Erreur lors de la génération des exercices.' }]);
+            toast.error(err.response?.data?.message || tr('Erreur lors de la génération des exercices.', 'Error while generating the exercises.'));
+            setMessages(prev => [...prev, { role: 'assistant', content: tr('Erreur lors de la génération des exercices.', 'Error while generating the exercises.') }]);
         } finally {
             setExerciseLoading(false);
         }
@@ -953,10 +956,10 @@ ${markdownToHtml(verifyReport || '')}
     }, [selectedChapter]);
 
     const TABS = [
-        { key: 'course', icon: 'fa-book-open', label: 'Cours' },
+        { key: 'course', icon: 'fa-book-open', label: tr('Cours', 'Course') },
         { key: 'quiz', icon: 'fa-circle-question', label: 'Quiz' },
         { key: 'audio', icon: 'fa-headphones', label: 'Audio' },
-        { key: 'video', icon: 'fa-circle-play', label: 'Vidéo' },
+        { key: 'video', icon: 'fa-circle-play', label: tr('Vidéo', 'Video') },
     ];
 
     const selectChapter = (e, after) => {
@@ -967,7 +970,7 @@ ${markdownToHtml(verifyReport || '')}
 
     const chapterSelect = (after) => chapters.length > 1 && (
         <div style={{ marginBottom: 18 }}>
-            <label className="cr-label" htmlFor="cr-chapter-select">Choisir un chapitre</label>
+            <label className="cr-label" htmlFor="cr-chapter-select">{tr('Choisir un chapitre', 'Choose a chapter')}</label>
             <select id="cr-chapter-select" className="cr-select" value={selectedChapter?.title || ''} onChange={e => selectChapter(e, after)}>
                 {chapters.map((ch, i) => <option key={i} value={ch.title}>{ch.title}</option>)}
             </select>
@@ -978,8 +981,8 @@ ${markdownToHtml(verifyReport || '')}
         <div className="cr-note info" style={{ marginBottom: 16 }}>
             <i className="fas fa-circle-info" style={{ marginRight: 6 }} />
             {docLoading || courseGenerating
-                ? 'Le cours est en cours de préparation. Réessayez dans quelques secondes.'
-                : 'Aucun contenu texte disponible pour générer cette leçon.'}
+                ? tr('Le cours est en cours de préparation. Réessayez dans quelques secondes.', 'The course is being prepared. Try again in a few seconds.')
+                : tr('Aucun contenu texte disponible pour générer cette leçon.', 'No text content available to generate this lesson.')}
         </div>
     );
 
@@ -990,8 +993,8 @@ ${markdownToHtml(verifyReport || '')}
                 <Card className="cr-panel">
                     <div className="cr-center">
                         <div className="cr-spinner" />
-                        <h3>Préparation du quiz…</h3>
-                        <p>Les questions sont générées à partir du contenu du cours.</p>
+                        <h3>{tr('Préparation du quiz…', 'Preparing the quiz…')}</h3>
+                        <p>{tr('Les questions sont générées à partir du contenu du cours.', 'The questions are generated from the course content.')}</p>
                     </div>
                 </Card>
             );
@@ -1006,17 +1009,17 @@ ${markdownToHtml(verifyReport || '')}
                         <h2 className="cr-h">Quiz — {quizChapterTitle || docTitle}</h2>
                     </div>
                     <button className="cr-btn" onClick={() => setRightPanel('course')}>
-                        <i className="fas fa-book" /> Retour au cours
+                        <i className="fas fa-book" /> {tr('Retour au cours', 'Back to course')}
                     </button>
                 </div>
 
                 {quizQuestions.length === 0 ? (
                     <div className="cr-center">
                         <IconBubble icon="fa-circle-exclamation" size={56} />
-                        <h3>Impossible de générer le quiz</h3>
-                        <p>Réessayez dans un instant.</p>
+                        <h3>{tr('Impossible de générer le quiz', 'Unable to generate the quiz')}</h3>
+                        <p>{tr('Réessayez dans un instant.', 'Try again in a moment.')}</p>
                         <button className="cr-btn primary" style={{ marginTop: 16 }} onClick={generateQuiz}>
-                            <i className="fas fa-rotate-right" /> Réessayer
+                            <i className="fas fa-rotate-right" /> {tr('Réessayer', 'Try again')}
                         </button>
                     </div>
                 ) : (
@@ -1056,18 +1059,18 @@ ${markdownToHtml(verifyReport || '')}
                         {!quizSubmitted ? (
                             <PrimaryButton onClick={() => setQuizSubmitted(true)} disabled={answered < quizQuestions.length}
                                 style={{ width: '100%', ...(answered < quizQuestions.length ? { background: '#DDE5E2', boxShadow: 'none', cursor: 'not-allowed' } : {}) }}>
-                                <i className="fas fa-check" /> Valider mes réponses ({answered}/{quizQuestions.length})
+                                <i className="fas fa-check" /> {tr('Valider mes réponses', 'Check my answers')} ({answered}/{quizQuestions.length})
                             </PrimaryButton>
                         ) : (
                             <div style={{ textAlign: 'center', padding: 22, borderRadius: 20, background: good ? C.mint : '#FFF7E6', border: `1px solid ${good ? C.mintBorder : '#F5D9A0'}` }}>
                                 <div style={{ fontSize: 38, fontWeight: 800, color: good ? C.green900 : '#7A4B00' }}>{score}/{quizQuestions.length}</div>
                                 <p style={{ fontSize: 14, color: C.body, margin: '8px 0 14px' }}>
-                                    {score >= quizQuestions.length * 0.8 ? 'Excellent ! Vous maîtrisez ce cours.' :
-                                        good ? 'Bien ! Quelques points à revoir.' :
-                                            'Continuez à réviser pour améliorer vos résultats.'}
+                                    {score >= quizQuestions.length * 0.8 ? tr('Excellent ! Vous maîtrisez ce cours.', 'Excellent! You have mastered this course.') :
+                                        good ? tr('Bien ! Quelques points à revoir.', 'Good! A few points to review.') :
+                                            tr('Continuez à réviser pour améliorer vos résultats.', 'Keep revising to improve your results.')}
                                 </p>
                                 <button className="cr-btn primary" onClick={() => { setQuizAnswers({}); setQuizSubmitted(false); generateQuiz(); }}>
-                                    <i className="fas fa-rotate-right" /> Nouveau quiz
+                                    <i className="fas fa-rotate-right" /> {tr('Nouveau quiz', 'New quiz')}
                                 </button>
                             </div>
                         )}
@@ -1082,8 +1085,8 @@ ${markdownToHtml(verifyReport || '')}
         <Card className="cr-panel">
             <div className="cr-chap-head">
                 <div style={{ flex: 1 }}>
-                    <h2 className="cr-h">Leçon audio</h2>
-                    <p className="cr-sub">Une explication orale du chapitre, avec exemples et astuces.</p>
+                    <h2 className="cr-h">{tr('Leçon audio', 'Audio lesson')}</h2>
+                    <p className="cr-sub">{tr('Une explication orale du chapitre, avec exemples et astuces.', 'A spoken explanation of the chapter, with examples and tips.')}</p>
                 </div>
             </div>
             {chapters.length === 0 ? noChapterHint : chapterSelect(() => { setAudioScript(null); stopTTS(); })}
@@ -1093,7 +1096,7 @@ ${markdownToHtml(verifyReport || '')}
                     <i className="fas fa-microphone" style={{ fontSize: 28 }} />
                     {ttsPlaying && <div style={{ position: 'absolute', inset: -6, borderRadius: '50%', border: '2px dashed rgba(255,255,255,.55)', animation: 'cr-spin 3s linear infinite' }} />}
                 </div>
-                <p style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, margin: '0 0 4px', opacity: .85 }}>Leçon audio</p>
+                <p style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, margin: '0 0 4px', opacity: .85 }}>{tr('Leçon audio', 'Audio lesson')}</p>
                 <h3 style={{ fontSize: 17, fontWeight: 800, margin: '0 0 16px', lineHeight: 1.3 }}>{selectedChapter?.title || docTitle}</h3>
 
                 <div style={{ display: 'flex', gap: 4, justifyContent: 'center', alignItems: 'flex-end', height: 24, marginBottom: 18, opacity: ttsPlaying ? 1 : 0.3, transition: 'opacity .3s' }}>
@@ -1106,37 +1109,37 @@ ${markdownToHtml(verifyReport || '')}
                     {!audioScript ? (
                         <button className="cr-btn" onClick={() => generateAIAudioScript(selectedChapter)} disabled={audioScriptLoading || chapters.length === 0} style={{ height: 46, padding: '0 22px', borderRadius: 999 }}>
                             <i className={audioScriptLoading ? 'fas fa-circle-notch fa-spin' : 'fas fa-wand-magic-sparkles'} />
-                            {audioScriptLoading ? 'Préparation en cours…' : 'Écouter la leçon audio'}
+                            {audioScriptLoading ? tr('Préparation en cours…', 'Preparing…') : tr('Écouter la leçon audio', 'Listen to the audio lesson')}
                         </button>
                     ) : !ttsPlaying ? (
                         <>
                             <button className="cr-btn" onClick={startAIAudio} style={{ height: 46, padding: '0 22px', borderRadius: 999 }}>
-                                <i className="fas fa-play" /> Écouter
+                                <i className="fas fa-play" /> {tr('Écouter', 'Listen')}
                             </button>
                             <button className="cr-btn ghost" onClick={() => { setAudioScript(null); generateAIAudioScript(selectedChapter); }} style={{ height: 46, borderRadius: 999 }}>
-                                <i className="fas fa-rotate-right" /> Régénérer
+                                <i className="fas fa-rotate-right" /> {tr('Régénérer', 'Regenerate')}
                             </button>
                         </>
                     ) : (
                         <button className="cr-btn danger" onClick={stopTTS} style={{ height: 46, padding: '0 22px', borderRadius: 999 }}>
-                            <i className={ttsLoading ? 'fas fa-circle-notch fa-spin' : 'fas fa-stop'} /> {ttsLoading ? 'Préparation de la voix…' : 'Arrêter'}
+                            <i className={ttsLoading ? 'fas fa-circle-notch fa-spin' : 'fas fa-stop'} /> {ttsLoading ? tr('Préparation de la voix…', 'Preparing the voice…') : tr('Arrêter', 'Stop')}
                         </button>
                     )}
                 </div>
                 {!ttsSupported && (
-                    <p style={{ fontSize: 12, margin: '14px 0 0', opacity: .85 }}>La lecture vocale n'est pas prise en charge par ce navigateur.</p>
+                    <p style={{ fontSize: 12, margin: '14px 0 0', opacity: .85 }}>{tr("La lecture vocale n'est pas prise en charge par ce navigateur.", 'Voice playback is not supported by this browser.')}</p>
                 )}
             </div>
 
             {audioScript ? (
                 <div style={{ padding: 20, borderRadius: 18, background: C.mint50, border: `1px solid ${C.line}` }}>
-                    <span className="cr-label"><i className="fas fa-file-lines" style={{ color: C.green700, marginRight: 6 }} />Script audio</span>
+                    <span className="cr-label"><i className="fas fa-file-lines" style={{ color: C.green700, marginRight: 6 }} />{tr('Script audio', 'Audio script')}</span>
                     <p style={{ fontSize: 14, lineHeight: 1.85, color: C.body, margin: 0, whiteSpace: 'pre-wrap' }}>{audioScript}</p>
                 </div>
             ) : !audioScriptLoading && chapters.length > 0 && (
                 <p style={{ textAlign: 'center', fontSize: 13, lineHeight: 1.6, color: C.muted, margin: 0 }}>
                     <i className="fas fa-wand-magic-sparkles" style={{ color: C.green700, marginRight: 6 }} />
-                    Une leçon audio pédagogique avec des exemples concrets, des analogies et des astuces va être préparée pour ce chapitre.
+                    {tr('Une leçon audio pédagogique avec des exemples concrets, des analogies et des astuces va être préparée pour ce chapitre.', 'An educational audio lesson with concrete examples, analogies and tips will be prepared for this chapter.')}
                 </p>
             )}
         </Card>
@@ -1147,8 +1150,8 @@ ${markdownToHtml(verifyReport || '')}
         <Card className="cr-panel">
             <div className="cr-chap-head">
                 <div style={{ flex: 1 }}>
-                    <h2 className="cr-h">Leçon vidéo</h2>
-                    <p className="cr-sub">Un enseignant virtuel présente le chapitre choisi.</p>
+                    <h2 className="cr-h">{tr('Leçon vidéo', 'Video lesson')}</h2>
+                    <p className="cr-sub">{tr('Un enseignant virtuel présente le chapitre choisi.', 'A virtual teacher presents the chosen chapter.')}</p>
                 </div>
             </div>
             {chapters.length === 0 ? noChapterHint : chapterSelect()}
@@ -1159,20 +1162,20 @@ ${markdownToHtml(verifyReport || '')}
                         style={{ width: '100%', maxHeight: '65vh', background: '#000', borderRadius: 18, display: 'block' }} />
                     {profVideoScript && (
                         <div style={{ marginTop: 14, padding: 16, borderRadius: 16, background: C.mint50, border: `1px solid ${C.line}` }}>
-                            <span className="cr-label">Transcription</span>
+                            <span className="cr-label">{tr('Transcription', 'Transcript')}</span>
                             <p style={{ fontSize: 13.5, color: C.body, lineHeight: 1.7, margin: 0 }}>{profVideoScript}</p>
                         </div>
                     )}
                     <button className="cr-btn" style={{ marginTop: 14 }} onClick={() => { setProfVideoUrl(null); setProfVideoScript(''); }}>
-                        <i className="fas fa-rotate-right" /> Nouvelle vidéo
+                        <i className="fas fa-rotate-right" /> {tr('Nouvelle vidéo', 'New video')}
                     </button>
                 </div>
             ) : (
                 <div style={{ textAlign: 'center', padding: '10px 0 0' }}>
                     <IconBubble icon="fa-user-tie" size={84} />
-                    <h3 style={{ fontSize: 18, fontWeight: 800, color: C.text, margin: '14px 0 6px' }}>Vidéo du professeur</h3>
+                    <h3 style={{ fontSize: 18, fontWeight: 800, color: C.text, margin: '14px 0 6px' }}>{tr('Vidéo du professeur', 'Teacher video')}</h3>
                     <p style={{ fontSize: 13.5, color: C.muted, lineHeight: 1.6, margin: '0 auto 20px', maxWidth: 420 }}>
-                        La vidéo est générée automatiquement avec un enseignant virtuel.
+                        {tr('La vidéo est générée automatiquement avec un enseignant virtuel.', 'The video is generated automatically with a virtual teacher.')}
                     </p>
                     {profVideoError && (
                         <div className="cr-note err" style={{ maxWidth: 440, margin: '0 auto 16px' }}>
@@ -1182,9 +1185,9 @@ ${markdownToHtml(verifyReport || '')}
                     <PrimaryButton onClick={() => generateProfessorVideo(selectedChapter)} disabled={profVideoLoading || chapters.length === 0}
                         style={{ height: 48, fontSize: 15, ...(profVideoLoading || chapters.length === 0 ? { opacity: .6, cursor: profVideoLoading ? 'wait' : 'not-allowed' } : {}) }}>
                         <i className={profVideoLoading ? 'fas fa-circle-notch fa-spin' : 'fas fa-play'} />
-                        {profVideoLoading ? 'Le professeur prépare le cours…' : 'Lancer la vidéo du professeur'}
+                        {profVideoLoading ? tr('Le professeur prépare le cours…', 'The teacher is preparing the lesson…') : tr('Lancer la vidéo du professeur', 'Start the teacher video')}
                     </PrimaryButton>
-                    {profVideoLoading && <p style={{ marginTop: 12, fontSize: 12, color: C.muted }}>Cela peut prendre 30 à 60 secondes…</p>}
+                    {profVideoLoading && <p style={{ marginTop: 12, fontSize: 12, color: C.muted }}>{tr('Cela peut prendre 30 à 60 secondes…', 'This may take 30 to 60 seconds…')}</p>}
                 </div>
             )}
 
@@ -1192,13 +1195,13 @@ ${markdownToHtml(verifyReport || '')}
 
             <div className="cr-chap-head" style={{ borderBottom: 0, paddingBottom: 0, marginBottom: 14 }}>
                 <div style={{ flex: 1 }}>
-                    <h2 className="cr-h" style={{ fontSize: 17 }}>Diaporama du chapitre</h2>
-                    <p className="cr-sub">Des diapositives générées par l'IA, avec narration vocale.</p>
+                    <h2 className="cr-h" style={{ fontSize: 17 }}>{tr('Diaporama du chapitre', 'Chapter slideshow')}</h2>
+                    <p className="cr-sub">{tr("Des diapositives générées par l'IA, avec narration vocale.", 'AI-generated slides, with voice narration.')}</p>
                 </div>
                 {!videoSlides?.length && (
                     <button className="cr-btn primary" onClick={() => generateAIVideoSlides(selectedChapter)} disabled={videoSlidesLoading || chapters.length === 0}>
                         <i className={videoSlidesLoading ? 'fas fa-circle-notch fa-spin' : 'fas fa-images'} />
-                        {videoSlidesLoading ? 'Génération…' : 'Générer le diaporama'}
+                        {videoSlidesLoading ? tr('Génération…', 'Generating…') : tr('Générer le diaporama', 'Generate slideshow')}
                     </button>
                 )}
             </div>
@@ -1217,7 +1220,7 @@ ${markdownToHtml(verifyReport || '')}
                 />
             ) : videoSlides && !videoSlidesLoading && (
                 <div className="cr-note warn">
-                    <i className="fas fa-circle-info" style={{ marginRight: 6 }} />Aucune diapositive n'a pu être générée pour ce chapitre.
+                    <i className="fas fa-circle-info" style={{ marginRight: 6 }} />{tr("Aucune diapositive n'a pu être générée pour ce chapitre.", 'No slides could be generated for this chapter.')}
                 </div>
             )}
         </Card>
@@ -1233,8 +1236,8 @@ ${markdownToHtml(verifyReport || '')}
                 <Card className="cr-panel">
                     <div className="cr-center">
                         <div className="cr-spinner" />
-                        <h3>{courseGenerating ? 'Génération du cours…' : 'Chargement…'}</h3>
-                        {courseGenerating && <p>Le cours est en cours de préparation. Cela peut prendre quelques secondes…</p>}
+                        <h3>{courseGenerating ? tr('Génération du cours…', 'Generating the course…') : tr('Chargement…', 'Loading…')}</h3>
+                        {courseGenerating && <p>{tr('Le cours est en cours de préparation. Cela peut prendre quelques secondes…', 'The course is being prepared. This may take a few seconds…')}</p>}
                     </div>
                 </Card>
             );
@@ -1245,10 +1248,10 @@ ${markdownToHtml(verifyReport || '')}
                     <div className="cr-center">
                         <IconBubble icon="fa-book-open" size={72} />
                         <h3>{docTitle}</h3>
-                        <p>Aucun contenu disponible. Utilisez l'assistant pour poser vos questions sur ce cours.</p>
+                        <p>{tr("Aucun contenu disponible. Utilisez l'assistant pour poser vos questions sur ce cours.", 'No content available. Use the assistant to ask your questions about this course.')}</p>
                         {!assistOpen && (
                             <button className="cr-btn primary" style={{ marginTop: 16 }} onClick={() => setAssistOpen(true)}>
-                                <i className="fas fa-robot" /> Ouvrir l'assistant
+                                <i className="fas fa-robot" /> {tr("Ouvrir l'assistant", 'Open the assistant')}
                             </button>
                         )}
                     </div>
@@ -1285,10 +1288,10 @@ ${markdownToHtml(verifyReport || '')}
                     {chapters.length > 1 && (
                         <div className="cr-nav">
                             <button className="cr-btn" onClick={() => setActiveChapterIdx(i => Math.max(0, i - 1))} disabled={isFirst}>
-                                <i className="fas fa-arrow-left" /> Précédent
+                                <i className="fas fa-arrow-left" /> {tr('Précédent', 'Previous')}
                             </button>
                             <button className="cr-btn primary" onClick={() => setActiveChapterIdx(i => Math.min(chapters.length - 1, i + 1))} disabled={isLast}>
-                                Suivant <i className="fas fa-arrow-right" />
+                                {tr('Suivant', 'Next')} <i className="fas fa-arrow-right" />
                             </button>
                         </div>
                     )}
@@ -1311,17 +1314,17 @@ ${markdownToHtml(verifyReport || '')}
                 title={<span className="cr-ptitle" title={docTitle}>{docTitle}</span>}
                 right={
                     <div style={{ position: 'relative' }}>
-                        <button className="cr-more" onClick={() => setMenuOpen(o => !o)} aria-label="Actions" aria-expanded={menuOpen}>
+                        <button className="cr-more" onClick={() => setMenuOpen(o => !o)} aria-label={tr('Actions', 'Actions')} aria-expanded={menuOpen}>
                             <i className="fas fa-ellipsis" />
                         </button>
                         {menuOpen && (
                             <>
                                 <div className="cr-menu-bg" onClick={() => setMenuOpen(false)} />
                                 <div className="cr-menu">
-                                    {canManage && menuItem('fa-clipboard-check', 'Vérifier le syllabus', openVerifyModal)}
-                                    {menuItem('fa-pen-to-square', 'Exercices', openExercises)}
-                                    {menuItem(courseGenerating ? 'fa-circle-notch fa-spin' : 'fa-rotate-right', 'Régénérer le cours', regenerate, courseGenerating || !courseDoc)}
-                                    {menuItem('fa-robot', 'Assistant', () => setAssistOpen(true))}
+                                    {canManage && menuItem('fa-clipboard-check', tr('Vérifier le syllabus', 'Verify the syllabus'), openVerifyModal)}
+                                    {menuItem('fa-pen-to-square', tr('Exercices', 'Exercises'), openExercises)}
+                                    {menuItem(courseGenerating ? 'fa-circle-notch fa-spin' : 'fa-rotate-right', tr('Régénérer le cours', 'Regenerate the course'), regenerate, courseGenerating || !courseDoc)}
+                                    {menuItem('fa-robot', tr('Assistant', 'Assistant'), () => setAssistOpen(true))}
                                 </div>
                             </>
                         )}
@@ -1337,26 +1340,26 @@ ${markdownToHtml(verifyReport || '')}
                     {ueName && ueName !== docTitle && <p>{ueName}</p>}
                     {(luEtCompris || generatedCourse || chapters.length > 1) && (
                         <div className="cr-badges">
-                            {luEtCompris && <span className="cr-badge solid"><i className="fas fa-circle-check" /> Lu et compris</span>}
-                            {generatedCourse && <span className="cr-badge"><i className="fas fa-star" /> Cours enrichi</span>}
-                            {chapters.length > 1 && <span className="cr-badge"><i className="fas fa-list-check" /> {readCount}/{chapters.length} chapitres lus</span>}
+                            {luEtCompris && <span className="cr-badge solid"><i className="fas fa-circle-check" /> {tr('Lu et compris', 'Read and understood')}</span>}
+                            {generatedCourse && <span className="cr-badge"><i className="fas fa-star" /> {tr('Cours enrichi', 'Enriched course')}</span>}
+                            {chapters.length > 1 && <span className="cr-badge"><i className="fas fa-list-check" /> {readCount}/{chapters.length} {tr('chapitres lus', 'chapters read')}</span>}
                         </div>
                     )}
                 </div>
                 <div className="cr-actions">
                     {canManage && (
                         <button className="cr-btn" onClick={openVerifyModal}>
-                            <i className="fas fa-clipboard-check" /> Vérifier Syllabus
+                            <i className="fas fa-clipboard-check" /> {tr('Vérifier Syllabus', 'Verify Syllabus')}
                         </button>
                     )}
                     <button className="cr-btn" onClick={openExercises}>
-                        <i className="fas fa-pen-to-square" /> Exercices
+                        <i className="fas fa-pen-to-square" /> {tr('Exercices', 'Exercises')}
                     </button>
                     <button className="cr-btn" onClick={regenerate} disabled={courseGenerating || !courseDoc}>
-                        <i className={courseGenerating ? 'fas fa-circle-notch fa-spin' : 'fas fa-rotate-right'} /> Régénérer
+                        <i className={courseGenerating ? 'fas fa-circle-notch fa-spin' : 'fas fa-rotate-right'} /> {tr('Régénérer', 'Regenerate')}
                     </button>
                     <button className={`cr-btn ${assistOpen ? 'on' : ''}`} onClick={() => setAssistOpen(o => !o)} aria-pressed={assistOpen}>
-                        <i className="fas fa-robot" /> Assistant
+                        <i className="fas fa-robot" /> {tr('Assistant', 'Assistant')}
                     </button>
                 </div>
             </Card>
@@ -1367,7 +1370,7 @@ ${markdownToHtml(verifyReport || '')}
                     <Card className={`cr-side ${chaptersOpen ? 'open' : ''}`}>
                         <button className="cr-side-head" onClick={() => setChaptersOpen(o => !o)} aria-expanded={chaptersOpen}>
                             <i className="fas fa-list-ul" style={{ color: C.green700 }} />
-                            <b>Chapitres</b>
+                            <b>{tr('Chapitres', 'Chapters')}</b>
                             <small>{readCount}/{chapters.length}</small>
                             <i className="fas fa-chevron-down chev" />
                         </button>
@@ -1410,10 +1413,10 @@ ${markdownToHtml(verifyReport || '')}
                     <div className="cr-assist-head">
                         <IconBubble icon="fa-robot" size={38} />
                         <div style={{ flex: 1, minWidth: 0 }}>
-                            <b>Assistant</b>
-                            <small>Posez vos questions sur ce cours</small>
+                            <b>{tr('Assistant', 'Assistant')}</b>
+                            <small>{tr('Posez vos questions sur ce cours', 'Ask your questions about this course')}</small>
                         </div>
-                        <button className="cr-icon-btn" onClick={() => setAssistOpen(false)} aria-label="Fermer l'assistant">
+                        <button className="cr-icon-btn" onClick={() => setAssistOpen(false)} aria-label={tr("Fermer l'assistant", 'Close the assistant')}>
                             <i className="fas fa-xmark" />
                         </button>
                     </div>
@@ -1422,9 +1425,9 @@ ${markdownToHtml(verifyReport || '')}
                         {messages.length === 0 && (
                             <div style={{ textAlign: 'center', padding: '30px 12px' }}>
                                 <IconBubble icon="fa-comments" size={50} />
-                                <p style={{ fontSize: 14, fontWeight: 700, color: C.text, margin: '12px 0 6px' }}>Posez une question</p>
+                                <p style={{ fontSize: 14, fontWeight: 700, color: C.text, margin: '12px 0 6px' }}>{tr('Posez une question', 'Ask a question')}</p>
                                 <p style={{ fontSize: 12.5, lineHeight: 1.55, color: C.muted, margin: 0 }}>
-                                    L'assistant vous aide à comprendre ce cours. Demandez un résumé, une explication ou des exercices.
+                                    {tr("L'assistant vous aide à comprendre ce cours. Demandez un résumé, une explication ou des exercices.", 'The assistant helps you understand this course. Ask for a summary, an explanation or exercises.')}
                                 </p>
                             </div>
                         )}
@@ -1444,16 +1447,16 @@ ${markdownToHtml(verifyReport || '')}
                         {loading && (
                             <div className="cr-msg sys">
                                 <div className="cr-msg-av"><i className="fas fa-circle-notch fa-spin" /></div>
-                                <div className="cr-bubble">En cours…</div>
+                                <div className="cr-bubble">{tr('En cours…', 'In progress…')}</div>
                             </div>
                         )}
                     </div>
 
                     <div className="cr-quick">
                         <button onClick={generateSummary} disabled={summaryLoading}>
-                            <i className={summaryLoading ? 'fas fa-circle-notch fa-spin' : 'fas fa-file-lines'} style={{ marginRight: 5 }} />Résumé du cours
+                            <i className={summaryLoading ? 'fas fa-circle-notch fa-spin' : 'fas fa-file-lines'} style={{ marginRight: 5 }} />{tr('Résumé du cours', 'Course summary')}
                         </button>
-                        {['Explique le chapitre 1', 'Donne un exercice', 'Points clés ?'].map((q, i) => (
+                        {[tr('Explique le chapitre 1', 'Explain chapter 1'), tr('Donne un exercice', 'Give me an exercise'), tr('Points clés ?', 'Key points?')].map((q, i) => (
                             <button key={i} onClick={() => { setInput(q); inputRef.current?.focus(); }}>{q}</button>
                         ))}
                     </div>
@@ -1465,11 +1468,11 @@ ${markdownToHtml(verifyReport || '')}
                             onChange={e => setInput(e.target.value)}
                             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
                             onInput={e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 96) + 'px'; }}
-                            placeholder="Posez une question…"
+                            placeholder={tr('Posez une question…', 'Ask a question…')}
                             rows={1}
-                            aria-label="Votre question"
+                            aria-label={tr('Votre question', 'Your question')}
                         />
-                        <button className="cr-send" onClick={sendMessage} disabled={loading || !input.trim()} aria-label="Envoyer">
+                        <button className="cr-send" onClick={sendMessage} disabled={loading || !input.trim()} aria-label={tr('Envoyer', 'Send')}>
                             <i className={loading ? 'fas fa-circle-notch fa-spin' : 'fas fa-paper-plane'} />
                         </button>
                     </div>
@@ -1478,22 +1481,22 @@ ${markdownToHtml(verifyReport || '')}
 
             {!assistOpen && (
                 <button className="cr-fab" onClick={() => setAssistOpen(true)}>
-                    <i className="fas fa-robot" /> Assistant
+                    <i className="fas fa-robot" /> {tr('Assistant', 'Assistant')}
                 </button>
             )}
 
             {/* ===== MODALE VÉRIFICATION DU SYLLABUS (admin / enseignant) ===== */}
             {showVerifyModal && canManage && (
                 <div className="cr-modal-bg" onClick={e => { if (e.target === e.currentTarget) setShowVerifyModal(false); }}>
-                    <div className="cr-modal" role="dialog" aria-modal="true" aria-label="Vérification du syllabus">
+                    <div className="cr-modal" role="dialog" aria-modal="true" aria-label={tr('Vérification du syllabus', 'Syllabus verification')}>
                         <div className="cr-modal-head">
                             <IconBubble icon="fa-clipboard-check" size={42} />
                             <div style={{ flex: 1, minWidth: 140 }}>
-                                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: C.text }}>Vérification du syllabus</h3>
+                                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: C.text }}>{tr('Vérification du syllabus', 'Syllabus verification')}</h3>
                                 <p style={{ margin: 0, fontSize: 12, color: C.muted }}>{docTitle}</p>
                             </div>
                             <div className="cr-steps">
-                                {[{ n: 1, label: 'Syllabus' }, { n: 2, label: 'Rapport' }, { n: 3, label: 'Enrichir' }].map(s => (
+                                {[{ n: 1, label: tr('Syllabus', 'Syllabus') }, { n: 2, label: tr('Rapport', 'Report') }, { n: 3, label: tr('Enrichir', 'Enrich') }].map(s => (
                                     <div key={s.n} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                                         <div className="cr-step-n" style={{ background: verifyStep >= s.n ? C.green700 : '#EEF3F1', color: verifyStep >= s.n ? '#fff' : C.muted }}>{s.n}</div>
                                         <span className="lbl" style={{ fontSize: 11, color: verifyStep >= s.n ? C.green700 : C.muted, fontWeight: 700 }}>{s.label}</span>
@@ -1501,7 +1504,7 @@ ${markdownToHtml(verifyReport || '')}
                                     </div>
                                 ))}
                             </div>
-                            <button className="cr-icon-btn" onClick={() => setShowVerifyModal(false)} aria-label="Fermer">
+                            <button className="cr-icon-btn" onClick={() => setShowVerifyModal(false)} aria-label={tr('Fermer', 'Close')}>
                                 <i className="fas fa-xmark" />
                             </button>
                         </div>
@@ -1511,22 +1514,22 @@ ${markdownToHtml(verifyReport || '')}
                             {verifyStep === 1 && (
                                 <div>
                                     <p style={{ fontSize: 14, color: C.body, lineHeight: 1.6, margin: '0 0 16px' }}>
-                                        Collez le <strong>syllabus ministériel officiel</strong> de ce cours. Il sera comparé au contenu actuel pour produire un rapport de conformité détaillé.
+                                        {isEn() ? <>Paste the <strong>official ministerial syllabus</strong> for this course. It will be compared with the current content to produce a detailed compliance report.</> : <>Collez le <strong>syllabus ministériel officiel</strong> de ce cours. Il sera comparé au contenu actuel pour produire un rapport de conformité détaillé.</>}
                                     </p>
-                                    <label className="cr-label" htmlFor="cr-syllabus">Syllabus ministériel</label>
+                                    <label className="cr-label" htmlFor="cr-syllabus">{tr('Syllabus ministériel', 'Ministerial syllabus')}</label>
                                     <textarea id="cr-syllabus" className="cr-textarea" style={{ minHeight: 240 }}
                                         value={syllabusText}
                                         onChange={e => setSyllabusText(e.target.value)}
-                                        placeholder="Collez ici le syllabus ministériel officiel du cours (chapitres, objectifs, contenu attendu)…"
+                                        placeholder={tr('Collez ici le syllabus ministériel officiel du cours (chapitres, objectifs, contenu attendu)…', 'Paste the official ministerial syllabus of the course here (chapters, objectives, expected content)…')}
                                     />
                                     <div className="cr-note info" style={{ marginTop: 10 }}>
                                         <i className="fas fa-circle-info" style={{ marginRight: 6 }} />
-                                        Le contenu actuel du cours sera comparé automatiquement. Vous pourrez ensuite ajouter ce qui manque.
+                                        {tr('Le contenu actuel du cours sera comparé automatiquement. Vous pourrez ensuite ajouter ce qui manque.', 'The current course content will be compared automatically. You can then add what is missing.')}
                                     </div>
                                     <div className="cr-modal-foot">
                                         <button className="cr-btn primary" onClick={runVerification} disabled={!syllabusText.trim() || verifyLoading}>
                                             <i className={verifyLoading ? 'fas fa-circle-notch fa-spin' : 'fas fa-magnifying-glass'} />
-                                            {verifyLoading ? 'Analyse en cours…' : 'Lancer la vérification'}
+                                            {verifyLoading ? tr('Analyse en cours…', 'Analysing…') : tr('Lancer la vérification', 'Run the verification')}
                                         </button>
                                     </div>
                                 </div>
@@ -1537,11 +1540,11 @@ ${markdownToHtml(verifyReport || '')}
                                 <div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
                                         <div style={{ flex: 1, minWidth: 160 }}>
-                                            <h4 className="cr-h" style={{ fontSize: 16 }}>Rapport de conformité</h4>
-                                            <p className="cr-sub">Analyse basée sur le syllabus fourni</p>
+                                            <h4 className="cr-h" style={{ fontSize: 16 }}>{tr('Rapport de conformité', 'Compliance report')}</h4>
+                                            <p className="cr-sub">{tr('Analyse basée sur le syllabus fourni', 'Analysis based on the syllabus provided')}</p>
                                         </div>
                                         <button className="cr-btn" onClick={downloadReportPdf}>
-                                            <i className="fas fa-file-pdf" /> Télécharger en PDF
+                                            <i className="fas fa-file-pdf" /> {tr('Télécharger en PDF', 'Download as PDF')}
                                         </button>
                                     </div>
                                     <div className="cr-report" style={{ background: C.mint50, borderRadius: 18, padding: '18px 20px', border: `1px solid ${C.line}` }}>
@@ -1549,10 +1552,10 @@ ${markdownToHtml(verifyReport || '')}
                                     </div>
                                     <div className="cr-modal-foot">
                                         <button className="cr-btn" onClick={() => setVerifyStep(1)}>
-                                            <i className="fas fa-arrow-left" /> Modifier le syllabus
+                                            <i className="fas fa-arrow-left" /> {tr('Modifier le syllabus', 'Edit the syllabus')}
                                         </button>
                                         <button className="cr-btn primary" onClick={() => setVerifyStep(3)}>
-                                            Ajouter le contenu manquant <i className="fas fa-arrow-right" />
+                                            {tr('Ajouter le contenu manquant', 'Add the missing content')} <i className="fas fa-arrow-right" />
                                         </button>
                                     </div>
                                 </div>
@@ -1563,30 +1566,30 @@ ${markdownToHtml(verifyReport || '')}
                                 <div>
                                     <div className="cr-note warn" style={{ marginBottom: 18 }}>
                                         <i className="fas fa-lightbulb" style={{ marginRight: 6 }} />
-                                        Ajoutez le contenu manquant identifié dans le rapport. L'IA va ensuite <strong>réorganiser l'ensemble</strong> (Introduction, Chapitre 1, 2…) et enregistrer le cours complet. <strong>Le cours sera remplacé pour tous les étudiants.</strong>
+                                        {isEn() ? <>Add the missing content identified in the report. The AI will then <strong>reorganise everything</strong> (Introduction, Chapter 1, 2…) and save the complete course. <strong>The course will be replaced for all students.</strong></> : <>Ajoutez le contenu manquant identifié dans le rapport. L'IA va ensuite <strong>réorganiser l'ensemble</strong> (Introduction, Chapitre 1, 2…) et enregistrer le cours complet. <strong>Le cours sera remplacé pour tous les étudiants.</strong></>}
                                     </div>
-                                    <label className="cr-label" htmlFor="cr-extra">Contenu complémentaire à ajouter</label>
+                                    <label className="cr-label" htmlFor="cr-extra">{tr('Contenu complémentaire à ajouter', 'Additional content to add')}</label>
                                     <textarea id="cr-extra" className="cr-textarea" style={{ minHeight: 200 }}
                                         value={extraContent}
                                         onChange={e => setExtraContent(e.target.value)}
-                                        placeholder="Collez ici le contenu manquant (texte brut, notes de cours, extraits de manuels…). L'IA l'organisera automatiquement dans les bons chapitres…"
+                                        placeholder={tr("Collez ici le contenu manquant (texte brut, notes de cours, extraits de manuels…). L'IA l'organisera automatiquement dans les bons chapitres…", 'Paste the missing content here (plain text, lecture notes, textbook extracts…). The AI will automatically organise it into the right chapters…')}
                                     />
                                     <p style={{ fontSize: 12, color: C.muted, margin: '6px 0 0' }}>
-                                        Facultatif — vous pouvez laisser vide si le contenu existant est suffisant.
+                                        {tr('Facultatif — vous pouvez laisser vide si le contenu existant est suffisant.', 'Optional — you can leave this empty if the existing content is sufficient.')}
                                     </p>
                                     {savedSuccess && (
                                         <div className="cr-note ok" style={{ marginTop: 14 }}>
                                             <i className="fas fa-circle-check" style={{ marginRight: 6 }} />
-                                            Cours organisé et enregistré avec succès !
+                                            {tr('Cours organisé et enregistré avec succès !', 'Course organised and saved successfully!')}
                                         </div>
                                     )}
                                     <div className="cr-modal-foot">
                                         <button className="cr-btn" onClick={() => setVerifyStep(2)}>
-                                            <i className="fas fa-arrow-left" /> Retour au rapport
+                                            <i className="fas fa-arrow-left" /> {tr('Retour au rapport', 'Back to the report')}
                                         </button>
                                         <button className="cr-btn primary" onClick={organizeAndSave} disabled={organizeLoading || savingCourse}>
                                             <i className={organizeLoading || savingCourse ? 'fas fa-circle-notch fa-spin' : 'fas fa-wand-magic-sparkles'} />
-                                            {savingCourse ? 'Enregistrement…' : organizeLoading ? 'Organisation IA en cours…' : 'Organiser et enregistrer'}
+                                            {savingCourse ? tr('Enregistrement…', 'Saving…') : organizeLoading ? tr('Organisation IA en cours…', 'AI organising…') : tr('Organiser et enregistrer', 'Organise and save')}
                                         </button>
                                     </div>
                                 </div>
@@ -1600,12 +1603,12 @@ ${markdownToHtml(verifyReport || '')}
 }
 
 const SLIDE_TYPE_STYLES = {
-    intro: { bg: `linear-gradient(135deg, ${C.green900}, ${C.green700})`, accent: C.green300, label: 'Introduction' },
-    definition: { bg: 'linear-gradient(135deg, #0E3B30, #155E4A)', accent: '#9FE3C7', label: 'Définition' },
-    example: { bg: `linear-gradient(135deg, ${C.green700}, #129A6B)`, accent: '#D6F5E7', label: 'Exemple' },
-    tip: { bg: 'linear-gradient(135deg, #6B4A00, #9A6A00)', accent: '#FFD873', label: 'Astuce' },
-    exercise: { bg: 'linear-gradient(135deg, #123F4A, #1B6470)', accent: '#9FE0EA', label: 'Exercice' },
-    summary: { bg: GRADIENT, accent: '#ffffff', label: 'Résumé' },
+    intro: { bg: `linear-gradient(135deg, ${C.green900}, ${C.green700})`, accent: C.green300, label: 'Introduction', en: 'Introduction' },
+    definition: { bg: 'linear-gradient(135deg, #0E3B30, #155E4A)', accent: '#9FE3C7', label: 'Définition', en: 'Definition' },
+    example: { bg: `linear-gradient(135deg, ${C.green700}, #129A6B)`, accent: '#D6F5E7', label: 'Exemple', en: 'Example' },
+    tip: { bg: 'linear-gradient(135deg, #6B4A00, #9A6A00)', accent: '#FFD873', label: 'Astuce', en: 'Tip' },
+    exercise: { bg: 'linear-gradient(135deg, #123F4A, #1B6470)', accent: '#9FE0EA', label: 'Exercice', en: 'Exercise' },
+    summary: { bg: GRADIENT, accent: '#ffffff', label: 'Résumé', en: 'Summary' },
 };
 
 function SlidePlayer({ slides, slideIndex, setSlideIndex, slideAutoplay, setSlideAutoplay, onRegenerate, onNarrate, onStopNarrate, isNarrating, ttsSupported }) {
@@ -1613,7 +1616,7 @@ function SlidePlayer({ slides, slideIndex, setSlideIndex, slideAutoplay, setSlid
     const style = SLIDE_TYPE_STYLES[slide?.type] || SLIDE_TYPE_STYLES.definition;
     const progress = ((slideIndex + 1) / slides.length) * 100;
 
-    const narrationText = slide ? `${slide.title}. ${slide.content || ''} ${slide.example ? 'Par exemple, ' + slide.example : ''} ${slide.points?.join('. ') || ''}` : '';
+    const narrationText = slide ? `${slide.title}. ${slide.content || ''} ${slide.example ? tr('Par exemple, ', 'For example, ') + slide.example : ''} ${slide.points?.join('. ') || ''}` : '';
     const ctrl = (disabled) => ({
         width: 40, height: 40, borderRadius: 12, border: `1px solid ${C.line}`, background: '#fff',
         color: disabled ? '#B8C4C0' : C.green700, cursor: disabled ? 'not-allowed' : 'pointer',
@@ -1635,7 +1638,7 @@ function SlidePlayer({ slides, slideIndex, setSlideIndex, slideAutoplay, setSlid
                         <i className={slide?.icon || 'fas fa-book'} style={{ color: style.accent, fontSize: 16 }} />
                     </div>
                     <span style={{ fontSize: 11, fontWeight: 700, color: style.accent, textTransform: 'uppercase', letterSpacing: 1.2, background: 'rgba(255,255,255,.1)', padding: '4px 10px', borderRadius: 999 }}>
-                        {style.label && SLIDE_TYPE_STYLES[slide?.type] ? style.label : (slide?.type || 'Diapositive')}
+                        {style.label && SLIDE_TYPE_STYLES[slide?.type] ? tr(style.label, style.en) : (slide?.type || tr('Diapositive', 'Slide'))}
                     </span>
                 </div>
 
@@ -1663,7 +1666,7 @@ function SlidePlayer({ slides, slideIndex, setSlideIndex, slideAutoplay, setSlid
                 {slide?.example && (
                     <div style={{ padding: '12px 18px', borderRadius: 14, background: 'rgba(255,255,255,.1)', maxWidth: 520, marginTop: 4, position: 'relative' }}>
                         <span style={{ fontSize: 11, fontWeight: 700, color: style.accent, textTransform: 'uppercase', letterSpacing: .8, display: 'block', marginBottom: 4 }}>
-                            <i className="fas fa-lightbulb" style={{ marginRight: 5 }} />Exemple concret
+                            <i className="fas fa-lightbulb" style={{ marginRight: 5 }} />{tr('Exemple concret', 'Concrete example')}
                         </span>
                         <p style={{ fontSize: 13.5, color: 'rgba(255,255,255,.85)', margin: 0, lineHeight: 1.6, fontStyle: 'italic' }}>{slide.example}</p>
                     </div>
@@ -1676,7 +1679,7 @@ function SlidePlayer({ slides, slideIndex, setSlideIndex, slideAutoplay, setSlid
 
             <div style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 8, borderTop: `1px solid ${C.line}` }}>
                 <button onClick={() => { setSlideIndex(i => Math.max(0, i - 1)); setSlideAutoplay(false); onStopNarrate(); }}
-                    disabled={slideIndex === 0} style={ctrl(slideIndex === 0)} aria-label="Diapositive précédente">
+                    disabled={slideIndex === 0} style={ctrl(slideIndex === 0)} aria-label={tr('Diapositive précédente', 'Previous slide')}>
                     <i className="fas fa-chevron-left" />
                 </button>
 
@@ -1684,29 +1687,29 @@ function SlidePlayer({ slides, slideIndex, setSlideIndex, slideAutoplay, setSlid
                     style={{ flex: 1, height: 40, borderRadius: 12, background: slideAutoplay ? '#E5484D' : GRADIENT, border: 0, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontWeight: 700, fontSize: 14, fontFamily: 'inherit' }}
                 >
                     <i className={slideAutoplay ? 'fas fa-pause' : 'fas fa-play'} />
-                    {slideAutoplay ? 'Pause' : 'Lecture auto'}
+                    {slideAutoplay ? tr('Pause', 'Pause') : tr('Lecture auto', 'Auto-play')}
                 </button>
 
                 {ttsSupported && (
-                    <button onClick={() => (isNarrating ? onStopNarrate() : onNarrate(narrationText))} title="Narration vocale" aria-label="Narration vocale"
+                    <button onClick={() => (isNarrating ? onStopNarrate() : onNarrate(narrationText))} title={tr('Narration vocale', 'Voice narration')} aria-label={tr('Narration vocale', 'Voice narration')}
                         style={{ ...ctrl(false), ...(isNarrating ? { background: C.mint, borderColor: C.mintBorder } : {}) }}>
                         <i className={isNarrating ? 'fas fa-volume-xmark' : 'fas fa-volume-high'} />
                     </button>
                 )}
 
                 <button onClick={() => { setSlideIndex(i => Math.min(slides.length - 1, i + 1)); setSlideAutoplay(false); onStopNarrate(); }}
-                    disabled={slideIndex === slides.length - 1} style={ctrl(slideIndex === slides.length - 1)} aria-label="Diapositive suivante">
+                    disabled={slideIndex === slides.length - 1} style={ctrl(slideIndex === slides.length - 1)} aria-label={tr('Diapositive suivante', 'Next slide')}>
                     <i className="fas fa-chevron-right" />
                 </button>
 
-                <button onClick={onRegenerate} style={ctrl(false)} title="Régénérer" aria-label="Régénérer le diaporama">
+                <button onClick={onRegenerate} style={ctrl(false)} title={tr('Régénérer', 'Regenerate')} aria-label={tr('Régénérer le diaporama', 'Regenerate the slideshow')}>
                     <i className="fas fa-rotate-right" />
                 </button>
             </div>
 
             <div style={{ padding: '0 0 12px', display: 'flex', gap: 5, justifyContent: 'center', flexWrap: 'wrap' }}>
                 {slides.map((_, i) => (
-                    <button key={i} onClick={() => { setSlideIndex(i); setSlideAutoplay(false); onStopNarrate(); }} aria-label={`Diapositive ${i + 1}`}
+                    <button key={i} onClick={() => { setSlideIndex(i); setSlideAutoplay(false); onStopNarrate(); }} aria-label={`${tr('Diapositive', 'Slide')} ${i + 1}`}
                         style={{ width: i === slideIndex ? 20 : 7, height: 7, borderRadius: 4, background: i === slideIndex ? C.green700 : C.mintBorder, border: 0, cursor: 'pointer', padding: 0, transition: 'all .2s' }}
                     />
                 ))}
@@ -1720,10 +1723,10 @@ function LuEtComprisButton({ done, onMark, onQuiz, onQuizTab, onNext, overview }
     if (overview) {
         return (
             <div style={{ padding: '20px 22px', borderRadius: 22, background: C.mint50, border: `1.5px solid ${C.mintBorder}`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center' }}>
-                <p style={{ fontSize: 14, color: C.muted, margin: 0 }}>Cette partie présente le cours : pas d'exercices ici.</p>
+                <p style={{ fontSize: 14, color: C.muted, margin: 0 }}>{tr("Cette partie présente le cours : pas d'exercices ici.", 'This part introduces the course: no exercises here.')}</p>
                 {onNext
-                    ? <button className="cr-btn primary" onClick={() => { if (!done) onMark(); onNext(); }}>Commencer le chapitre suivant <i className="fas fa-arrow-right" /></button>
-                    : !done && <button className="cr-btn primary" onClick={onMark}><i className="fas fa-circle-check" /> J'ai lu</button>}
+                    ? <button className="cr-btn primary" onClick={() => { if (!done) onMark(); onNext(); }}>{tr('Commencer le chapitre suivant', 'Start the next chapter')} <i className="fas fa-arrow-right" /></button>
+                    : !done && <button className="cr-btn primary" onClick={onMark}><i className="fas fa-circle-check" /> {tr("J'ai lu", 'I have read it')}</button>}
             </div>
         );
     }
@@ -1740,35 +1743,35 @@ function LuEtComprisButton({ done, onMark, onQuiz, onQuizTab, onNext, overview }
                         <i className="fas fa-check" />
                     </div>
                     <div>
-                        <p style={{ fontSize: 16, fontWeight: 800, color: C.green900, margin: '0 0 4px' }}>Chapitre terminé !</p>
-                        <p style={{ fontSize: 13, color: C.green700, margin: 0 }}>Faites maintenant les exercices de ce chapitre.</p>
+                        <p style={{ fontSize: 16, fontWeight: 800, color: C.green900, margin: '0 0 4px' }}>{tr('Chapitre terminé !', 'Chapter finished!')}</p>
+                        <p style={{ fontSize: 13, color: C.green700, margin: 0 }}>{tr('Faites maintenant les exercices de ce chapitre.', 'Now do the exercises for this chapter.')}</p>
                     </div>
                     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
                         <button className="cr-btn primary" onClick={onQuizTab}>
                             <i className="fas fa-circle-question" /> Quiz
                         </button>
                         <button className="cr-btn primary" onClick={onQuiz}>
-                            <i className="fas fa-pen-to-square" /> Exercices
+                            <i className="fas fa-pen-to-square" /> {tr('Exercices', 'Exercises')}
                         </button>
-                        {onNext && <button className="cr-btn" onClick={onNext}>Chapitre suivant <i className="fas fa-arrow-right" /></button>}
+                        {onNext && <button className="cr-btn" onClick={onNext}>{tr('Chapitre suivant', 'Next chapter')} <i className="fas fa-arrow-right" /></button>}
                     </div>
                 </>
             ) : (
                 <>
                     <IconBubble icon="fa-book-open-reader" size={52} />
                     <div>
-                        <p style={{ fontSize: 15, fontWeight: 800, color: C.text, margin: '0 0 4px' }}>Vous avez terminé la lecture ?</p>
-                        <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>Cliquez sur « Terminer ce chapitre », puis testez-vous avec le quiz ou les exercices.</p>
+                        <p style={{ fontSize: 15, fontWeight: 800, color: C.text, margin: '0 0 4px' }}>{tr('Vous avez terminé la lecture ?', 'Finished reading?')}</p>
+                        <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>{tr('Cliquez sur « Terminer ce chapitre », puis testez-vous avec le quiz ou les exercices.', 'Click “Finish this chapter”, then test yourself with the quiz or the exercises.')}</p>
                     </div>
                     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
                         <button className="cr-btn primary" onClick={onMark}>
-                            <i className="fas fa-circle-check" /> Terminer ce chapitre
+                            <i className="fas fa-circle-check" /> {tr('Terminer ce chapitre', 'Finish this chapter')}
                         </button>
                         <button className="cr-btn" onClick={onQuizTab}>
                             <i className="fas fa-circle-question" /> Quiz
                         </button>
                         <button className="cr-btn" onClick={onQuiz}>
-                            <i className="fas fa-pen-to-square" /> Exercices
+                            <i className="fas fa-pen-to-square" /> {tr('Exercices', 'Exercises')}
                         </button>
                     </div>
                 </>

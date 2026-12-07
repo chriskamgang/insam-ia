@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useLang } from '../context/LangContext';
 import { useAuth } from '../context/AuthContext';
 import api from '../api';
+import { tr, isEn } from '../i18n';
 import toast from 'react-hot-toast';
 import { C, GRADIENT, PageShell, PageTop, Card } from '../components/v2/ui';
 import Markdown from '../components/v2/Markdown';
@@ -15,8 +16,8 @@ const NAVY = C.text;
 const ROBOT = '/images/insam-ai-companion.png';
 const LONG = 600; // au-delà, la réponse est repliée avec "Voir plus"
 
-const EMPTY_SUGGESTIONS = ['Résume ce cours', 'Explique ce concept', 'Génère un quiz sur ce sujet'];
-const FOLLOW_UPS = ['Donne-moi un résumé', 'Génère un quiz sur ce sujet', 'Explique plus simplement'];
+const emptySuggestions = () => [tr('Résume ce cours', 'Summarise this course'), tr('Explique ce concept', 'Explain this concept'), tr('Génère un quiz sur ce sujet', 'Generate a quiz on this topic')];
+const followUps = () => [tr('Donne-moi un résumé', 'Give me a summary'), tr('Génère un quiz sur ce sujet', 'Generate a quiz on this topic'), tr('Explique plus simplement', 'Explain more simply')];
 
 const chatCSS = `
 @keyframes typing-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: .4; } 30% { transform: translateY(-5px); opacity: 1; } }
@@ -113,7 +114,7 @@ function TypingIndicator() {
     );
 }
 
-const fmtTime = (d) => (d ? new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'maintenant');
+const fmtTime = (d) => (d ? new Date(d).toLocaleTimeString(isEn() ? 'en-GB' : 'fr-FR', { hour: '2-digit', minute: '2-digit' }) : tr('maintenant', 'now'));
 
 function MessageBubble({ msg, onSpeak, speaking }) {
     const isUser = msg.role === 'user';
@@ -139,8 +140,8 @@ function MessageBubble({ msg, onSpeak, speaking }) {
     const copy = async () => {
         try {
             await navigator.clipboard.writeText(msg.content || '');
-            toast.success('Réponse copiée');
-        } catch { toast.error('Copie impossible'); }
+            toast.success(tr('Réponse copiée', 'Answer copied'));
+        } catch { toast.error(tr('Copie impossible', 'Could not copy')); }
     };
     const share = async () => {
         if (navigator.share) {
@@ -162,13 +163,13 @@ function MessageBubble({ msg, onSpeak, speaking }) {
                 </div>
                 {long && (
                     <button className="ch-seemore" onClick={() => setExpanded(e => !e)}>
-                        {expanded ? 'Voir moins' : 'Voir plus'} <i className={`fas fa-chevron-${expanded ? 'up' : 'down'}`} style={{ fontSize: 11 }} />
+                        {expanded ? tr('Voir moins', 'See less') : tr('Voir plus', 'See more')} <i className={`fas fa-chevron-${expanded ? 'up' : 'down'}`} style={{ fontSize: 11 }} />
                     </button>
                 )}
                 <div className="ch-actions">
-                    <button onClick={copy} title="Copier" aria-label="Copier"><i className="far fa-copy" /></button>
-                    <button onClick={share} title="Partager" aria-label="Partager"><i className="fas fa-share-nodes" /></button>
-                    <button onClick={() => onSpeak(msg.content)} title={speaking ? 'Arrêter la lecture' : 'Écouter'} aria-label="Écouter">
+                    <button onClick={copy} title={tr('Copier', 'Copy')} aria-label={tr('Copier', 'Copy')}><i className="far fa-copy" /></button>
+                    <button onClick={share} title={tr('Partager', 'Share')} aria-label={tr('Partager', 'Share')}><i className="fas fa-share-nodes" /></button>
+                    <button onClick={() => onSpeak(msg.content)} title={speaking ? tr('Arrêter la lecture', 'Stop reading') : tr('Écouter', 'Listen')} aria-label={tr('Écouter', 'Listen')}>
                         <i className={`fas fa-${speaking ? 'stop' : 'volume-high'}`} />
                     </button>
                     <time>{fmtTime(msg.created_at)}</time>
@@ -233,7 +234,7 @@ export default function Chat() {
         if (speaking) { window.speechSynthesis.cancel(); setSpeaking(false); return; }
         const clean = (text || '').replace(/#{1,3}\s/g, '').replace(/\*\*(.*?)\*\*/g, '$1').replace(/\*(.*?)\*/g, '$1').replace(/`[^`]+`/g, '').replace(/[-*]\s/g, '');
         const utter = new SpeechSynthesisUtterance(clean);
-        utter.lang = 'fr-FR'; utter.rate = 0.9;
+        utter.lang = isEn() ? 'en-GB' : 'fr-FR'; utter.rate = 0.9;
         utter.onend = () => setSpeaking(false);
         utter.onerror = () => setSpeaking(false);
         window.speechSynthesis.speak(utter);
@@ -251,7 +252,7 @@ export default function Chat() {
                 filiere: user?.filiere || '',
             });
             setSummaryResult(r.data.summary);
-        } catch { toast.error('Erreur lors du résumé.'); }
+        } catch { toast.error(tr('Erreur lors du résumé.', 'Error while summarising.')); }
         finally { setSummaryLoading(false); }
     };
 
@@ -264,7 +265,7 @@ export default function Chat() {
                 num_questions: 10,
             });
             setQuizQuestions(r.data.questions);
-        } catch { toast.error('Erreur lors de la génération du quiz.'); }
+        } catch { toast.error(tr('Erreur lors de la génération du quiz.', 'Error while generating the quiz.')); }
         finally { setQuizLoading(false); }
     };
 
@@ -280,8 +281,8 @@ export default function Chat() {
                 title: courseTitle,
             });
             setCompletedCourses(prev => new Set([...prev, courseTitle]));
-            toast.success('Cours marqué comme terminé !');
-        } catch { toast.error('Erreur'); }
+            toast.success(tr('Cours marqué comme terminé !', 'Course marked as completed!'));
+        } catch { toast.error(tr('Erreur', 'Error')); }
     };
 
     // Load history on mount
@@ -312,7 +313,7 @@ export default function Chat() {
         if (!f) return;
         const maxMB = 10;
         if (f.size > maxMB * 1024 * 1024) {
-            toast.error(`Fichier trop volumineux (max ${maxMB} Mo)`);
+            toast.error(tr(`Fichier trop volumineux (max ${maxMB} Mo)`, `File too large (max ${maxMB} MB)`));
             return;
         }
         setFile(f);
@@ -364,7 +365,7 @@ export default function Chat() {
                 || response.data?.message
                 || response.data?.content
                 || response.data?.data?.content
-                || 'Réponse reçue.';
+                || tr('Réponse reçue.', 'Answer received.');
 
             const aiMsg = {
                 role: 'assistant',
@@ -374,7 +375,7 @@ export default function Chat() {
             };
             setMessages(prev => [...prev, aiMsg]);
         } catch (err) {
-            const errText = err.response?.data?.message || 'Une erreur est survenue. Veuillez réessayer.';
+            const errText = err.response?.data?.message || tr('Une erreur est survenue. Veuillez réessayer.', 'An error occurred. Please try again.');
             toast.error(errText);
             // Remove optimistic message on error
             setMessages(prev => prev.filter(m => m._id !== userMsg._id));
@@ -421,27 +422,27 @@ export default function Chat() {
             <style>{chatCSS}</style>
             <div className="ch">
                 <PageTop
-                    title="Assistant IA"
+                    title={tr('Assistant IA', 'AI Assistant')}
                     right={
                         <div ref={menuRef} style={{ position: 'relative' }}>
-                            <button className="ch-more-btn" onClick={() => setMenuOpen(o => !o)} aria-label="Options" aria-expanded={menuOpen}>
+                            <button className="ch-more-btn" onClick={() => setMenuOpen(o => !o)} aria-label={tr('Options', 'Options')} aria-expanded={menuOpen}>
                                 <i className="fas fa-ellipsis" />
                             </button>
                             {menuOpen && (
                                 <div className="ch-menu">
-                                    <label htmlFor="ch-ue">Unité d'enseignement</label>
+                                    <label htmlFor="ch-ue">{tr("Unité d'enseignement", 'Course unit')}</label>
                                     <select id="ch-ue" value={selectedUe} onChange={e => setSelectedUe(e.target.value)}>
-                                        <option value="">Toutes les UE</option>
+                                        <option value="">{tr('Toutes les UE', 'All course units')}</option>
                                         {ues.map(ue => (
                                             <option key={ue.id} value={ue.id}>{ue.code ? `${ue.code} - ` : ''}{ue.nom || ue.name}</option>
                                         ))}
                                     </select>
-                                    <label>Outils</label>
+                                    <label>{tr('Outils', 'Tools')}</label>
                                     <button className={toolPanel === 'summary' ? 'on' : ''} onClick={() => openTool('summary')}>
-                                        <i className="fas fa-book-open-reader" />Résumé de cours
+                                        <i className="fas fa-book-open-reader" />{tr('Résumé de cours', 'Course summary')}
                                     </button>
                                     <button className={toolPanel === 'ue' ? 'on' : ''} onClick={() => openTool('ue')}>
-                                        <i className="fas fa-graduation-cap" />UE + Quiz
+                                        <i className="fas fa-graduation-cap" />{tr('UE + Quiz', 'Units + Quiz')}
                                     </button>
                                 </div>
                             )}
@@ -453,7 +454,7 @@ export default function Chat() {
                 {toolPanel && (
                     <Card className="ch-panel">
                         <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: -28 }}>
-                            <button onClick={() => setToolPanel(null)} aria-label="Fermer"
+                            <button onClick={() => setToolPanel(null)} aria-label={tr('Fermer', 'Close')}
                                 style={{ border: 0, background: C.mint, color: C.green700, width: 30, height: 30, borderRadius: '50%', cursor: 'pointer', position: 'relative', zIndex: 1 }}>
                                 <i className="fas fa-xmark" />
                             </button>
@@ -463,7 +464,7 @@ export default function Chat() {
                             <div>
                                 <h3 style={{ fontSize: 15, fontWeight: 700, color: NAVY, marginBottom: 12 }}>
                                     <i className="fas fa-book-reader" style={{ color: TEAL, marginRight: 8 }}></i>
-                                    Résumé de cours
+                                    {tr('Résumé de cours', 'Course summary')}
                                 </h3>
                                 {formations.length > 0 ? (
                                     <div>
@@ -478,14 +479,14 @@ export default function Chat() {
                                                         fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
                                                         textTransform: 'capitalize',
                                                     }}>
-                                                    {(f.intitule || f.title || 'Cours').substring(0, 40)}
+                                                    {(f.intitule || f.title || tr('Cours', 'Course')).substring(0, 40)}
                                                 </button>
                                             ))}
                                         </div>
                                         {selectedFormation && selectedFormation.chapitres?.length > 0 && (
                                             <div style={{ marginBottom: 14 }}>
                                                 <span style={{ fontSize: 12, color: '#6b7280', fontWeight: 600, marginBottom: 6, display: 'block' }}>
-                                                    Ou résumer une partie spécifique :
+                                                    {tr('Ou résumer une partie spécifique :', 'Or summarise a specific part:')}
                                                 </span>
                                                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                                                     {selectedFormation.chapitres.map((ch, ci) => (
@@ -496,7 +497,7 @@ export default function Chat() {
                                                                 color: '#374151', fontSize: 11, fontWeight: 500,
                                                                 cursor: 'pointer', fontFamily: 'inherit', textTransform: 'capitalize',
                                                             }}>
-                                                            {(ch.intitule || `Chapitre ${ci + 1}`).substring(0, 35)}
+                                                            {(ch.intitule || `${tr('Chapitre', 'Chapter')} ${ci + 1}`).substring(0, 35)}
                                                         </button>
                                                     ))}
                                                 </div>
@@ -504,19 +505,19 @@ export default function Chat() {
                                         )}
                                     </div>
                                 ) : (
-                                    <p style={{ fontSize: 13, color: '#9ca3af' }}>Aucune formation trouvée pour votre filière.</p>
+                                    <p style={{ fontSize: 13, color: '#9ca3af' }}>{tr('Aucune formation trouvée pour votre filière.', 'No programme found for your field of study.')}</p>
                                 )}
 
                                 {summaryLoading && (
                                     <div style={{ textAlign: 'center', padding: 24, color: '#9ca3af' }}>
                                         <i className="fas fa-spinner fa-spin" style={{ fontSize: 20, color: TEAL }}></i>
-                                        <p style={{ fontSize: 13, marginTop: 8 }}>Génération du résumé...</p>
+                                        <p style={{ fontSize: 13, marginTop: 8 }}>{tr('Génération du résumé...', 'Generating the summary...')}</p>
                                     </div>
                                 )}
                                 {summaryResult && (
                                     <div style={{ background: C.mint50, borderRadius: 14, padding: 20, border: '1px solid #f0f0f0', marginTop: 12, maxHeight: 400, overflowY: 'auto' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                                            <span style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>Résumé généré</span>
+                                            <span style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>{tr('Résumé généré', 'Generated summary')}</span>
                                             <button onClick={() => speakText(summaryResult)} style={{
                                                 padding: '6px 14px', borderRadius: 8,
                                                 border: `1.5px solid ${speaking ? '#ef4444' : TEAL}`,
@@ -525,7 +526,7 @@ export default function Chat() {
                                                 fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
                                             }}>
                                                 <i className={`fas fa-${speaking ? 'stop' : 'volume-up'}`} style={{ marginRight: 5 }}></i>
-                                                {speaking ? 'Arrêter' : 'Lire le cours'}
+                                                {speaking ? tr('Arrêter', 'Stop') : tr('Lire le cours', 'Read the course')}
                                             </button>
                                         </div>
                                         <div style={{ fontSize: 13, lineHeight: 1.7, color: '#374151', whiteSpace: 'pre-wrap' }}>
@@ -541,7 +542,7 @@ export default function Chat() {
                             <div>
                                 <h3 style={{ fontSize: 15, fontWeight: 700, color: NAVY, marginBottom: 12 }}>
                                     <i className="fas fa-graduation-cap" style={{ color: TEAL, marginRight: 8 }}></i>
-                                    Unités d'Enseignement
+                                    {tr("Unités d'Enseignement", 'Course Units')}
                                 </h3>
                                 {formations.length > 0 ? (
                                     <div>
@@ -554,19 +555,19 @@ export default function Chat() {
                                                     cursor: 'pointer',
                                                 }} onClick={() => setSelectedFormation(f)}>
                                                     <h4 style={{ fontSize: 13, fontWeight: 700, color: NAVY, margin: '0 0 6px', textTransform: 'capitalize' }}>
-                                                        {(f.intitule || f.title || 'UE').substring(0, 50)}
+                                                        {(f.intitule || f.title || tr('UE', 'Unit')).substring(0, 50)}
                                                     </h4>
                                                     <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 10 }}>
-                                                        {f.chapitres?.length || 0} chapitre{(f.chapitres?.length || 0) > 1 ? 's' : ''}
+                                                        {f.chapitres?.length || 0} {tr('chapitre', 'chapter')}{(f.chapitres?.length || 0) > 1 ? 's' : ''}
                                                     </div>
                                                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                                                        <button onClick={(e) => { e.stopPropagation(); speakText(`Cours: ${f.intitule}. ${f.chapitres?.map(c => c.intitule).join('. ') || ''}`); }}
+                                                        <button onClick={(e) => { e.stopPropagation(); speakText(`${tr('Cours', 'Course')}: ${f.intitule}. ${f.chapitres?.map(c => c.intitule).join('. ') || ''}`); }}
                                                             style={{
                                                                 padding: '5px 12px', borderRadius: 6, border: `1px solid ${TEAL}`,
                                                                 background: 'white', color: TEAL, fontSize: 11, fontWeight: 600,
                                                                 cursor: 'pointer', fontFamily: 'inherit',
                                                             }}>
-                                                            <i className="fas fa-volume-up" style={{ marginRight: 4 }}></i>Lire
+                                                            <i className="fas fa-volume-up" style={{ marginRight: 4 }}></i>{tr('Lire', 'Listen')}
                                                         </button>
                                                         {completedCourses.has(f.intitule || f.title) ? (
                                                             <button disabled style={{
@@ -574,7 +575,7 @@ export default function Chat() {
                                                                 background: '#dcfce7', color: '#16a34a', fontSize: 11, fontWeight: 600,
                                                                 cursor: 'default', fontFamily: 'inherit',
                                                             }}>
-                                                                <i className="fas fa-check" style={{ marginRight: 4 }}></i>Terminé
+                                                                <i className="fas fa-check" style={{ marginRight: 4 }}></i>{tr('Terminé', 'Done')}
                                                             </button>
                                                         ) : (
                                                             <button onClick={(e) => { e.stopPropagation(); markCourseCompleted(f.intitule || f.title); }}
@@ -583,7 +584,7 @@ export default function Chat() {
                                                                     background: '#fffbeb', color: '#d97706', fontSize: 11, fontWeight: 600,
                                                                     cursor: 'pointer', fontFamily: 'inherit',
                                                                 }}>
-                                                                <i className="fas fa-check-circle" style={{ marginRight: 4 }}></i>Terminé
+                                                                <i className="fas fa-check-circle" style={{ marginRight: 4 }}></i>{tr('Terminé', 'Done')}
                                                             </button>
                                                         )}
                                                         <button onClick={(e) => { e.stopPropagation(); handleGenerateQuiz(f.intitule || f.title); }}
@@ -592,7 +593,7 @@ export default function Chat() {
                                                                 background: TEAL, color: 'white', fontSize: 11, fontWeight: 600,
                                                                 cursor: 'pointer', fontFamily: 'inherit',
                                                             }}>
-                                                            <i className="fas fa-question-circle" style={{ marginRight: 4 }}></i>Passer au Quiz
+                                                            <i className="fas fa-question-circle" style={{ marginRight: 4 }}></i>{tr('Passer au Quiz', 'Take the Quiz')}
                                                         </button>
                                                     </div>
                                                 </div>
@@ -603,19 +604,19 @@ export default function Chat() {
                                         {selectedFormation && selectedFormation.chapitres?.length > 0 && !quizQuestions && (
                                             <div style={{ background: '#fafafa', borderRadius: 12, padding: 16, border: '1px solid #f0f0f0', marginBottom: 16, maxHeight: 300, overflowY: 'auto' }}>
                                                 <h4 style={{ fontSize: 14, fontWeight: 700, color: NAVY, marginBottom: 10, textTransform: 'capitalize' }}>
-                                                    {selectedFormation.intitule || 'Cours'}
+                                                    {selectedFormation.intitule || tr('Cours', 'Course')}
                                                 </h4>
                                                 {selectedFormation.chapitres.map((ch, ci) => (
                                                     <div key={ci} style={{ marginBottom: 10 }}>
                                                         <div style={{ fontSize: 13, fontWeight: 600, color: NAVY, marginBottom: 4, textTransform: 'capitalize' }}>
                                                             <i className="fas fa-bookmark" style={{ color: TEAL, marginRight: 6, fontSize: 11 }}></i>
-                                                            {ch.intitule || `Chapitre ${ci + 1}`}
+                                                            {ch.intitule || `${tr('Chapitre', 'Chapter')} ${ci + 1}`}
                                                         </div>
                                                         {ch.videos?.map((v, vi) => (
                                                             <a key={vi} href={v.lien || '#'} target="_blank" rel="noopener noreferrer"
                                                                 style={{ display: 'block', fontSize: 12, color: TEAL, marginLeft: 20, padding: '2px 0', textDecoration: 'none', textTransform: 'capitalize' }}>
                                                                 <i className="fas fa-play-circle" style={{ marginRight: 5, fontSize: 10 }}></i>
-                                                                {v.intitule || 'Vidéo'}
+                                                                {v.intitule || tr('Vidéo', 'Video')}
                                                             </a>
                                                         ))}
                                                     </div>
@@ -624,13 +625,13 @@ export default function Chat() {
                                         )}
                                     </div>
                                 ) : (
-                                    <p style={{ fontSize: 13, color: '#9ca3af' }}>Aucune formation trouvée pour votre filière.</p>
+                                    <p style={{ fontSize: 13, color: '#9ca3af' }}>{tr('Aucune formation trouvée pour votre filière.', 'No programme found for your field of study.')}</p>
                                 )}
 
                                 {quizLoading && (
                                     <div style={{ textAlign: 'center', padding: 24, color: '#9ca3af' }}>
                                         <i className="fas fa-spinner fa-spin" style={{ fontSize: 20, color: TEAL }}></i>
-                                        <p style={{ fontSize: 13, marginTop: 8 }}>Génération du quiz...</p>
+                                        <p style={{ fontSize: 13, marginTop: 8 }}>{tr('Génération du quiz...', 'Generating the quiz...')}</p>
                                     </div>
                                 )}
 
@@ -639,7 +640,7 @@ export default function Chat() {
                                     <div style={{ background: 'white', borderRadius: 14, padding: 20, border: '1px solid #f0f0f0' }}>
                                         <h4 style={{ fontSize: 15, fontWeight: 700, color: NAVY, marginBottom: 16 }}>
                                             <i className="fas fa-question-circle" style={{ color: TEAL, marginRight: 8 }}></i>
-                                            Quiz - {quizQuestions.length} questions
+                                            {tr('Quiz', 'Quiz')} - {quizQuestions.length} {tr('questions', 'questions')}
                                         </h4>
                                         <div style={{ maxHeight: 400, overflowY: 'auto' }}>
                                             {quizQuestions.map((q, qi) => (
@@ -704,7 +705,7 @@ export default function Chat() {
                                                     fontFamily: 'inherit', marginTop: 8,
                                                 }}>
                                                 <i className="fas fa-check" style={{ marginRight: 8 }}></i>
-                                                Soumettre ({Object.keys(quizAnswers).length}/{quizQuestions.length})
+                                                {tr('Soumettre', 'Submit')} ({Object.keys(quizAnswers).length}/{quizQuestions.length})
                                             </button>
                                         ) : (
                                             <div style={{
@@ -713,10 +714,10 @@ export default function Chat() {
                                                 border: `1px solid ${quizScore() >= quizQuestions.length * 0.7 ? '#22c55e' : '#f59e0b'}`,
                                             }}>
                                                 <div style={{ fontSize: 18, fontWeight: 800, color: NAVY }}>
-                                                    Score : {quizScore()}/{quizQuestions.length} ({Math.round(quizScore() / quizQuestions.length * 100)}%)
+                                                    {tr('Score :', 'Score:')} {quizScore()}/{quizQuestions.length} ({Math.round(quizScore() / quizQuestions.length * 100)}%)
                                                 </div>
                                                 <p style={{ fontSize: 13, color: '#374151', marginTop: 4 }}>
-                                                    {quizScore() >= quizQuestions.length * 0.7 ? 'Excellent travail !' : 'Continuez à réviser, vous pouvez vous améliorer !'}
+                                                    {quizScore() >= quizQuestions.length * 0.7 ? tr('Excellent travail !', 'Excellent work!') : tr('Continuez à réviser, vous pouvez vous améliorer !', 'Keep revising, you can improve!')}
                                                 </p>
                                                 <button onClick={() => { setQuizQuestions(null); setQuizAnswers({}); setQuizSubmitted(false); }}
                                                     style={{
@@ -724,7 +725,7 @@ export default function Chat() {
                                                         border: 'none', background: NAVY, color: 'white',
                                                         fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
                                                     }}>
-                                                    <i className="fas fa-redo" style={{ marginRight: 6 }}></i>Nouveau quiz
+                                                    <i className="fas fa-redo" style={{ marginRight: 6 }}></i>{tr('Nouveau quiz', 'New quiz')}
                                                 </button>
                                             </div>
                                         )}
@@ -740,7 +741,7 @@ export default function Chat() {
                     {historyLoading && (
                         <div style={{ textAlign: 'center', padding: '60px 0', color: C.muted }}>
                             <i className="fas fa-circle-notch fa-spin" style={{ fontSize: 24, color: C.green500 }}></i>
-                            <p style={{ marginTop: 12, fontSize: 14 }}>Chargement de l'historique...</p>
+                            <p style={{ marginTop: 12, fontSize: 14 }}>{tr("Chargement de l'historique...", 'Loading history...')}</p>
                         </div>
                     )}
 
@@ -751,12 +752,12 @@ export default function Chat() {
                                 <i className="fas fa-star sp" style={{ left: 18, top: 40 }} />
                                 <i className="fas fa-star sp" style={{ right: 22, top: 18, fontSize: 10 }} />
                                 <i className="fas fa-star sp" style={{ right: 14, bottom: 46, fontSize: 9 }} />
-                                <img src={ROBOT} alt="Robot INSAM-IA" />
+                                <img src={ROBOT} alt={tr('Robot INSAM-IA', 'INSAM-IA robot')} />
                             </div>
-                            <h2>Posez vos questions<br />à notre IA</h2>
-                            <p>Obtenez des explications claires, des résumés et des réponses précises.</p>
+                            <h2>{tr('Posez vos questions', 'Ask your questions')}<br />{tr('à notre IA', 'to our AI')}</h2>
+                            <p>{tr('Obtenez des explications claires, des résumés et des réponses précises.', 'Get clear explanations, summaries and precise answers.')}</p>
                             <div className="ch-pills">
-                                {EMPTY_SUGGESTIONS.map(s => (
+                                {emptySuggestions().map(s => (
                                     <button key={s} className="ch-pill" onClick={() => fillSuggestion(s)}>{s}</button>
                                 ))}
                             </div>
@@ -767,7 +768,7 @@ export default function Chat() {
                         <>
                             <div className="ch-intro">
                                 <BotAvatar size={58} />
-                                <p>Posez vos questions, j'obtiens des réponses claires et précises.</p>
+                                <p>{tr("Posez vos questions, j'obtiens des réponses claires et précises.", 'Ask your questions, I give clear and precise answers.')}</p>
                             </div>
                             {messages.map((msg, i) => (
                                 <MessageBubble key={msg.id || msg._id || i} msg={msg} onSpeak={speakText} speaking={speaking} />
@@ -780,7 +781,7 @@ export default function Chat() {
                     {/* Suggestions de relance après la dernière réponse */}
                     {!historyLoading && !loading && lastIsBot && (
                         <div className="ch-follow">
-                            {FOLLOW_UPS.map(s => (
+                            {followUps().map(s => (
                                 <button key={s} className="ch-pill" onClick={() => sendMessage(s)}>{s}</button>
                             ))}
                         </div>
@@ -794,7 +795,7 @@ export default function Chat() {
                     {selectedUe && ueLabel && (
                         <span className="ch-ue">
                             <i className="fas fa-book" /> {ueLabel}
-                            <button onClick={() => setSelectedUe('')} aria-label="Retirer l'UE"><i className="fas fa-xmark" /></button>
+                            <button onClick={() => setSelectedUe('')} aria-label={tr("Retirer l'UE", 'Remove the course unit')}><i className="fas fa-xmark" /></button>
                         </span>
                     )}
                     <div className="ch-input">
@@ -802,8 +803,8 @@ export default function Chat() {
                             <div className="ch-filebar">
                                 <i className="fas fa-paperclip" style={{ color: C.green700, fontSize: 13 }}></i>
                                 <span style={{ fontSize: 12, color: C.body, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</span>
-                                <span style={{ fontSize: 11, color: C.muted, marginRight: 6 }}>{(file.size / 1024).toFixed(0)} Ko</span>
-                                <button onClick={removeFile} aria-label="Retirer le fichier"
+                                <span style={{ fontSize: 11, color: C.muted, marginRight: 6 }}>{(file.size / 1024).toFixed(0)} {tr('Ko', 'KB')}</span>
+                                <button onClick={removeFile} aria-label={tr('Retirer le fichier', 'Remove the file')}
                                     style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.muted, fontSize: 14, padding: 0, lineHeight: 1 }}>
                                     <i className="fas fa-xmark"></i>
                                 </button>
@@ -811,7 +812,7 @@ export default function Chat() {
                         )}
                         <div className="ch-input-row">
                             <button className="ch-clip" onClick={() => fileInputRef.current?.click()} title={t('chat.upload')}
-                                aria-label="Joindre un fichier" style={{ color: file ? C.green700 : C.muted }}>
+                                aria-label={tr('Joindre un fichier', 'Attach a file')} style={{ color: file ? C.green700 : C.muted }}>
                                 <i className="fas fa-paperclip"></i>
                             </button>
                             <input
@@ -826,7 +827,7 @@ export default function Chat() {
                                 value={input}
                                 onChange={e => { setInput(e.target.value); autoResize(); }}
                                 onKeyDown={handleKeyDown}
-                                placeholder={messages.length ? 'Posez votre question...' : 'Écrivez votre message...'}
+                                placeholder={messages.length ? tr('Posez votre question...', 'Ask your question...') : tr('Écrivez votre message...', 'Write your message...')}
                                 rows={1}
                             />
                             <button
@@ -834,7 +835,7 @@ export default function Chat() {
                                 onClick={() => sendMessage()}
                                 disabled={!canSend}
                                 title={t('chat.send')}
-                                aria-label="Envoyer"
+                                aria-label={tr('Envoyer', 'Send')}
                                 style={{
                                     background: canSend ? GRADIENT : C.mint,
                                     color: canSend ? '#fff' : C.green300,
@@ -847,7 +848,7 @@ export default function Chat() {
                         </div>
                     </div>
                     <div className="ch-hint">
-                        Appuyez sur <strong>Entrée</strong> pour envoyer · <strong>Maj+Entrée</strong> pour un saut de ligne
+                        {tr('Appuyez sur ', 'Press ')}<strong>{tr('Entrée', 'Enter')}</strong>{tr(' pour envoyer · ', ' to send · ')}<strong>{tr('Maj+Entrée', 'Shift+Enter')}</strong>{tr(' pour un saut de ligne', ' for a new line')}
                     </div>
                 </div>
             </div>

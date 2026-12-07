@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { AppShell, AppTitle, Box, Bar, Ring, Pills, GreenButton, Tip, K, fileUrl, formatSize, levelAccess, semText } from '../components/v2/app';
+import { tr } from '../i18n';
 
 const TILES = [
     ['fa-square-root-variable', '#3B82F6'], ['fa-code', '#8B5CF6'], ['fa-bolt', '#F97316'], ['fa-diagram-project', '#10B981'],
@@ -12,12 +13,12 @@ const TILES = [
 ];
 const tileFor = (c, i) => {
     const n = (c.nom || '').toLowerCase();
-    if (/math|stat|algèbre|algebre|analyse|calcul/.test(n)) return ['fa-square-root-variable', '#3B82F6'];
+    if (/math|stat|algèbre|algebre|algebra|analyse|analysis|calcul/.test(n)) return ['fa-square-root-variable', '#3B82F6'];
     if (/algo|program|logiciel|web|info/.test(n)) return ['fa-code', '#8B5CF6'];
-    if (/réseau|reseau|télécom|telecom/.test(n)) return ['fa-diagram-project', '#10B981'];
-    if (/donn|sql/.test(n)) return ['fa-database', '#7C3AED'];
-    if (/électr|electr|énergie|energie/.test(n)) return ['fa-bolt', '#F97316'];
-    if (/anglais|english|français|francais|commun|expression/.test(n)) return ['fa-language', '#EC4899'];
+    if (/réseau|reseau|network|télécom|telecom/.test(n)) return ['fa-diagram-project', '#10B981'];
+    if (/donn|data|sql/.test(n)) return ['fa-database', '#7C3AED'];
+    if (/électr|electr|énergie|energie|energy/.test(n)) return ['fa-bolt', '#F97316'];
+    if (/anglais|english|français|francais|commun|expression|communication/.test(n)) return ['fa-language', '#EC4899'];
     return TILES[i % TILES.length];
 };
 
@@ -31,8 +32,8 @@ function NeedSignup() {
     return (
         <Box style={{ padding: 22, textAlign: 'center' }}>
             <i className="fas fa-graduation-cap" style={{ fontSize: 34, color: K.green }} />
-            <p style={{ color: K.muted, fontSize: 14 }}>Complétez votre inscription académique pour voir vos cours.</p>
-            <Link to="/inscription-academique" style={{ color: K.green, fontWeight: 700 }}>Compléter mon parcours</Link>
+            <p style={{ color: K.muted, fontSize: 14 }}>{tr('Complétez votre inscription académique pour voir vos cours.', 'Complete your academic registration to see your courses.')}</p>
+            <Link to="/inscription-academique" style={{ color: K.green, fontWeight: 700 }}>{tr('Compléter mon parcours', 'Complete my track')}</Link>
         </Box>
     );
 }
@@ -51,14 +52,14 @@ function SemesterHead({ sem, list, current }) {
     const pct = list.length ? Math.round(list.reduce((a, c) => a + c.progress, 0) / list.length) : 0;
     return (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '16px 2px 8px' }}>
-            <b style={{ fontSize: 15 }}>Année {Math.ceil(sem / 2)} • Semestre {sem}</b>
-            {current && <span style={{ padding: '2px 8px', borderRadius: 999, background: K.greenSoft, color: K.green, fontSize: 11, fontWeight: 700 }}>En cours</span>}
-            <small style={{ marginLeft: 'auto', color: K.muted }}>{list.length} UE • {pct}%</small>
+            <b style={{ fontSize: 15 }}>{tr('Année', 'Year')} {Math.ceil(sem / 2)} • {tr('Semestre', 'Semester')} {sem}</b>
+            {current && <span style={{ padding: '2px 8px', borderRadius: 999, background: K.greenSoft, color: K.green, fontSize: 11, fontWeight: 700 }}>{tr('En cours', 'In progress')}</span>}
+            <small style={{ marginLeft: 'auto', color: K.muted }}>{list.length} {tr('UE', 'units')} • {pct}%</small>
         </div>
     );
 }
 
-const Loading = () => <div style={{ textAlign: 'center', color: K.muted, padding: 30 }}><i className="fas fa-spinner fa-spin" /> Chargement…</div>;
+const Loading = () => <div style={{ textAlign: 'center', color: K.muted, padding: 30 }}><i className="fas fa-spinner fa-spin" /> {tr('Chargement…', 'Loading…')}</div>;
 
 /* ---------------------------------- Mes cours ---------------------------------- */
 export function MesCours() {
@@ -84,13 +85,13 @@ export function MesCours() {
     if (!cur) {
         return (
             <AppShell>
-                <AppTitle title="Mes Semestres" sub={<span style={{ color: K.green, fontWeight: 600 }}>Accès {acc.title}</span>} />
+                <AppTitle title={tr('Mes Semestres', 'My Semesters')} sub={<span style={{ color: K.green, fontWeight: 600 }}>{tr('Accès', 'Access')} {acc.title}</span>} />
                 {!data && <Loading />}
                 {data && !all.length && <NeedSignup />}
                 {data && all.length > 0 && (
                     <div className="student-overview-layout">
                     <section>
-                    <div style={{ marginBottom: 14, color: K.muted, fontSize: 14 }}>Choisissez un semestre pour retrouver vos cours et votre progression.</div>
+                    <div style={{ marginBottom: 14, color: K.muted, fontSize: 14 }}>{tr('Choisissez un semestre pour retrouver vos cours et votre progression.', 'Choose a semester to find your courses and your progress.')}</div>
                     <div className="student-grid">
                         {sems.map(x => {
                             const list = groups.get(x) || [];
@@ -105,12 +106,12 @@ export function MesCours() {
                                     </span>
                                     <span style={{ flex: 1, minWidth: 0 }}>
                                         <span style={{ display: 'flex', alignItems: 'center' }}>
-                                            <b style={{ fontSize: 15.5, flex: 1 }}>Semestre {x}</b>
+                                            <b style={{ fontSize: 15.5, flex: 1 }}>{tr('Semestre', 'Semester')} {x}</b>
                                             {list.length > 0 && <b style={{ fontSize: 13 }}>{pct}%</b>}
                                         </span>
                                         {list.length > 0 && <span style={{ display: 'block', margin: '6px 0 4px' }}><Bar pct={pct} color={K.green} /></span>}
                                         <small style={{ color: done ? K.green : K.muted, fontWeight: done ? 600 : 400 }}>
-                                            {!list.length ? 'Bientôt disponible' : done ? <><i className="fas fa-circle-check" /> Terminé</> : pct > 0 ? `En cours • ${list.length} UE` : `À commencer • ${list.length} UE`}
+                                            {!list.length ? tr('Bientôt disponible', 'Coming soon') : done ? <><i className="fas fa-circle-check" /> {tr('Terminé', 'Completed')}</> : pct > 0 ? `${tr('En cours', 'In progress')} • ${list.length} ${tr('UE', 'units')}` : `${tr('À commencer', 'Not started')} • ${list.length} ${tr('UE', 'units')}`}
                                         </small>
                                     </span>
                                     <i className="fas fa-chevron-right" style={{ color: K.muted }} />
@@ -122,10 +123,10 @@ export function MesCours() {
                     <aside className="student-overview-aside">
                         <Box style={{ padding: 22, background: 'linear-gradient(155deg, #FFFFFF, #EDF6F1)', borderColor: K.greenLine }}>
                             <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 48, height: 48, borderRadius: 14, background: K.greenSoft, color: K.green, fontSize: 21, marginBottom: 16 }}><i className="fas fa-trophy" /></span>
-                            <span style={{ display: 'block', color: K.muted, fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>Votre niveau actuel</span>
+                            <span style={{ display: 'block', color: K.muted, fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>{tr('Votre niveau actuel', 'Your current level')}</span>
                             <b style={{ display: 'block', color: K.navy, fontSize: 23, margin: '6px 0 12px' }}>{acc.label}</b>
-                            <span style={{ display: 'block', color: K.muted, fontSize: 13, lineHeight: 1.55 }}>Vous avez accès aux semestres {semText(acc.sems)}.{acc.next ? ` ${acc.next}` : ''}</span>
-                            <GreenButton style={{ marginTop: 22 }} onClick={() => navigate('/progression')}>Voir ma progression <i className="fas fa-arrow-right" /></GreenButton>
+                            <span style={{ display: 'block', color: K.muted, fontSize: 13, lineHeight: 1.55 }}>{tr('Vous avez accès aux semestres', 'You have access to semesters')} {semText(acc.sems)}.{acc.next ? ` ${acc.next}` : ''}</span>
+                            <GreenButton style={{ marginTop: 22 }} onClick={() => navigate('/progression')}>{tr('Voir ma progression', 'View my progress')} <i className="fas fa-arrow-right" /></GreenButton>
                         </Box>
                     </aside>
                     </div>
@@ -136,7 +137,7 @@ export function MesCours() {
 
     return (
         <AppShell>
-            <AppTitle title="Mes Cours" sub="Choisissez une matière" onBack={() => setParams({})} />
+            <AppTitle title={tr('Mes Cours', 'My Courses')} sub={tr('Choisissez une matière', 'Choose a subject')} onBack={() => setParams({})} />
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
                 {years.map(y => {
                     const l = sems.filter(x => yearOf(x) === y);
@@ -144,15 +145,15 @@ export function MesCours() {
                     return (
                         <button key={y} onClick={() => setParams({ s: l[0] })} style={{ flex: 1, minWidth: 120, padding: '11px 14px', borderRadius: 999, cursor: 'pointer', fontWeight: 700, fontSize: 14,
                             border: on ? 0 : `1px solid ${K.line}`, background: on ? K.green : '#fff', color: on ? '#fff' : K.text }}>
-                            Semestre {l.join('-')}
+                            {tr('Semestre', 'Semester')} {l.join('-')}
                         </button>
                     );
                 })}
             </div>
             <div style={{ margin: '4px 0 10px' }}>
-                <Pills items={[['tous', 'Tous'], ['pdf', 'PDF'], ['texte', 'Cours texte']]} value={f} onChange={setF} />
+                <Pills items={[['tous', tr('Tous', 'All')], ['pdf', 'PDF'], ['texte', tr('Cours texte', 'Text courses')]]} value={f} onChange={setF} />
             </div>
-            {!inYear.length && <div style={{ textAlign: 'center', color: K.muted, padding: 20 }}>Les cours de cette année arrivent bientôt.</div>}
+            {!inYear.length && <div style={{ textAlign: 'center', color: K.muted, padding: 20 }}>{tr('Les cours de cette année arrivent bientôt.', 'This year\'s courses are coming soon.')}</div>}
             {(() => { const list = courses; return (
             <div>
             <div className="student-grid">
@@ -167,7 +168,7 @@ export function MesCours() {
                             <span style={{ flex: 1, minWidth: 0 }}>
                                 <b style={{ display: 'block', fontSize: 14.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.nom}</b>
                                 <span style={{ display: 'block', fontSize: 12, color: K.muted, margin: '2px 0 6px' }}>
-                                    {c.code}{c.chapters ? ` • ${c.chapters} chapitres` : ''}{c.documents ? ` • ${c.documents} support${c.documents > 1 ? 's' : ''}` : ' • bientôt disponible'}
+                                    {c.code}{c.chapters ? ` • ${c.chapters} ${tr('chapitres', 'chapters')}` : ''}{c.documents ? ` • ${c.documents} ${tr(`support${c.documents > 1 ? 's' : ''}`, `resource${c.documents > 1 ? 's' : ''}`)}` : ` • ${tr('bientôt disponible', 'coming soon')}`}
                                 </span>
                                 <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                                     <span style={{ flex: 1 }}><Bar pct={c.progress} color={c.progress ? K.green : '#C7D0D6'} /></span>
@@ -183,14 +184,14 @@ export function MesCours() {
             </div>
             </div>
             ); })()}
-            {inYear.length > 0 && !courses.length && <div style={{ textAlign: 'center', color: K.muted, padding: 20 }}>Aucun cours de ce type.</div>}
+            {inYear.length > 0 && !courses.length && <div style={{ textAlign: 'center', color: K.muted, padding: 20 }}>{tr('Aucun cours de ce type.', 'No courses of this type.')}</div>}
             {(() => { const first = courses.find(c => c.progress < 100 && c.document_id) || courses.find(c => c.document_id); return first && (
                 <div style={{ marginTop: 16 }}>
-                    <GreenButton onClick={() => navigate(`/cours/${first.document_id}/revision`)}>Commencer le cours <i className="fas fa-arrow-right" /></GreenButton>
+                    <GreenButton onClick={() => navigate(`/cours/${first.document_id}/revision`)}>{tr('Commencer le cours', 'Start the course')} <i className="fas fa-arrow-right" /></GreenButton>
                 </div>
             ); })()}
             <button onClick={() => setParams({})} style={{ display: 'block', margin: '14px auto 0', border: 0, background: 'none', color: K.muted, fontWeight: 600, cursor: 'pointer' }}>
-                <i className="fas fa-arrow-left" /> Retour
+                <i className="fas fa-arrow-left" /> {tr('Retour', 'Back')}
             </button>
         </AppShell>
     );
@@ -214,27 +215,27 @@ export function Revision() {
 
     return (
         <AppShell>
-            <AppTitle title="Révision" sub="Reprenez ce que vous avez appris" />
+            <AppTitle title={tr('Révision', 'Revision')} sub={tr('Reprenez ce que vous avez appris', 'Pick up what you have learned')} />
             <Box style={{ padding: 18, textAlign: 'center' }}>
                 <Ring pct={data?.global || 0} size={150} stroke={14}>
                     <b style={{ display: 'block', fontSize: 32 }}>{data?.global || 0}%</b>
-                    <span style={{ fontSize: 13, color: K.muted }}>Progression</span>
+                    <span style={{ fontSize: 13, color: K.muted }}>{tr('Progression', 'Progress')}</span>
                 </Ring>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', marginTop: 16, borderRadius: 14, background: '#F5F8F7', padding: '12px 0' }}>
-                    <span><i className="fas fa-circle-check" style={{ color: K.green, fontSize: 20 }} /><b style={{ display: 'block', fontSize: 20 }}>{done}</b><small style={{ color: K.muted }}>Terminés</small></span>
-                    <span style={{ borderLeft: `1px solid ${K.line}` }}><i className="far fa-clock" style={{ color: K.blue, fontSize: 20 }} /><b style={{ display: 'block', fontSize: 20 }}>{toReview.length}</b><small style={{ color: K.muted }}>À revoir</small></span>
+                    <span><i className="fas fa-circle-check" style={{ color: K.green, fontSize: 20 }} /><b style={{ display: 'block', fontSize: 20 }}>{done}</b><small style={{ color: K.muted }}>{tr('Terminés', 'Completed')}</small></span>
+                    <span style={{ borderLeft: `1px solid ${K.line}` }}><i className="far fa-clock" style={{ color: K.blue, fontSize: 20 }} /><b style={{ display: 'block', fontSize: 20 }}>{toReview.length}</b><small style={{ color: K.muted }}>{tr('À revoir', 'To review')}</small></span>
                 </div>
-                <GreenButton style={{ marginTop: 14 }} disabled={!next} onClick={() => open(next)}>Commencer la révision <i className="fas fa-arrow-right" /></GreenButton>
+                <GreenButton style={{ marginTop: 14 }} disabled={!next} onClick={() => open(next)}>{tr('Commencer la révision', 'Start revising')} <i className="fas fa-arrow-right" /></GreenButton>
             </Box>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, padding: 4, borderRadius: 14, background: '#EDF1F4', margin: '14px 0' }}>
-                {[['cours', 'Cours'], ['exercices', 'Exercices'], ['quiz', 'Quiz']].map(([k, l]) => (
+                {[['cours', tr('Cours', 'Courses')], ['exercices', tr('Exercices', 'Exercises')], ['quiz', 'Quiz']].map(([k, l]) => (
                     <button key={k} onClick={() => setTab(k)} style={{ height: 40, borderRadius: 11, border: 0, cursor: 'pointer', fontWeight: 700, fontSize: 14,
                         background: tab === k ? K.green : 'transparent', color: tab === k ? '#fff' : K.text }}>{l}</button>
                 ))}
             </div>
 
-            <b style={{ display: 'block', fontSize: 15, marginBottom: 8 }}>Vos chapitres</b>
+            <b style={{ display: 'block', fontSize: 15, marginBottom: 8 }}>{tr('Vos chapitres', 'Your chapters')}</b>
             {!data && <Loading />}
             {data && !list.length && <NeedSignup />}
             {bySemester(list).map(([sem, group]) => (
@@ -249,7 +250,7 @@ export function Revision() {
                             {c.progress > 0 && <i className="fas fa-check" />}
                         </span>
                         <span style={{ flex: 1, minWidth: 0 }}>
-                            <b style={{ display: 'block', fontSize: 14 }}>Chapitre {i + 1}</b>
+                            <b style={{ display: 'block', fontSize: 14 }}>{tr('Chapitre', 'Chapter')} {i + 1}</b>
                             <span style={{ display: 'block', fontSize: 12.5, color: K.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: 6 }}>{c.nom}</span>
                             <Bar pct={c.progress} color={c.progress >= 100 ? K.green : '#3B82F6'} height={5} />
                         </span>
@@ -263,8 +264,8 @@ export function Revision() {
             {toReview.length > 0 && (
                 <Box style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, marginTop: 12, background: '#F4F7FB' }}>
                     <i className="fas fa-lightbulb" style={{ color: K.gold, fontSize: 20 }} />
-                    <span style={{ flex: 1 }}><b style={{ display: 'block', fontSize: 14 }}>À réviser</b><small style={{ color: K.muted }}>{toReview.length} chapitre{toReview.length > 1 ? 's' : ''}</small></span>
-                    <button onClick={() => open(toReview[0])} style={{ padding: '8px 16px', borderRadius: 10, border: 0, background: K.green, color: '#fff', fontWeight: 700, cursor: 'pointer' }}>Voir</button>
+                    <span style={{ flex: 1 }}><b style={{ display: 'block', fontSize: 14 }}>{tr('À réviser', 'To revise')}</b><small style={{ color: K.muted }}>{toReview.length} {tr(`chapitre${toReview.length > 1 ? 's' : ''}`, `chapter${toReview.length > 1 ? 's' : ''}`)}</small></span>
+                    <button onClick={() => open(toReview[0])} style={{ padding: '8px 16px', borderRadius: 10, border: 0, background: K.green, color: '#fff', fontWeight: 700, cursor: 'pointer' }}>{tr('Voir', 'View')}</button>
                 </Box>
             )}
         </AppShell>
@@ -283,10 +284,10 @@ export function Fiches() {
     );
     return (
         <AppShell>
-            <AppTitle title="Fiches de Révision" sub="Révisez à tout moment" />
+            <AppTitle title={tr('Fiches de Révision', 'Revision Sheets')} sub={tr('Révisez à tout moment', 'Revise at any time')} />
             <div className="student-grid">
-                <Tile bg={K.greenSoft} icon="fa-file-lines" color={K.green} title="Fiches de Révision Normales" text="Notes essentielles et résumés clairs." to="/fiches/mes-fiches" />
-                <Tile bg="#F1ECFE" icon="fa-star" color={K.gold} title="Fiches de Révision BTS" text="Préparez-vous avec des fiches adaptées." to="/fiches/mes-fiches?type=bts" />
+                <Tile bg={K.greenSoft} icon="fa-file-lines" color={K.green} title={tr('Fiches de Révision Normales', 'Standard Revision Sheets')} text={tr('Notes essentielles et résumés clairs.', 'Essential notes and clear summaries.')} to="/fiches/mes-fiches" />
+                <Tile bg="#F1ECFE" icon="fa-star" color={K.gold} title={tr('Fiches de Révision BTS', 'HND Revision Sheets')} text={tr('Préparez-vous avec des fiches adaptées.', 'Get ready with tailored sheets.')} to="/fiches/mes-fiches?type=bts" />
             </div>
         </AppShell>
     );
@@ -310,11 +311,11 @@ export function Bibliotheque() {
 
     return (
         <AppShell>
-            <AppTitle title="Bibliothèque Intelligente" sub="Accédez à toutes vos ressources" />
-            <Pills items={[['tous', 'Tous'], ['epreuves', 'Épreuves'], ['cours', 'Cours'], ['fiches', 'Fiches']]} value={tab} onChange={setTab} />
+            <AppTitle title={tr('Bibliothèque Intelligente', 'Smart Library')} sub={tr('Accédez à toutes vos ressources', 'Access all your resources')} />
+            <Pills items={[['tous', tr('Tous', 'All')], ['epreuves', tr('Épreuves', 'Papers')], ['cours', tr('Cours', 'Courses')], ['fiches', tr('Fiches', 'Sheets')]]} value={tab} onChange={setTab} />
             <div className="student-grid" style={{ marginTop: 20 }}>
                 {!items && <Loading />}
-                {items && !items.length && <div style={{ textAlign: 'center', color: K.muted, padding: 24 }}>Aucune ressource pour l'instant.</div>}
+                {items && !items.length && <div style={{ textAlign: 'center', color: K.muted, padding: 24 }}>{tr("Aucune ressource pour l'instant.", 'No resources yet.')}</div>}
                 {items?.map(it => (
                     <Box key={`${it.kind}-${it.id}`} role="button" tabIndex={0} onClick={() => open(it)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(it); } }} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 14, cursor: 'pointer', textAlign: 'left', width: '100%' }}>
                         <span style={{ width: 40, height: 46, borderRadius: 8, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 21,
@@ -329,11 +330,11 @@ export function Bibliotheque() {
                 ))}
             </div>
             <Box style={{ padding: 16, marginTop: 16, background: '#EEF3FB', borderColor: '#DCE5F3' }}>
-                <Tip icon="fa-lightbulb" tone="yellow" title="Astuce IA">Posez une question à notre assistant pour plus d'aide.</Tip>
-                <GreenButton style={{ marginTop: 12 }} onClick={() => navigate('/assistant')}>Poser une question <i className="fas fa-arrow-right" /></GreenButton>
+                <Tip icon="fa-lightbulb" tone="yellow" title={tr('Astuce IA', 'AI tip')}>{tr("Posez une question à notre assistant pour plus d'aide.", 'Ask our assistant a question for more help.')}</Tip>
+                <GreenButton style={{ marginTop: 12 }} onClick={() => navigate('/assistant')}>{tr('Poser une question', 'Ask a question')} <i className="fas fa-arrow-right" /></GreenButton>
             </Box>
             <div style={{ textAlign: 'center', marginTop: 14 }}>
-                <Link to="/bibliotheque/outils" style={{ color: K.green, fontWeight: 600, fontSize: 13 }}>Correction de copies et outils avancés</Link>
+                <Link to="/bibliotheque/outils" style={{ color: K.green, fontWeight: 600, fontSize: 13 }}>{tr('Correction de copies et outils avancés', 'Paper marking and advanced tools')}</Link>
             </div>
         </AppShell>
     );

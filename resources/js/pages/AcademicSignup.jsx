@@ -4,13 +4,14 @@ import toast from 'react-hot-toast';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { AppShell, AppTitle, Box, GreenButton, GhostButton, SearchInput, Tip, K } from '../components/v2/app';
+import { tr } from '../i18n';
 
 // Inscription academique (cahier des charges INSAM-IA, 30/11/2026) : programme, filiere, specialite, niveau.
 // Les semestres ne se choisissent pas : ils decoulent du niveau (acces cumulatif).
-const STEPS = ['Programme', 'Filière', 'Spécialité', 'Niveau'];
+const STEPS = () => [tr('Programme', 'Programme'), tr('Filière', 'Field'), tr('Spécialité', 'Specialty'), tr('Niveau', 'Level')];
 
-const NIVEAUX = [
-    { k: 'BTS', icon: 'fa-graduation-cap', color: K.green, title: 'BTS', l1: 'Brevet de Technicien Supérieur', l2: 'Du Niveau 1 (Début BTS) au Niveau 5 (Master 2)' },
+const NIVEAUX = () => [
+    { k: 'BTS', icon: 'fa-graduation-cap', color: K.green, title: 'BTS', l1: tr('Brevet de Technicien Supérieur', 'Higher Technician Certificate (BTS)'), l2: tr('Du Niveau 1 (Début BTS) au Niveau 5 (Master 2)', 'From Level 1 (BTS Start) to Level 5 (Master 2)') },
     { k: 'HND', icon: 'fa-graduation-cap', color: '#0F766E', title: 'HND', l1: 'Higher National Diploma', l2: 'Anglophone sub-system, Level 1 and Level 2' },
 ];
 
@@ -47,29 +48,29 @@ const filiereLook = (name = '') => {
     if (/home economics/.test(n)) return ['fa-hand-holding-heart', '#0D9488', '#CCFBF1', 'Social & Beauty'];
     if (/arts and culture/.test(n)) return ['fa-palette', '#C026D3', '#FAE8FF', 'Arts & Design'];
     if (/^education/.test(n)) return ['fa-chalkboard-user', '#B45309', '#FDF0E1', 'Teaching'];
-    if (/informatique/.test(n)) return ['fa-laptop-code', '#2563EB', '#EAF1FE', 'Développement & Systèmes'];
-    if (/reseaux|telecom/.test(n)) return ['fa-network-wired', '#0E7A4F', '#E7F6EE', 'Réseaux & Télécoms'];
-    if (/electrique/.test(n)) return ['fa-bolt', '#F59E0B', '#FFF6DD', 'Énergie & Électronique'];
-    if (/thermique/.test(n)) return ['fa-temperature-half', '#EA580C', '#FFEDD5', 'Froid, fluides & énergie'];
-    if (/civil/.test(n)) return ['fa-building', '#B45309', '#FDF0E1', 'Construction & Travaux'];
-    if (/mecanique/.test(n)) return ['fa-gear', '#475569', '#EEF2F6', 'Maintenance & Production'];
-    if (/chimique/.test(n)) return ['fa-flask', '#7C3AED', '#F1ECFE', 'Chimie & Procédés'];
-    if (/biologique/.test(n)) return ['fa-dna', '#16A34A', '#E8F7EC', 'Biologie & Alimentation'];
-    if (/geologique|petrol/.test(n)) return ['fa-oil-well', '#334155', '#E2E8F0', 'Mines & Pétrole'];
-    if (/eaux/.test(n)) return ['fa-droplet', '#0284C7', '#E0F2FE', 'Eau & Hydraulique'];
-    if (/environnement/.test(n)) return ['fa-tree', '#15803D', '#DCFCE7', 'Nature & Environnement'];
-    if (/medico|biomedical|sante/.test(n)) return ['fa-heart-pulse', '#E5484D', '#FDECEC', 'Soins & Santé'];
-    if (/agriculture|elevage/.test(n)) return ['fa-seedling', '#16A34A', '#E8F7EC', 'Agriculture & Élevage'];
-    if (/commerce/.test(n)) return ['fa-cart-shopping', '#DB2777', '#FCE7F3', 'Vente & Commerce'];
-    if (/gestion/.test(n)) return ['fa-chart-simple', '#0E7A4F', '#E7F6EE', 'Gestion & Finance'];
-    if (/juridique/.test(n)) return ['fa-scale-balanced', '#1E3A8A', '#E0E7FF', 'Droit & Fiscalité'];
-    if (/tourisme|hotel/.test(n)) return ['fa-utensils', '#7C3AED', '#F1ECFE', 'Tourisme & Hôtellerie'];
+    if (/informatique/.test(n)) return ['fa-laptop-code', '#2563EB', '#EAF1FE', tr('Développement & Systèmes', 'Development & Systems')];
+    if (/reseaux|telecom/.test(n)) return ['fa-network-wired', '#0E7A4F', '#E7F6EE', tr('Réseaux & Télécoms', 'Networks & Telecoms')];
+    if (/electrique/.test(n)) return ['fa-bolt', '#F59E0B', '#FFF6DD', tr('Énergie & Électronique', 'Power & Electronics')];
+    if (/thermique/.test(n)) return ['fa-temperature-half', '#EA580C', '#FFEDD5', tr('Froid, fluides & énergie', 'Cooling, fluids & energy')];
+    if (/civil/.test(n)) return ['fa-building', '#B45309', '#FDF0E1', tr('Construction & Travaux', 'Construction & Works')];
+    if (/mecanique/.test(n)) return ['fa-gear', '#475569', '#EEF2F6', tr('Maintenance & Production', 'Maintenance & Production')];
+    if (/chimique/.test(n)) return ['fa-flask', '#7C3AED', '#F1ECFE', tr('Chimie & Procédés', 'Chemistry & Processes')];
+    if (/biologique/.test(n)) return ['fa-dna', '#16A34A', '#E8F7EC', tr('Biologie & Alimentation', 'Biology & Food')];
+    if (/geologique|petrol/.test(n)) return ['fa-oil-well', '#334155', '#E2E8F0', tr('Mines & Pétrole', 'Mines & Petroleum')];
+    if (/eaux/.test(n)) return ['fa-droplet', '#0284C7', '#E0F2FE', tr('Eau & Hydraulique', 'Water & Hydraulics')];
+    if (/environnement/.test(n)) return ['fa-tree', '#15803D', '#DCFCE7', tr('Nature & Environnement', 'Nature & Environment')];
+    if (/medico|biomedical|sante/.test(n)) return ['fa-heart-pulse', '#E5484D', '#FDECEC', tr('Soins & Santé', 'Care & Health')];
+    if (/agriculture|elevage/.test(n)) return ['fa-seedling', '#16A34A', '#E8F7EC', tr('Agriculture & Élevage', 'Agriculture & Livestock')];
+    if (/commerce/.test(n)) return ['fa-cart-shopping', '#DB2777', '#FCE7F3', tr('Vente & Commerce', 'Sales & Commerce')];
+    if (/gestion/.test(n)) return ['fa-chart-simple', '#0E7A4F', '#E7F6EE', tr('Gestion & Finance', 'Management & Finance')];
+    if (/juridique/.test(n)) return ['fa-scale-balanced', '#1E3A8A', '#E0E7FF', tr('Droit & Fiscalité', 'Law & Taxation')];
+    if (/tourisme|hotel/.test(n)) return ['fa-utensils', '#7C3AED', '#F1ECFE', tr('Tourisme & Hôtellerie', 'Tourism & Hospitality')];
     if (/sportives|sport/.test(n)) return ['fa-person-running', '#EA580C', '#FFEDD5', 'Sport'];
     if (/arts|culture/.test(n)) return ['fa-palette', '#C026D3', '#FAE8FF', 'Arts & Design'];
-    if (/economie/.test(n)) return ['fa-hand-holding-heart', '#0D9488', '#CCFBF1', 'Social & Beauté'];
-    if (/communication/.test(n)) return ['fa-bullhorn', '#2563EB', '#EAF1FE', 'Médias & Communication'];
-    if (/education/.test(n)) return ['fa-chalkboard-user', '#B45309', '#FDF0E1', 'Enseignement'];
-    return ['fa-graduation-cap', '#0E7A4F', '#E7F6EE', 'Autres domaines'];
+    if (/economie/.test(n)) return ['fa-hand-holding-heart', '#0D9488', '#CCFBF1', tr('Social & Beauté', 'Social & Beauty')];
+    if (/communication/.test(n)) return ['fa-bullhorn', '#2563EB', '#EAF1FE', tr('Médias & Communication', 'Media & Communication')];
+    if (/education/.test(n)) return ['fa-chalkboard-user', '#B45309', '#FDF0E1', tr('Enseignement', 'Teaching')];
+    return ['fa-graduation-cap', '#0E7A4F', '#E7F6EE', tr('Autres domaines', 'Other fields')];
 };
 
 // Les noms de filieres sont saisis sans accents en base.
@@ -95,7 +96,7 @@ const specIcon = (name = '') => {
 function Stepper({ step }) {
     return (
         <div style={{ display: 'flex', alignItems: 'flex-start', margin: '4px 0 16px' }}>
-            {STEPS.map((s, i) => {
+            {STEPS().map((s, i) => {
                 const done = i < step, cur = i === step;
                 return (
                     <div key={s} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
@@ -141,7 +142,7 @@ export default function AcademicSignup() {
             const mine = user?.category_id && list.find(x => x.specialites.some(s => s.id === user.category_id));
             setFiliere(f => (list.some(x => x.name === f) ? f : (mine ? mine.name : '')));
             setSpec(sp => (list.some(x => x.specialites.some(s => s.id === sp)) ? sp : null));
-        }).catch(() => toast.error('Impossible de charger les filières.'));
+        }).catch(() => toast.error(tr('Impossible de charger les filières.', 'Unable to load the fields of study.')));
     }, [niveau === 'HND']);
 
     useEffect(() => { setQ(''); window.scrollTo(0, 0); }, [step]);
@@ -153,8 +154,8 @@ export default function AcademicSignup() {
 
     const levels = niveau === 'HND'
         ? [{ n: 1, name: 'HND 1', cycle: 'HND', annee: 1 }, { n: 2, name: 'HND 2', cycle: 'HND', annee: 2 }]
-        : [{ n: 1, name: 'Début BTS', cycle: 'BTS', annee: 1 }, { n: 2, name: 'BTS', cycle: 'BTS', annee: 2 },
-            isSante ? { n: 3, name: 'BTS 3', cycle: 'BTS', annee: 3 } : { n: 3, name: 'Licence', cycle: 'Licence', annee: 1 },
+        : [{ n: 1, name: tr('Début BTS', 'BTS Start'), cycle: 'BTS', annee: 1 }, { n: 2, name: 'BTS', cycle: 'BTS', annee: 2 },
+            isSante ? { n: 3, name: 'BTS 3', cycle: 'BTS', annee: 3 } : { n: 3, name: tr('Licence', "Bachelor's"), cycle: 'Licence', annee: 1 },
             { n: 4, name: 'Master 1', cycle: 'Master', annee: 1 }, { n: 5, name: 'Master 2', cycle: 'Master', annee: 2 }];
     const chosen = levels.find(l => l.n === sem?.n);
 
@@ -165,28 +166,28 @@ export default function AcademicSignup() {
         try {
             const { data } = await api.put('/api/academic', { cycle: chosen.cycle, category_id: spec, annee: chosen.annee });
             setUser(data.user);
-            toast.success('Votre parcours est enregistré !');
+            toast.success(tr('Votre parcours est enregistré !', 'Your track has been saved!'));
             navigate('/parcours/semestres');
         } catch (e) {
-            toast.error(e.response?.data?.message || "Impossible d'enregistrer votre parcours.");
+            toast.error(e.response?.data?.message || tr("Impossible d'enregistrer votre parcours.", 'Unable to save your track.'));
         } finally {
             setSaving(false);
         }
     };
     const back = () => (step ? setStep(step - 1) : navigate(-1));
 
-    const NavButtons = ({ label = 'Continuer' }) => (
+    const NavButtons = ({ label = tr('Continuer', 'Continue') }) => (
         <div style={{ display: 'grid', gridTemplateColumns: step ? '1fr 1.4fr' : '1fr', gap: 12, marginTop: 16 }}>
-            {step > 0 && <GhostButton onClick={back}><i className="fas fa-arrow-left" /> Retour</GhostButton>}
+            {step > 0 && <GhostButton onClick={back}><i className="fas fa-arrow-left" /> {tr('Retour', 'Back')}</GhostButton>}
             <GreenButton disabled={!canNext || saving} onClick={next}>
-                {saving ? <><i className="fas fa-spinner fa-spin" /> Enregistrement…</> : <>{label} <i className="fas fa-arrow-right" /></>}
+                {saving ? <><i className="fas fa-spinner fa-spin" /> {tr('Enregistrement…', 'Saving…')}</> : <>{label} <i className="fas fa-arrow-right" /></>}
             </GreenButton>
         </div>
     );
 
     return (
         <AppShell max={800}>
-            <AppTitle title="Inscription académique" sub="Complétez votre parcours pour personnaliser votre expérience" onBack={back} />
+            <AppTitle title={tr('Inscription académique', 'Academic registration')} sub={tr('Complétez votre parcours pour personnaliser votre expérience', 'Complete your track to personalise your experience')} onBack={back} />
             <Stepper step={step} />
 
             {step === 0 && (
@@ -195,12 +196,12 @@ export default function AcademicSignup() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
                             <i className="fas fa-graduation-cap" style={{ fontSize: 30, color: K.green }} />
                             <div>
-                                <b style={{ fontSize: 17 }}>Votre programme</b>
-                                <div style={{ fontSize: 12.5, color: K.muted }}>BTS (francophone) ou HND (anglophone)</div>
+                                <b style={{ fontSize: 17 }}>{tr('Votre programme', 'Your programme')}</b>
+                                <div style={{ fontSize: 12.5, color: K.muted }}>{tr('BTS (francophone) ou HND (anglophone)', 'BTS (francophone) or HND (anglophone)')}</div>
                             </div>
                         </div>
                         <div style={{ display: 'grid', gap: 10 }}>
-                            {NIVEAUX.map(n => {
+                            {NIVEAUX().map(n => {
                                 const on = niveau === n.k;
                                 return (
                                     <button key={n.k} onClick={() => { setNiveau(n.k); setSem(null); }} style={{
@@ -219,17 +220,17 @@ export default function AcademicSignup() {
                             })}
                         </div>
                         <div style={{ marginTop: 12 }}>
-                            <Tip icon="fa-circle-info" tone="blue">Vous choisirez ensuite votre filière, votre spécialité puis votre niveau.</Tip>
+                            <Tip icon="fa-circle-info" tone="blue">{tr('Vous choisirez ensuite votre filière, votre spécialité puis votre niveau.', 'You will then choose your field of study, your specialty and your level.')}</Tip>
                         </div>
-                        <GreenButton style={{ marginTop: 14 }} onClick={next}>Suivant <i className="fas fa-arrow-right" /></GreenButton>
+                        <GreenButton style={{ marginTop: 14 }} onClick={next}>{tr('Suivant', 'Next')} <i className="fas fa-arrow-right" /></GreenButton>
                     </Box>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 18, padding: '18px 16px', borderRadius: 18,
                         background: 'linear-gradient(160deg, #fff 55%, #EAF6EF 100%)', border: `1px solid ${K.line}` }}>
                         <i className="fas fa-trophy" style={{ fontSize: 44, color: K.gold }} />
                         <span style={{ width: 1, alignSelf: 'stretch', background: K.line }} />
                         <span>
-                            <b style={{ display: 'block', fontSize: 17 }}>Avec INSAM-IA,</b>
-                            <i style={{ fontSize: 14, color: K.text }}>votre réussite est notre priorité !</i>
+                            <b style={{ display: 'block', fontSize: 17 }}>{tr('Avec INSAM-IA,', 'With INSAM-IA,')}</b>
+                            <i style={{ fontSize: 14, color: K.text }}>{tr('votre réussite est notre priorité !', 'your success is our priority!')}</i>
                         </span>
                     </div>
                 </>
@@ -242,11 +243,11 @@ export default function AcademicSignup() {
                             <i className="fas fa-graduation-cap" style={{ fontSize: 22, color: K.text }} />
                         </span>
                         <span>
-                            <b style={{ display: 'block', fontSize: 15 }}>Choisissez votre filière</b>
-                            <span style={{ fontSize: 12.5, color: K.muted }}>Sélectionnez la filière qui correspond à votre domaine d'études.</span>
+                            <b style={{ display: 'block', fontSize: 15 }}>{tr('Choisissez votre filière', 'Choose your field of study')}</b>
+                            <span style={{ fontSize: 12.5, color: K.muted }}>{tr("Sélectionnez la filière qui correspond à votre domaine d'études.", 'Select the field that matches your area of study.')}</span>
                         </span>
                     </div>
-                    <SearchInput placeholder="Rechercher une filière..." value={q} onChange={setQ} />
+                    <SearchInput placeholder={tr('Rechercher une filière...', 'Search for a field...')} value={q} onChange={setQ} />
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 12 }}>
                         {filieres.filter(f => match(pretty(f.name)) || match(f.name)).map(f => {
                             const [icon, color, bg, sub] = filiereLook(f.name);
@@ -267,10 +268,10 @@ export default function AcademicSignup() {
                                 </button>
                             );
                         })}
-                        {!filieres.length && <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: K.muted, padding: 20 }}><i className="fas fa-spinner fa-spin" /> Chargement…</div>}
+                        {!filieres.length && <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: K.muted, padding: 20 }}><i className="fas fa-spinner fa-spin" /> {tr('Chargement…', 'Loading…')}</div>}
                     </div>
                     <div style={{ marginTop: 12 }}>
-                        <Tip icon="fa-lightbulb" tone="purple" title="Bon à savoir">Vous pourrez choisir votre spécialité après cette étape.</Tip>
+                        <Tip icon="fa-lightbulb" tone="purple" title={tr('Bon à savoir', 'Good to know')}>{tr('Vous pourrez choisir votre spécialité après cette étape.', 'You will be able to choose your specialty after this step.')}</Tip>
                     </div>
                     <NavButtons />
                 </>
@@ -278,9 +279,9 @@ export default function AcademicSignup() {
 
             {step === 2 && (
                 <>
-                    <b style={{ display: 'block', fontSize: 19 }}>Choisissez votre spécialité</b>
-                    <div style={{ fontSize: 12.5, color: K.muted, margin: '3px 0 12px' }}>Sélectionnez votre spécialité</div>
-                    <SearchInput placeholder="Rechercher une spécialité..." value={q} onChange={setQ} />
+                    <b style={{ display: 'block', fontSize: 19 }}>{tr('Choisissez votre spécialité', 'Choose your specialty')}</b>
+                    <div style={{ fontSize: 12.5, color: K.muted, margin: '3px 0 12px' }}>{tr('Sélectionnez votre spécialité', 'Select your specialty')}</div>
+                    <SearchInput placeholder={tr('Rechercher une spécialité...', 'Search for a specialty...')} value={q} onChange={setQ} />
                     <Box style={{ marginTop: 12, padding: 6 }}>
                         {specs.filter(s => match(s.name)).map((s, i, arr) => {
                             const [icon, color] = specIcon(s.name);
@@ -297,16 +298,16 @@ export default function AcademicSignup() {
                                 </button>
                             );
                         })}
-                        {!specs.length && <div style={{ textAlign: 'center', color: K.muted, padding: 20 }}>Choisissez d'abord une filière.</div>}
+                        {!specs.length && <div style={{ textAlign: 'center', color: K.muted, padding: 20 }}>{tr("Choisissez d'abord une filière.", 'Choose a field of study first.')}</div>}
                     </Box>
-                    <NavButtons label="Suivant" />
+                    <NavButtons label={tr('Suivant', 'Next')} />
                 </>
             )}
 
             {step === 3 && (
                 <>
-                    <b style={{ display: 'block', fontSize: 19 }}>Sélection du niveau</b>
-                    <div style={{ fontSize: 12.5, color: K.muted, margin: '3px 0 12px' }}>Chaque niveau garde l'accès à tous les semestres précédents</div>
+                    <b style={{ display: 'block', fontSize: 19 }}>{tr('Sélection du niveau', 'Select your level')}</b>
+                    <div style={{ fontSize: 12.5, color: K.muted, margin: '3px 0 12px' }}>{tr("Chaque niveau garde l'accès à tous les semestres précédents", 'Each level keeps access to all previous semesters')}</div>
                     {levels.map(l => {
                         const on = sem?.n === l.n, sems = semsOf(l.n);
                         return (
@@ -318,16 +319,16 @@ export default function AcademicSignup() {
                                     <i className={`fas ${l.n >= 4 ? 'fa-user-graduate' : 'fa-graduation-cap'}`} style={{ fontSize: 26, color: K.text }} />
                                 </span>
                                 <span style={{ flex: 1 }}>
-                                    <b style={{ display: 'block', color: K.text, fontSize: 18 }}>Niveau {l.n}</b>
+                                    <b style={{ display: 'block', color: K.text, fontSize: 18 }}>{tr('Niveau', 'Level')} {l.n}</b>
                                     <span style={{ display: 'block', fontSize: 12.5, color: K.green, fontWeight: 700, margin: '1px 0 4px' }}>{l.name}</span>
-                                    <span style={{ fontSize: 13, color: K.text }}>Accès aux Semestres {sems.length > 1 ? `${sems.slice(0, -1).join(', ')} et ${sems[sems.length - 1]}` : sems[0]}</span>
+                                    <span style={{ fontSize: 13, color: K.text }}>{tr('Accès aux Semestres', 'Access to Semesters')} {sems.length > 1 ? `${sems.slice(0, -1).join(', ')} ${tr('et', 'and')} ${sems[sems.length - 1]}` : sems[0]}</span>
                                 </span>
                                 <Radio on={on} />
                             </button>
                         );
                     })}
-                    <Tip icon="fa-calendar-days">Vous passez automatiquement au niveau suivant dès que les semestres de votre niveau sont validés.</Tip>
-                    <NavButtons label="Valider" />
+                    <Tip icon="fa-calendar-days">{tr('Vous passez automatiquement au niveau suivant dès que les semestres de votre niveau sont validés.', 'You move up to the next level automatically once the semesters of your level are validated.')}</Tip>
+                    <NavButtons label={tr('Valider', 'Confirm')} />
                 </>
             )}
         </AppShell>

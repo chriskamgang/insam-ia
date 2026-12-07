@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { C, GRADIENT } from './ui';
+import { tr } from '../../i18n';
 
 const PING_EVERY = 60; // secondes
 const IDLE_AFTER = 5 * 60 * 1000; // plus d'activite clavier/souris/tactile -> on arrete de compter
@@ -98,18 +99,18 @@ export function RewardModal({ points, onClose }) {
                         <i className="fas fa-check" />
                     </span>
                 </div>
-                <h2 style={{ fontSize: 26, fontWeight: 800, margin: '20px 0 6px', color: C.text }}>Tout est prêt !</h2>
-                <p style={{ margin: 0, color: C.muted, fontSize: 15 }}>Vous avez terminé cette étape d'apprentissage.</p>
+                <h2 style={{ fontSize: 26, fontWeight: 800, margin: '20px 0 6px', color: C.text }}>{tr('Tout est prêt !', 'All done!')}</h2>
+                <p style={{ margin: 0, color: C.muted, fontSize: 15 }}>{tr("Vous avez terminé cette étape d'apprentissage.", 'You have completed this learning step.')}</p>
                 <div style={{ margin: '20px 0', padding: '16px', borderRadius: 20, background: C.mint }}>
                     <i className="fas fa-trophy" style={{ color: '#E0A800', fontSize: 28 }} />
-                    <div style={{ fontSize: 26, fontWeight: 800, color: C.text, marginTop: 6 }}>+{points} points</div>
-                    <div style={{ fontSize: 13, color: C.muted }}>pour vos efforts</div>
+                    <div style={{ fontSize: 26, fontWeight: 800, color: C.text, marginTop: 6 }}>+{points} {tr('points', 'points')}</div>
+                    <div style={{ fontSize: 13, color: C.muted }}>{tr('pour vos efforts', 'for your efforts')}</div>
                 </div>
                 <button onClick={onClose} style={{ width: '100%', height: 50, borderRadius: 16, border: 0, background: GRADIENT, color: '#fff', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>
-                    Continuer <i className="fas fa-arrow-right" />
+                    {tr('Continuer', 'Continue')} <i className="fas fa-arrow-right" />
                 </button>
                 <Link to="/progression" onClick={onClose} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 48, marginTop: 10, borderRadius: 16, border: `1.5px solid ${C.green700}`, color: C.green700, fontWeight: 700, textDecoration: 'none' }}>
-                    Voir mes résultats
+                    {tr('Voir mes résultats', 'View my results')}
                 </Link>
             </div>
         </div>
@@ -128,23 +129,23 @@ export function PointsPanel({ stats }) {
                     <i className={`fas ${lvl.icon || 'fa-seedling'}`} />
                 </span>
                 <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, color: C.muted }}>Niveau</div>
+                    <div style={{ fontSize: 13, color: C.muted }}>{tr('Niveau', 'Level')}</div>
                     <div style={{ fontSize: 20, fontWeight: 800, color: C.text }}>{lvl.name}</div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: 24, fontWeight: 800, color: C.green700 }}>{p.total}</div>
-                    <div style={{ fontSize: 12, color: C.muted }}>points</div>
+                    <div style={{ fontSize: 12, color: C.muted }}>{tr('points', 'points')}</div>
                 </div>
             </div>
             <div style={{ height: 8, borderRadius: 8, background: '#EEF3F1', marginTop: 14, overflow: 'hidden' }}>
                 <div style={{ width: `${lvl.progress ?? 0}%`, height: '100%', background: GRADIENT }} />
             </div>
             <div style={{ fontSize: 12.5, color: C.muted, marginTop: 6 }}>
-                {lvl.next_name ? `Encore ${Math.max(0, lvl.next_at - p.total)} points pour atteindre « ${lvl.next_name} »` : 'Niveau maximum atteint 🎉'}
+                {lvl.next_name ? tr(`Encore ${Math.max(0, lvl.next_at - p.total)} points pour atteindre « ${lvl.next_name} »`, `${Math.max(0, lvl.next_at - p.total)} more points to reach “${lvl.next_name}”`) : tr('Niveau maximum atteint 🎉', 'Maximum level reached 🎉')}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(92px, 1fr))', gap: 10, marginTop: 16 }}>
                 {(p.badges || []).map(b => (
-                    <div key={b.key} title={b.unlocked ? 'Débloqué' : `${b.progress}/${b.goal}`} style={{ textAlign: 'center', padding: '10px 6px', borderRadius: 16, background: b.unlocked ? C.mint : '#F4F6F5', opacity: b.unlocked ? 1 : .55 }}>
+                    <div key={b.key} title={b.unlocked ? tr('Débloqué', 'Unlocked') : `${b.progress}/${b.goal}`} style={{ textAlign: 'center', padding: '10px 6px', borderRadius: 16, background: b.unlocked ? C.mint : '#F4F6F5', opacity: b.unlocked ? 1 : .55 }}>
                         <i className={`fas ${b.icon}`} style={{ fontSize: 20, color: b.unlocked ? C.green700 : '#9AA5A2' }} />
                         <div style={{ fontSize: 11.5, fontWeight: 600, marginTop: 6, color: C.text, lineHeight: 1.25 }}>{b.label}</div>
                         {!b.unlocked && <div style={{ fontSize: 11, color: C.muted }}>{b.progress}/{b.goal}</div>}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api';
+import { tr, isEn } from '../i18n';
 import { useAuth } from '../context/AuthContext';
 import { C, GRADIENT, PageShell, PageTop, Card, PrimaryButton } from '../components/v2/ui';
 
@@ -75,12 +76,12 @@ function QuizCard({ quiz }) {
             {quiz.category_name && <span className="qz-badge">{quiz.category_name}</span>}
             <h4>{quiz.title}</h4>
             <div className="qz-meta">
-                <span><i className="fas fa-circle-question" />{quiz.questions_count ?? quiz.questions?.length ?? 0} questions</span>
+                <span><i className="fas fa-circle-question" />{quiz.questions_count ?? quiz.questions?.length ?? 0} {tr('questions', 'questions')}</span>
                 {quiz.duration_minutes && <span><i className="fas fa-clock" />{quiz.duration_minutes} min</span>}
             </div>
             {quiz.description && <p className="qz-desc">{quiz.description}</p>}
             <Link to={`/evaluations/${quiz.id}`} className="qz-go">
-                <i className="fas fa-play" /> Commencer
+                <i className="fas fa-play" /> {tr('Commencer', 'Start')}
             </Link>
         </Card>
     );
@@ -118,20 +119,20 @@ export default function Quizzes() {
     const scrollToList = () => document.getElementById('qz-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
     const MODES = [
-        { icon: 'fa-bolt', color: GOLD, title: 'Quiz Rapide',
-            sub: loadingQuizzes ? 'Chargement…' : `${quizzes.length} quiz disponible${quizzes.length > 1 ? 's' : ''}`, onClick: scrollToList },
-        { icon: 'fa-file-lines', color: '#2F80ED', title: "Sujet d'Examen", sub: 'Basé sur les anciens sujets', to: '/sujets' },
-        { icon: 'fa-bullseye', color: '#E5484D', title: 'Révision Intelligente', sub: 'Fiches de révision générées par l’IA', to: '/revision' },
-        { icon: 'fa-stopwatch', color: C.green700, title: "Simulation d'examen", sub: 'Chronométrée, avec correction IA', to: '/simulation' },
+        { icon: 'fa-bolt', color: GOLD, title: tr('Quiz Rapide', 'Quick Quiz'),
+            sub: loadingQuizzes ? tr('Chargement…', 'Loading…') : tr(`${quizzes.length} quiz disponible${quizzes.length > 1 ? 's' : ''}`, `${quizzes.length} quiz${quizzes.length > 1 ? 'zes' : ''} available`), onClick: scrollToList },
+        { icon: 'fa-file-lines', color: '#2F80ED', title: tr("Sujet d'Examen", 'Exam Papers'), sub: tr('Basé sur les anciens sujets', 'Based on past papers'), to: '/sujets' },
+        { icon: 'fa-bullseye', color: '#E5484D', title: tr('Révision Intelligente', 'Smart Revision'), sub: tr('Fiches de révision générées par l’IA', 'AI-generated revision sheets'), to: '/revision' },
+        { icon: 'fa-stopwatch', color: C.green700, title: tr("Simulation d'examen", 'Exam simulation'), sub: tr('Chronométrée, avec correction IA', 'Timed, with AI marking'), to: '/simulation' },
     ];
 
     return (
         <PageShell>
             <style>{qzCSS}</style>
             <PageTop
-                title="Quiz & Épreuves"
+                title={tr('Quiz & Épreuves', 'Quizzes & Exams')}
                 right={
-                    <Link to="/progression" aria-label="Mes résultats" style={{ color: C.green700, fontSize: 20, padding: 6 }}>
+                    <Link to="/progression" aria-label={tr('Mes résultats', 'My results')} style={{ color: C.green700, fontSize: 20, padding: 6 }}>
                         <i className="fas fa-chart-simple" />
                     </Link>
                 }
@@ -145,16 +146,16 @@ export default function Quizzes() {
                         <i className="fas fa-trophy cup" />
                         <i className="fas fa-leaf leaf r" />
                     </div>
-                    <h2>Testez vos connaissances</h2>
-                    <p>Générez des quiz ou des sujets d'examens adaptés à votre niveau.</p>
+                    <h2>{tr('Testez vos connaissances', 'Test your knowledge')}</h2>
+                    <p>{tr("Générez des quiz ou des sujets d'examens adaptés à votre niveau.", 'Generate quizzes or exam papers tailored to your level.')}</p>
                     <PrimaryButton onClick={scrollToList} style={{ width: '100%', maxWidth: 300, borderRadius: 999 }}>
-                        Lancer un Quiz <i className="fas fa-arrow-right" />
+                        {tr('Lancer un Quiz', 'Start a Quiz')} <i className="fas fa-arrow-right" />
                     </PrimaryButton>
                 </Card>
 
                 {/* ── Modes de test ── */}
                 <div>
-                    <h3 className="qz-h3">Modes de test</h3>
+                    <h3 className="qz-h3">{tr('Modes de test', 'Test modes')}</h3>
                     <div className="qz-modes">
                         {MODES.map(m => {
                             const inner = (
@@ -175,14 +176,14 @@ export default function Quizzes() {
             {/* ── Mes résultats (chiffres) ── */}
             <div className="qz-sec">
                 <h3 className="qz-h3">
-                    <span><span className="bar" />Mes résultats</span>
-                    <Link to="/progression">Voir tout <i className="fas fa-arrow-right" /></Link>
+                    <span><span className="bar" />{tr('Mes résultats', 'My results')}</span>
+                    <Link to="/progression">{tr('Voir tout', 'See all')} <i className="fas fa-arrow-right" /></Link>
                 </h3>
                 <div className="qz-stats">
                     {[
-                        { icon: 'fa-circle-check', color: C.green500, value: loadingResults ? '…' : avg, label: 'Score moyen' },
-                        { icon: 'fa-star', color: GOLD, value: loadingResults ? '…' : results.length, label: 'Quiz réalisés' },
-                        { icon: 'fa-clipboard-list', color: C.green700, value: loadingQuizzes ? '…' : quizzes.length, label: 'Quiz disponibles' },
+                        { icon: 'fa-circle-check', color: C.green500, value: loadingResults ? '…' : avg, label: tr('Score moyen', 'Average score') },
+                        { icon: 'fa-star', color: GOLD, value: loadingResults ? '…' : results.length, label: tr('Quiz réalisés', 'Quizzes taken') },
+                        { icon: 'fa-clipboard-list', color: C.green700, value: loadingQuizzes ? '…' : quizzes.length, label: tr('Quiz disponibles', 'Quizzes available') },
                     ].map(s => (
                         <Card key={s.label} className="qz-stat">
                             <i className={`fas ${s.icon}`} style={{ color: s.color }} />
@@ -197,30 +198,30 @@ export default function Quizzes() {
             <div className="qz-sec" id="qz-list" style={{ scrollMarginTop: 80 }}>
                 <h3 className="qz-h3">
                     <span>
-                        <span className="bar" />Tous les quiz
+                        <span className="bar" />{tr('Tous les quiz', 'All quizzes')}
                         {search && (
                             <span style={{ fontSize: 13, fontWeight: 500, color: C.muted, marginLeft: 8 }}>
-                                — {filtered.length} résultat{filtered.length !== 1 ? 's' : ''}
+                                — {tr(`${filtered.length} résultat${filtered.length !== 1 ? 's' : ''}`, `${filtered.length} result${filtered.length !== 1 ? 's' : ''}`)}
                             </span>
                         )}
                     </span>
                 </h3>
                 <div className="qz-search">
                     <i className="fas fa-magnifying-glass" />
-                    <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un quiz..." />
+                    <input value={search} onChange={e => setSearch(e.target.value)} placeholder={tr('Rechercher un quiz...', 'Search for a quiz...')} />
                 </div>
 
                 {loadingQuizzes ? (
                     <Card className="qz-empty">
                         <i className="fas fa-spinner fa-spin" style={{ color: C.green500 }} />
-                        Chargement des évaluations...
+                        {tr('Chargement des évaluations...', 'Loading assessments...')}
                     </Card>
                 ) : filtered.length === 0 ? (
                     <Card className="qz-empty">
                         <i className="fas fa-magnifying-glass" />
-                        <b>Aucun quiz trouvé</b>
+                        <b>{tr('Aucun quiz trouvé', 'No quiz found')}</b>
                         <p style={{ margin: '6px 0 0', fontSize: 13 }}>
-                            {search ? 'Essayez un autre terme de recherche.' : 'Aucun quiz disponible pour le moment.'}
+                            {search ? tr('Essayez un autre terme de recherche.', 'Try a different search term.') : tr('Aucun quiz disponible pour le moment.', 'No quiz available at the moment.')}
                         </p>
                     </Card>
                 ) : (
@@ -232,21 +233,21 @@ export default function Quizzes() {
 
             {/* ── Historique des résultats ── */}
             <div className="qz-sec">
-                <h3 className="qz-h3"><span><span className="bar" />Historique</span></h3>
+                <h3 className="qz-h3"><span><span className="bar" />{tr('Historique', 'History')}</span></h3>
                 <Card style={{ overflow: 'hidden' }}>
                     {loadingResults ? (
                         <div className="qz-empty"><i className="fas fa-spinner fa-spin" style={{ color: C.green500 }} /></div>
                     ) : results.length === 0 ? (
                         <div className="qz-empty">
                             <i className="fas fa-clipboard" />
-                            <b>Aucun résultat pour le moment</b>
-                            <p style={{ margin: '6px 0 0', fontSize: 13 }}>Commencez un quiz pour voir votre score ici.</p>
+                            <b>{tr('Aucun résultat pour le moment', 'No results yet')}</b>
+                            <p style={{ margin: '6px 0 0', fontSize: 13 }}>{tr('Commencez un quiz pour voir votre score ici.', 'Take a quiz to see your score here.')}</p>
                         </div>
                     ) : results.map((r, i) => {
                         const passed = (r.score ?? 0) >= (r.passing_score ?? 50);
                         const cat = r.category_name || r.quiz?.category_name;
                         const date = r.created_at
-                            ? new Date(r.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+                            ? new Date(r.created_at).toLocaleDateString(isEn() ? 'en-GB' : 'fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
                             : null;
                         return (
                             <div key={r.id ?? i} className="qz-res">
@@ -260,7 +261,7 @@ export default function Quizzes() {
                                 </div>
                                 <span className="sc" style={{ color: passed ? C.green500 : '#DC2626' }}>{r.score ?? 0}%</span>
                                 <span className="st" style={{ background: passed ? C.mint : '#FDECEC', color: passed ? C.green700 : '#DC2626' }}>
-                                    {passed ? 'Réussi' : 'Échoué'}
+                                    {passed ? tr('Réussi', 'Passed') : tr('Échoué', 'Failed')}
                                 </span>
                             </div>
                         );

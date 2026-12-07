@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLang } from '../context/LangContext';
 import api from '../api';
+import { tr, isEn } from '../i18n';
 
 const TEAL  = '#5BBCB4';
 const TEAL2 = '#49BBBD';
@@ -101,9 +102,9 @@ function markdownToHtml(md) {
 // ── Status badge ─────────────────────────────────────────────────────────────
 function StatusBadge({ status }) {
     const map = {
-        completed: { label: 'Completée', bg: '#d1fae5', color: '#065f46', border: '#6ee7b7' },
-        pending:   { label: 'En cours',      bg: '#fef3c7', color: '#92400e', border: '#fcd34d' },
-        failed:    { label: 'Échouée',  bg: '#fee2e2', color: '#991b1b', border: '#fca5a5' },
+        completed: { label: tr('Completée', 'Completed'), bg: '#d1fae5', color: '#065f46', border: '#6ee7b7' },
+        pending:   { label: tr('En cours', 'In progress'),      bg: '#fef3c7', color: '#92400e', border: '#fcd34d' },
+        failed:    { label: tr('Échouée', 'Failed'),  bg: '#fee2e2', color: '#991b1b', border: '#fca5a5' },
     };
     const s = map[status] || map.pending;
     return (
@@ -121,7 +122,7 @@ function StatusBadge({ status }) {
 function fmtDate(iso) {
     if (!iso) return '';
     try {
-        return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+        return new Date(iso).toLocaleDateString(isEn() ? 'en-GB' : 'fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
     } catch {
         return iso;
     }
@@ -167,7 +168,7 @@ function RevisionCardItem({ card, onView, onDelete, deleting }) {
 
                 {/* Title */}
                 <h3 style={{ fontSize: 15, fontWeight: 700, color: NAVY, lineHeight: 1.4, margin: 0 }}>
-                    {card.title || 'Fiche de révision'}
+                    {card.title || tr('Fiche de révision', 'Revision sheet')}
                 </h3>
 
                 {/* Summary (truncated) */}
@@ -217,7 +218,7 @@ function RevisionCardItem({ card, onView, onDelete, deleting }) {
                     onMouseLeave={e => { e.currentTarget.style.background = 'white'; e.currentTarget.style.color = TEAL; }}
                 >
                     <i className="fas fa-eye"></i>
-                    Voir
+                    {tr('Voir', 'View')}
                 </button>
                 <button
                     onClick={() => onDelete(card.id)}
@@ -261,7 +262,7 @@ function DetailView({ card, onBack, onDelete, deleting }) {
                     onMouseLeave={e => { e.currentTarget.style.borderColor = '#e5e7eb'; e.currentTarget.style.color = '#374151'; }}
                 >
                     <i className="fas fa-arrow-left"></i>
-                    Retour aux fiches
+                    {tr('Retour aux fiches', 'Back to sheets')}
                 </button>
 
                 {/* Card header */}
@@ -290,7 +291,7 @@ function DetailView({ card, onBack, onDelete, deleting }) {
                                 fontSize: 26, fontWeight: 800, color: 'white',
                                 margin: '0 0 16px', lineHeight: 1.3,
                             }}>
-                                {card.title || 'Fiche de révision'}
+                                {card.title || tr('Fiche de révision', 'Revision sheet')}
                             </h1>
 
                             {/* Meta */}
@@ -340,7 +341,7 @@ function DetailView({ card, onBack, onDelete, deleting }) {
                         </div>
                         <div>
                             <div style={{ fontSize: 11, fontWeight: 700, color: TEAL, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 }}>
-                                Résumé
+                                {tr('Résumé', 'Summary')}
                             </div>
                             <p style={{ fontSize: 14, color: '#1e4040', lineHeight: 1.65, margin: 0 }}>
                                 {card.summary}
@@ -359,7 +360,7 @@ function DetailView({ card, onBack, onDelete, deleting }) {
                     }}>
                         <h2 style={{ fontSize: 15, fontWeight: 800, color: NAVY, margin: '0 0 14px', display: 'flex', alignItems: 'center', gap: 8 }}>
                             <i className="fas fa-list-check" style={{ color: TEAL }}></i>
-                            Points clés
+                            {tr('Points clés', 'Key points')}
                         </h2>
                         <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
                             {card.key_points.map((point, i) => (
@@ -394,7 +395,7 @@ function DetailView({ card, onBack, onDelete, deleting }) {
                     }}>
                         <h2 style={{ fontSize: 15, fontWeight: 800, color: NAVY, margin: '0 0 20px', display: 'flex', alignItems: 'center', gap: 8 }}>
                             <i className="fas fa-file-lines" style={{ color: TEAL }}></i>
-                            Contenu de la fiche
+                            {tr('Contenu de la fiche', 'Sheet content')}
                         </h2>
                         <div
                             style={{ fontSize: 14, lineHeight: 1.7, color: '#374151', whiteSpace: 'pre-wrap' }}
@@ -419,7 +420,7 @@ function DetailView({ card, onBack, onDelete, deleting }) {
                         onMouseLeave={e => { e.currentTarget.style.borderColor = '#e5e7eb'; e.currentTarget.style.color = '#374151'; }}
                     >
                         <i className="fas fa-arrow-left"></i>
-                        Retour
+                        {tr('Retour', 'Back')}
                     </button>
                     <button
                         onClick={() => onDelete(card.id)}
@@ -437,7 +438,7 @@ function DetailView({ card, onBack, onDelete, deleting }) {
                         onMouseLeave={e => { e.currentTarget.style.background = deleting ? '#fef2f2' : 'white'; }}
                     >
                         <i className={deleting ? 'fas fa-circle-notch fa-spin' : 'fas fa-trash-alt'}></i>
-                        {deleting ? 'Suppression...' : 'Supprimer'}
+                        {deleting ? tr('Suppression...', 'Deleting...') : tr('Supprimer', 'Delete')}
                     </button>
                 </div>
             </div>
@@ -479,7 +480,7 @@ export default function RevisionCards() {
         setError('');
         api.get('/api/revision-cards')
             .then(r => setCards(r.data?.data || r.data || []))
-            .catch(() => setError('Impossible de charger les fiches. Veuillez réessayer.'))
+            .catch(() => setError(tr('Impossible de charger les fiches. Veuillez réessayer.', 'Could not load the sheets. Please try again.')))
             .finally(() => setLoading(false));
     };
 
@@ -508,7 +509,7 @@ export default function RevisionCards() {
     // ── Generate ─────────────────────────────────────────────────────────────
     const handleGenerate = async () => {
         if (!selectedCategory || !selectedNiveau || !matiere.trim()) {
-            setGenError('Veuillez remplir tous les champs : spécialité, niveau et matière.');
+            setGenError(tr('Veuillez remplir tous les champs : spécialité, niveau et matière.', 'Please fill in all fields: specialty, level and subject.'));
             return;
         }
         setGenError('');
@@ -522,13 +523,13 @@ export default function RevisionCards() {
             });
             const newCard = res.data?.data || res.data;
             setCards(prev => [newCard, ...prev]);
-            setGenSuccess('Fiche générée avec succès !');
+            setGenSuccess(tr('Fiche générée avec succès !', 'Sheet generated successfully!'));
             setSelectedCategory('');
             setSelectedNiveau('');
             setMatiere('');
             setTimeout(() => setGenSuccess(''), 4000);
         } catch (err) {
-            const msg = err.response?.data?.message || "Une erreur s'est produite lors de la génération.";
+            const msg = err.response?.data?.message || tr("Une erreur s'est produite lors de la génération.", 'An error occurred during generation.');
             setGenError(msg);
         } finally {
             setGenerating(false);
@@ -537,14 +538,14 @@ export default function RevisionCards() {
 
     // ── Delete ────────────────────────────────────────────────────────────────
     const handleDelete = async (id) => {
-        if (!window.confirm('Supprimer cette fiche de révision ?')) return;
+        if (!window.confirm(tr('Supprimer cette fiche de révision ?', 'Delete this revision sheet?'))) return;
         setDeletingId(id);
         try {
             await api.delete(`/api/revision-cards/${id}`);
             setCards(prev => prev.filter(c => c.id !== id));
             if (selectedCard?.id === id) setSelectedCard(null);
         } catch {
-            alert('Impossible de supprimer cette fiche. Veuillez réessayer.');
+            alert(tr('Impossible de supprimer cette fiche. Veuillez réessayer.', 'Could not delete this sheet. Please try again.'));
         } finally {
             setDeletingId(null);
         }
@@ -587,12 +588,12 @@ export default function RevisionCards() {
                             </span>
                         </div>
                         <h1 style={{ fontSize: 32, fontWeight: 800, color: 'white', margin: '0 0 12px', lineHeight: 1.2 }}>
-                            Fiches de Révision{' '}
+                            {tr('Fiches de Révision', 'Revision Sheets')}{' '}
                             <span style={{ color: TEAL }}>IA</span>
                             {' '}<i className="fas fa-sparkles" style={{ fontSize: 22, color: TEAL, verticalAlign: 'middle' }}></i>
                         </h1>
                         <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 15, maxWidth: 520, margin: 0, lineHeight: 1.6 }}>
-                            Générez des fiches de révision intelligentes à partir de vos formations
+                            {tr('Générez des fiches de révision intelligentes à partir de vos formations', 'Generate smart revision sheets from your programmes')}
                         </p>
                     </div>
 
@@ -604,7 +605,7 @@ export default function RevisionCards() {
                             borderRadius: 16, padding: '16px 28px', textAlign: 'center',
                         }}>
                             <div style={{ fontSize: 34, fontWeight: 800, color: 'white', lineHeight: 1 }}>{cards.length}</div>
-                            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.60)', marginTop: 4 }}>fiche{cards.length !== 1 ? 's' : ''} créée{cards.length !== 1 ? 's' : ''}</div>
+                            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.60)', marginTop: 4 }}>{tr(`fiche${cards.length !== 1 ? 's' : ''} créée${cards.length !== 1 ? 's' : ''}`, `sheet${cards.length !== 1 ? 's' : ''} created`)}</div>
                         </div>
                     )}
                 </div>
@@ -628,7 +629,7 @@ export default function RevisionCards() {
                             <i className="fas fa-wand-magic-sparkles"></i>
                         </div>
                         <h2 style={{ fontSize: 16, fontWeight: 800, color: NAVY, margin: 0 }}>
-                            Générer une nouvelle fiche
+                            {tr('Générer une nouvelle fiche', 'Generate a new sheet')}
                         </h2>
                     </div>
 
@@ -636,7 +637,7 @@ export default function RevisionCards() {
                         {/* Spécialité select */}
                         <div style={{ flex: '1 1 200px' }}>
                             <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>
-                                Spécialité
+                                {tr('Spécialité', 'Specialty')}
                             </label>
                             <div style={{ position: 'relative' }}>
                                 <i className="fas fa-graduation-cap" style={{
@@ -659,7 +660,7 @@ export default function RevisionCards() {
                                     onFocus={e => { e.target.style.borderColor = TEAL; e.target.style.boxShadow = `0 0 0 3px ${TEAL}20`; }}
                                     onBlur={e => { e.target.style.borderColor = selectedCategory ? TEAL : '#e5e7eb'; e.target.style.boxShadow = 'none'; }}
                                 >
-                                    <option value="">-- Spécialité --</option>
+                                    <option value="">{tr('-- Spécialité --', '-- Specialty --')}</option>
                                     {categories.map(c => (
                                         <option key={c.id} value={c.id}>{c.name}</option>
                                     ))}
@@ -674,7 +675,7 @@ export default function RevisionCards() {
                         {/* Niveau select */}
                         <div style={{ flex: '1 1 160px' }}>
                             <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>
-                                Niveau
+                                {tr('Niveau', 'Level')}
                             </label>
                             <div style={{ position: 'relative' }}>
                                 <i className="fas fa-layer-group" style={{
@@ -697,9 +698,9 @@ export default function RevisionCards() {
                                     onFocus={e => { e.target.style.borderColor = TEAL; e.target.style.boxShadow = `0 0 0 3px ${TEAL}20`; }}
                                     onBlur={e => { e.target.style.borderColor = selectedNiveau ? TEAL : '#e5e7eb'; e.target.style.boxShadow = 'none'; }}
                                 >
-                                    <option value="">-- Niveau --</option>
+                                    <option value="">{tr('-- Niveau --', '-- Level --')}</option>
                                     {NIVEAUX.map(n => (
-                                        <option key={n} value={n}>{n}</option>
+                                        <option key={n} value={n}>{isEn() ? n.replace(/^BTS/, 'HND').replace(/^Licence/, 'Bachelor') : n}</option>
                                     ))}
                                 </select>
                                 <i className="fas fa-chevron-down" style={{
@@ -712,7 +713,7 @@ export default function RevisionCards() {
                         {/* Matière / UE select */}
                         <div style={{ flex: '1 1 200px' }}>
                             <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>
-                                Matière (UE)
+                                {tr('Matière (UE)', 'Subject (course unit)')}
                             </label>
                             <div style={{ position: 'relative' }}>
                                 <i className={uesLoading ? "fas fa-spinner fa-spin" : "fas fa-book"} style={{
@@ -736,7 +737,7 @@ export default function RevisionCards() {
                                     onFocus={e => { e.target.style.borderColor = TEAL; e.target.style.boxShadow = `0 0 0 3px ${TEAL}20`; }}
                                     onBlur={e => { e.target.style.borderColor = matiere.trim() ? TEAL : '#e5e7eb'; e.target.style.boxShadow = 'none'; }}
                                 >
-                                    <option value="">{!selectedCategory ? '-- Choisir une spécialité d\'abord --' : uesLoading ? 'Chargement...' : `-- Choisir une UE (${ues.length}) --`}</option>
+                                    <option value="">{!selectedCategory ? tr('-- Choisir une spécialité d\'abord --', '-- Choose a specialty first --') : uesLoading ? tr('Chargement...', 'Loading...') : tr(`-- Choisir une UE (${ues.length}) --`, `-- Choose a course unit (${ues.length}) --`)}</option>
                                     {ues.map(ue => (
                                         <option key={ue.id} value={ue.nom.trim()}>{ue.code ? `${ue.code.trim()} - ` : ''}{ue.nom.trim()}</option>
                                     ))}
@@ -769,8 +770,8 @@ export default function RevisionCards() {
                             onMouseLeave={e => { if (!generating) e.currentTarget.style.boxShadow = '0 4px 14px rgba(91,188,180,0.35)'; }}
                         >
                             {generating
-                                ? <><i className="fas fa-circle-notch fa-spin"></i>Génération en cours...</>
-                                : <><i className="fas fa-sparkles"></i>Générer une fiche</>
+                                ? <><i className="fas fa-circle-notch fa-spin"></i>{tr('Génération en cours...', 'Generating...')}</>
+                                : <><i className="fas fa-sparkles"></i>{tr('Générer une fiche', 'Generate a sheet')}</>
                             }
                         </button>
                     </div>
@@ -784,7 +785,7 @@ export default function RevisionCards() {
                             fontSize: 13, color: '#92400e',
                         }}>
                             <i className="fas fa-hourglass-half fa-spin"></i>
-                            L'IA analyse le contenu de votre formation et génère votre fiche... Cela peut prendre 10 à 20 secondes.
+                            {tr("L'IA analyse le contenu de votre formation et génère votre fiche... Cela peut prendre 10 à 20 secondes.", 'The AI is analysing your programme content and generating your sheet... This may take 10 to 20 seconds.')}
                         </div>
                     )}
 
@@ -834,7 +835,7 @@ export default function RevisionCards() {
                                 cursor: 'pointer', fontFamily: 'inherit',
                             }}
                         >
-                            Réessayer
+                            {tr('Réessayer', 'Retry')}
                         </button>
                     </div>
                 )}
@@ -843,7 +844,7 @@ export default function RevisionCards() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
                     <h2 style={{ fontSize: 18, fontWeight: 800, color: NAVY, margin: 0 }}>
                         <i className="fas fa-layer-group" style={{ color: TEAL, marginRight: 10, fontSize: 16 }}></i>
-                        Mes fiches de révision
+                        {tr('Mes fiches de révision', 'My revision sheets')}
                         {!loading && cards.length > 0 && (
                             <span style={{
                                 marginLeft: 10, fontSize: 13, fontWeight: 700,
@@ -868,7 +869,7 @@ export default function RevisionCards() {
                             onMouseLeave={e => { e.currentTarget.style.borderColor = '#e5e7eb'; e.currentTarget.style.color = '#6b7280'; }}
                         >
                             <i className="fas fa-refresh"></i>
-                            Actualiser
+                            {tr('Actualiser', 'Refresh')}
                         </button>
                     )}
                 </div>
@@ -906,11 +907,11 @@ export default function RevisionCards() {
                             <i className="fas fa-brain"></i>
                         </div>
                         <h3 style={{ fontSize: 20, fontWeight: 700, color: NAVY, marginBottom: 8 }}>
-                            Aucune fiche de révision
+                            {tr('Aucune fiche de révision', 'No revision sheets')}
                         </h3>
                         <p style={{ color: '#9ca3af', fontSize: 14, marginBottom: 28, lineHeight: 1.6 }}>
-                            Vous n'avez pas encore généré de fiche de révision.<br />
-                            Sélectionnez une formation et laissez l'IA créer votre première fiche !
+                            {tr("Vous n'avez pas encore généré de fiche de révision.", "You haven't generated any revision sheet yet.")}<br />
+                            {tr("Sélectionnez une formation et laissez l'IA créer votre première fiche !", 'Select a programme and let the AI create your first sheet!')}
                         </p>
                         <button
                             onClick={() => document.querySelector('select')?.focus()}
@@ -924,7 +925,7 @@ export default function RevisionCards() {
                             }}
                         >
                             <i className="fas fa-wand-magic-sparkles"></i>
-                            Générez votre première fiche
+                            {tr('Générez votre première fiche', 'Generate your first sheet')}
                         </button>
                     </div>
                 )}

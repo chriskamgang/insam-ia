@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useLang } from '../context/LangContext';
 import api from '../api';
+import { tr, isEn } from '../i18n';
 
 const TEAL = '#5BBCB4';
 const NAVY = '#1B2A4A';
@@ -9,12 +10,12 @@ const W = { maxWidth: 1200, margin: '0 auto', padding: '0 24px' };
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const TYPE_COLORS = {
-    revision:  { bg: '#e8f8f7', color: TEAL,      label: 'Revision'    },
-    quiz:      { bg: '#f3eeff', color: '#8B5CF6',  label: 'Quiz'        },
-    exercise:  { bg: '#fff8ec', color: '#F59E0B',  label: 'Exercice'    },
-    exam_prep: { bg: '#fef2f2', color: '#EF4444',  label: 'Examen prep' },
-    video:     { bg: '#eff6ff', color: '#3B82F6',  label: 'Video'       },
-    other:     { bg: '#f3f4f6', color: '#6B7280',  label: 'Autre'       },
+    revision:  { bg: '#e8f8f7', color: TEAL,      get label() { return tr('Revision', 'Revision'); } },
+    quiz:      { bg: '#f3eeff', color: '#8B5CF6',  get label() { return tr('Quiz', 'Quiz'); } },
+    exercise:  { bg: '#fff8ec', color: '#F59E0B',  get label() { return tr('Exercice', 'Exercise'); } },
+    exam_prep: { bg: '#fef2f2', color: '#EF4444',  get label() { return tr('Examen prep', 'Exam prep'); } },
+    video:     { bg: '#eff6ff', color: '#3B82F6',  get label() { return tr('Video', 'Video'); } },
+    other:     { bg: '#f3f4f6', color: '#6B7280',  get label() { return tr('Autre', 'Other'); } },
 };
 
 const PRIORITY_COLORS = {
@@ -24,9 +25,9 @@ const PRIORITY_COLORS = {
 };
 
 const STATUS_STYLE = {
-    active:    { bg: '#d1fae5', color: '#059669', label: 'Actif'     },
-    completed: { bg: '#dbeafe', color: '#2563EB', label: 'Termine'   },
-    paused:    { bg: '#f3f4f6', color: '#6B7280', label: 'En pause'  },
+    active:    { bg: '#d1fae5', color: '#059669', get label() { return tr('Actif', 'Active'); } },
+    completed: { bg: '#dbeafe', color: '#2563EB', get label() { return tr('Termine', 'Completed'); } },
+    paused:    { bg: '#f3f4f6', color: '#6B7280', get label() { return tr('En pause', 'Paused'); } },
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -34,17 +35,17 @@ const STATUS_STYLE = {
 function fmtDate(dateStr) {
     if (!dateStr) return '';
     const d = new Date(dateStr);
-    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+    return d.toLocaleDateString(isEn() ? 'en-GB' : 'fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function fmtDateLong(dateStr) {
     if (!dateStr) return '';
     const d = new Date(dateStr);
-    return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return d.toLocaleDateString(isEn() ? 'en-GB' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 function todayLabel() {
-    return new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return new Date().toLocaleDateString(isEn() ? 'en-GB' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 function groupByDate(tasks) {
@@ -166,13 +167,13 @@ function AddTaskForm({ planId, onAdded, onCancel }) {
     const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
     const submit = async () => {
-        if (!form.title.trim()) { setErr('Le titre est requis.'); return; }
+        if (!form.title.trim()) { setErr(tr('Le titre est requis.', 'The title is required.')); return; }
         setSaving(true); setErr('');
         try {
             const res = await api.post(`/api/study-plans/${planId}/tasks`, form);
             onAdded(res.data.data || res.data);
         } catch {
-            setErr('Erreur lors de l\'ajout de la tache.');
+            setErr(tr('Erreur lors de l\'ajout de la tache.', 'Error adding the task.'));
         } finally {
             setSaving(false);
         }
@@ -192,7 +193,7 @@ function AddTaskForm({ planId, onAdded, onCancel }) {
         }}>
             <h4 style={{ fontSize: 14, fontWeight: 800, color: NAVY, marginBottom: 16 }}>
                 <i className="fas fa-plus-circle" style={{ color: TEAL, marginRight: 8 }} />
-                Ajouter une tache
+                {tr('Ajouter une tache', 'Add a task')}
             </h4>
 
             {err && (
@@ -203,26 +204,26 @@ function AddTaskForm({ planId, onAdded, onCancel }) {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
                 <div style={{ gridColumn: '1 / -1' }}>
-                    <label style={labelStyle}>Titre *</label>
+                    <label style={labelStyle}>{tr('Titre *', 'Title *')}</label>
                     <input
                         value={form.title}
                         onChange={e => set('title', e.target.value)}
-                        placeholder="Ex: Reviser le chapitre 3..."
+                        placeholder={tr('Ex: Reviser le chapitre 3...', 'E.g. Revise chapter 3...')}
                         style={inputStyle}
                     />
                 </div>
                 <div style={{ gridColumn: '1 / -1' }}>
-                    <label style={labelStyle}>Description</label>
+                    <label style={labelStyle}>{tr('Description', 'Description')}</label>
                     <textarea
                         value={form.description}
                         onChange={e => set('description', e.target.value)}
-                        placeholder="Details optionnels..."
+                        placeholder={tr('Details optionnels...', 'Optional details...')}
                         rows={2}
                         style={{ ...inputStyle, resize: 'vertical' }}
                     />
                 </div>
                 <div>
-                    <label style={labelStyle}>Date</label>
+                    <label style={labelStyle}>{tr('Date', 'Date')}</label>
                     <input
                         type="date"
                         value={form.due_date}
@@ -239,11 +240,11 @@ function AddTaskForm({ planId, onAdded, onCancel }) {
                     </select>
                 </div>
                 <div>
-                    <label style={labelStyle}>Priorite</label>
+                    <label style={labelStyle}>{tr('Priorite', 'Priority')}</label>
                     <select value={form.priority} onChange={e => set('priority', e.target.value)} style={inputStyle}>
-                        <option value="high">Haute</option>
-                        <option value="medium">Moyenne</option>
-                        <option value="low">Basse</option>
+                        <option value="high">{tr('Haute', 'High')}</option>
+                        <option value="medium">{tr('Moyenne', 'Medium')}</option>
+                        <option value="low">{tr('Basse', 'Low')}</option>
                     </select>
                 </div>
             </div>
@@ -259,7 +260,7 @@ function AddTaskForm({ planId, onAdded, onCancel }) {
                         opacity: saving ? 0.7 : 1,
                     }}
                 >
-                    {saving ? <><i className="fas fa-spinner fa-spin" style={{ marginRight: 6 }} />Ajout...</> : 'Ajouter'}
+                    {saving ? <><i className="fas fa-spinner fa-spin" style={{ marginRight: 6 }} />{tr('Ajout...', 'Adding...')}</> : tr('Ajouter', 'Add')}
                 </button>
                 <button
                     onClick={onCancel}
@@ -269,7 +270,7 @@ function AddTaskForm({ planId, onAdded, onCancel }) {
                         fontSize: 13, cursor: 'pointer',
                     }}
                 >
-                    Annuler
+                    {tr('Annuler', 'Cancel')}
                 </button>
             </div>
         </div>
@@ -321,7 +322,7 @@ function TodayTab() {
         return (
             <div style={{ textAlign: 'center', padding: 60, color: '#9ca3af' }}>
                 <i className="fas fa-spinner fa-spin" style={{ fontSize: 28, marginBottom: 12, color: TEAL }} />
-                <p style={{ fontSize: 14 }}>Chargement des taches...</p>
+                <p style={{ fontSize: 14 }}>{tr('Chargement des taches...', 'Loading tasks...')}</p>
             </div>
         );
     }
@@ -337,7 +338,7 @@ function TodayTab() {
                     <div>
                         <h2 style={{ fontSize: 18, fontWeight: 800, color: NAVY, margin: 0 }}>
                             <i className="fas fa-tasks" style={{ color: TEAL, marginRight: 10 }} />
-                            Taches du jour
+                            {tr('Taches du jour', "Today's tasks")}
                         </h2>
                         <p style={{ fontSize: 13, color: '#9ca3af', margin: '4px 0 0', textTransform: 'capitalize' }}>
                             {todayLabel()}
@@ -347,7 +348,7 @@ function TodayTab() {
                         background: '#e8f8f7', color: TEAL, fontWeight: 800,
                         padding: '6px 14px', borderRadius: 20, fontSize: 14,
                     }}>
-                        {total} tache{total !== 1 ? 's' : ''}
+                        {tr(`${total} tache${total !== 1 ? 's' : ''}`, `${total} task${total !== 1 ? 's' : ''}`)}
                     </span>
                 </div>
 
@@ -355,7 +356,7 @@ function TodayTab() {
                     <>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                             <span style={{ fontSize: 12, color: '#6b7280', fontWeight: 600 }}>
-                                {completed}/{total} completees
+                                {completed}/{total} {tr('completees', 'completed')}
                             </span>
                             <span style={{ fontSize: 12, fontWeight: 800, color: TEAL }}>
                                 {Math.round((completed / total) * 100)}%
@@ -374,10 +375,10 @@ function TodayTab() {
                 }}>
                     <i className="fas fa-couch" style={{ fontSize: 40, color: '#e5e7eb', marginBottom: 16 }} />
                     <h3 style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 8 }}>
-                        Aucune tache pour aujourd'hui
+                        {tr("Aucune tache pour aujourd'hui", 'No tasks for today')}
                     </h3>
                     <p style={{ fontSize: 13, color: '#9ca3af' }}>
-                        Profitez de votre journee ou generez un plan d'etude !
+                        {tr("Profitez de votre journee ou generez un plan d'etude !", 'Enjoy your day or generate a study plan!')}
                     </p>
                 </div>
             ) : (
@@ -450,7 +451,7 @@ function PlanDetail({ planId, onBack, onDeleted }) {
         return (
             <div style={{ textAlign: 'center', padding: 60, color: '#9ca3af' }}>
                 <i className="fas fa-spinner fa-spin" style={{ fontSize: 28, color: TEAL, marginBottom: 12 }} />
-                <p style={{ fontSize: 14 }}>Chargement du plan...</p>
+                <p style={{ fontSize: 14 }}>{tr('Chargement du plan...', 'Loading plan...')}</p>
             </div>
         );
     }
@@ -458,9 +459,9 @@ function PlanDetail({ planId, onBack, onDeleted }) {
     if (!plan) {
         return (
             <div style={{ textAlign: 'center', padding: 60 }}>
-                <p style={{ color: '#9ca3af' }}>Plan introuvable.</p>
+                <p style={{ color: '#9ca3af' }}>{tr('Plan introuvable.', 'Plan not found.')}</p>
                 <button onClick={onBack} style={{ marginTop: 12, color: TEAL, background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700 }}>
-                    &larr; Retour
+                    &larr; {tr('Retour', 'Back')}
                 </button>
             </div>
         );
@@ -488,7 +489,7 @@ function PlanDetail({ planId, onBack, onDeleted }) {
                 onMouseLeave={e => e.currentTarget.style.color = '#6b7280'}
             >
                 <i className="fas fa-arrow-left" />
-                Retour aux plans
+                {tr('Retour aux plans', 'Back to plans')}
             </button>
 
             {/* Plan header card */}
@@ -526,13 +527,13 @@ function PlanDetail({ planId, onBack, onDeleted }) {
                             {plan.start_date && (
                                 <span>
                                     <i className="fas fa-calendar-alt" style={{ marginRight: 5, color: TEAL }} />
-                                    Du {fmtDate(plan.start_date)}
-                                    {plan.end_date ? ` au ${fmtDate(plan.end_date)}` : ''}
+                                    {tr('Du', 'From')} {fmtDate(plan.start_date)}
+                                    {plan.end_date ? ` ${tr('au', 'to')} ${fmtDate(plan.end_date)}` : ''}
                                 </span>
                             )}
                             <span>
                                 <i className="fas fa-check-circle" style={{ marginRight: 5, color: TEAL }} />
-                                {completedTasks}/{totalTasks} taches completees
+                                {completedTasks}/{totalTasks} {tr('taches completees', 'tasks completed')}
                             </span>
                         </div>
                     </div>
@@ -541,7 +542,7 @@ function PlanDetail({ planId, onBack, onDeleted }) {
                 {totalTasks > 0 && (
                     <div style={{ marginTop: 16 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                            <span style={{ fontSize: 12, color: '#6b7280', fontWeight: 600 }}>Progression</span>
+                            <span style={{ fontSize: 12, color: '#6b7280', fontWeight: 600 }}>{tr('Progression', 'Progress')}</span>
                             <span style={{ fontSize: 12, fontWeight: 800, color: TEAL }}>
                                 {Math.round((completedTasks / totalTasks) * 100)}%
                             </span>
@@ -558,7 +559,7 @@ function PlanDetail({ planId, onBack, onDeleted }) {
                     border: '1px solid #f0f0f0', textAlign: 'center',
                 }}>
                     <i className="fas fa-clipboard" style={{ fontSize: 32, color: '#e5e7eb', marginBottom: 12 }} />
-                    <p style={{ fontSize: 14, color: '#9ca3af' }}>Aucune tache dans ce plan.</p>
+                    <p style={{ fontSize: 14, color: '#9ca3af' }}>{tr('Aucune tache dans ce plan.', 'No tasks in this plan.')}</p>
                 </div>
             ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 16 }}>
@@ -576,7 +577,7 @@ function PlanDetail({ planId, onBack, onDeleted }) {
                             }}>
                                 <i className="fas fa-calendar-day" style={{ color: TEAL, fontSize: 13 }} />
                                 <span style={{ fontSize: 13, fontWeight: 700, color: NAVY, textTransform: 'capitalize' }}>
-                                    {dateKey === 'sans-date' ? 'Sans date' : fmtDateLong(dateKey)}
+                                    {dateKey === 'sans-date' ? tr('Sans date', 'No date') : fmtDateLong(dateKey)}
                                 </span>
                                 <span style={{
                                     background: '#e8f8f7', color: TEAL, fontSize: 11,
@@ -617,7 +618,7 @@ function PlanDetail({ planId, onBack, onDeleted }) {
                     onMouseLeave={e => { e.currentTarget.style.borderColor = `${TEAL}60`; e.currentTarget.style.background = 'white'; }}
                 >
                     <i className="fas fa-plus-circle" />
-                    Ajouter une tache
+                    {tr('Ajouter une tache', 'Add a task')}
                 </button>
             )}
 
@@ -630,7 +631,7 @@ function PlanDetail({ planId, onBack, onDeleted }) {
                         flexDirection: 'column', alignItems: 'center', gap: 12,
                     }}>
                         <p style={{ margin: 0, fontSize: 14, color: '#dc2626', fontWeight: 600 }}>
-                            Supprimer ce plan definitivement ?
+                            {tr('Supprimer ce plan definitivement ?', 'Delete this plan permanently?')}
                         </p>
                         <div style={{ display: 'flex', gap: 10 }}>
                             <button
@@ -643,7 +644,7 @@ function PlanDetail({ planId, onBack, onDeleted }) {
                                     opacity: deleting ? 0.7 : 1,
                                 }}
                             >
-                                {deleting ? <><i className="fas fa-spinner fa-spin" style={{ marginRight: 6 }} />Suppression...</> : 'Confirmer'}
+                                {deleting ? <><i className="fas fa-spinner fa-spin" style={{ marginRight: 6 }} />{tr('Suppression...', 'Deleting...')}</> : tr('Confirmer', 'Confirm')}
                             </button>
                             <button
                                 onClick={() => setConfirmDelete(false)}
@@ -653,7 +654,7 @@ function PlanDetail({ planId, onBack, onDeleted }) {
                                     fontSize: 13, cursor: 'pointer',
                                 }}
                             >
-                                Annuler
+                                {tr('Annuler', 'Cancel')}
                             </button>
                         </div>
                     </div>
@@ -667,7 +668,7 @@ function PlanDetail({ planId, onBack, onDeleted }) {
                         }}
                     >
                         <i className="fas fa-trash-alt" style={{ marginRight: 6 }} />
-                        Supprimer ce plan
+                        {tr('Supprimer ce plan', 'Delete this plan')}
                     </button>
                 )}
             </div>
@@ -721,7 +722,7 @@ function PlansTab({ jumpToPlanId, clearJumpId }) {
         return (
             <div style={{ textAlign: 'center', padding: 60, color: '#9ca3af' }}>
                 <i className="fas fa-spinner fa-spin" style={{ fontSize: 28, color: TEAL, marginBottom: 12 }} />
-                <p style={{ fontSize: 14 }}>Chargement des plans...</p>
+                <p style={{ fontSize: 14 }}>{tr('Chargement des plans...', 'Loading plans...')}</p>
             </div>
         );
     }
@@ -734,10 +735,10 @@ function PlansTab({ jumpToPlanId, clearJumpId }) {
             }}>
                 <i className="fas fa-calendar-plus" style={{ fontSize: 40, color: '#e5e7eb', marginBottom: 16 }} />
                 <h3 style={{ fontSize: 16, fontWeight: 700, color: NAVY, marginBottom: 8 }}>
-                    Aucun plan d'etude
+                    {tr("Aucun plan d'etude", 'No study plan')}
                 </h3>
                 <p style={{ fontSize: 13, color: '#9ca3af' }}>
-                    Generez un plan avec l'IA ou creez-en un manuellement.
+                    {tr("Generez un plan avec l'IA ou creez-en un manuellement.", 'Generate a plan with AI or create one manually.')}
                 </p>
             </div>
         );
@@ -804,15 +805,15 @@ function PlansTab({ jumpToPlanId, clearJumpId }) {
                                 {(plan.start_date || plan.end_date) && (
                                     <p style={{ fontSize: 12, color: '#9ca3af', margin: '0 0 12px' }}>
                                         <i className="fas fa-calendar-alt" style={{ marginRight: 5, color: TEAL }} />
-                                        {plan.start_date && `Du ${fmtDate(plan.start_date)}`}
-                                        {plan.end_date && ` au ${fmtDate(plan.end_date)}`}
+                                        {plan.start_date && `${tr('Du', 'From')} ${fmtDate(plan.start_date)}`}
+                                        {plan.end_date && ` ${tr('au', 'to')} ${fmtDate(plan.end_date)}`}
                                     </p>
                                 )}
                                 {total > 0 && (
                                     <>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                                             <span style={{ fontSize: 12, color: '#6b7280' }}>
-                                                {done}/{total} taches completees
+                                                {done}/{total} {tr('taches completees', 'tasks completed')}
                                             </span>
                                             <span style={{ fontSize: 12, fontWeight: 700, color: TEAL }}>
                                                 {Math.round((done / total) * 100)}%
@@ -860,8 +861,8 @@ function GenerateTab({ onPlanGenerated }) {
     const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
     const generate = async () => {
-        if (!form.category_id) { setError('Veuillez selectionner une filiere.'); return; }
-        if (!form.exam_date)   { setError('Veuillez indiquer la date d\'examen.'); return; }
+        if (!form.category_id) { setError(tr('Veuillez selectionner une filiere.', 'Please select a field of study.')); return; }
+        if (!form.exam_date)   { setError(tr('Veuillez indiquer la date d\'examen.', 'Please enter the exam date.')); return; }
         setError('');
         setLoading(true);
         try {
@@ -873,7 +874,7 @@ function GenerateTab({ onPlanGenerated }) {
             const newPlan = res.data.data || res.data;
             onPlanGenerated(newPlan.id);
         } catch (e) {
-            setError(e?.response?.data?.message || 'Erreur lors de la generation. Veuillez reessayer.');
+            setError(e?.response?.data?.message || tr('Erreur lors de la generation. Veuillez reessayer.', 'Error during generation. Please try again.'));
         } finally {
             setLoading(false);
         }
@@ -909,10 +910,10 @@ function GenerateTab({ onPlanGenerated }) {
                     </div>
                 </div>
                 <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, marginBottom: 10 }}>
-                    L'IA prepare votre plan personnalise{'.'.repeat(dotCount)}
+                    {tr("L'IA prepare votre plan personnalise", 'AI is preparing your personalised plan')}{'.'.repeat(dotCount)}
                 </h3>
                 <p style={{ fontSize: 13, color: '#9ca3af', maxWidth: 360, margin: '0 auto' }}>
-                    Notre IA analyse votre programme et construit un plan d'etude adapte a vos besoins. Cela peut prendre 10 a 20 secondes.
+                    {tr("Notre IA analyse votre programme et construit un plan d'etude adapte a vos besoins. Cela peut prendre 10 a 20 secondes.", 'Our AI is analysing your syllabus and building a study plan tailored to your needs. This may take 10 to 20 seconds.')}
                 </p>
                 <div style={{ marginTop: 24, display: 'flex', justifyContent: 'center', gap: 8 }}>
                     {[0, 1, 2].map(i => (
@@ -950,10 +951,10 @@ function GenerateTab({ onPlanGenerated }) {
                     </div>
                     <div>
                         <h3 style={{ fontSize: 18, fontWeight: 800, color: NAVY, margin: 0 }}>
-                            Generer un plan IA
+                            {tr('Generer un plan IA', 'Generate an AI plan')}
                         </h3>
                         <p style={{ fontSize: 13, color: '#9ca3af', margin: '3px 0 0' }}>
-                            Laissez l'IA organiser vos revisions
+                            {tr("Laissez l'IA organiser vos revisions", 'Let AI organise your revision')}
                         </p>
                     </div>
                 </div>
@@ -975,11 +976,11 @@ function GenerateTab({ onPlanGenerated }) {
                     <div>
                         <label style={labelStyle}>
                             <i className="fas fa-graduation-cap" style={{ color: TEAL, marginRight: 7 }} />
-                            Filiere / Matiere *
+                            {tr('Filiere / Matiere *', 'Field of study / Subject *')}
                         </label>
                         {loadingCats ? (
                             <div style={{ ...inputStyle, color: '#9ca3af', display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <i className="fas fa-spinner fa-spin" /> Chargement...
+                                <i className="fas fa-spinner fa-spin" /> {tr('Chargement...', 'Loading...')}
                             </div>
                         ) : (
                             <select
@@ -987,7 +988,7 @@ function GenerateTab({ onPlanGenerated }) {
                                 onChange={e => set('category_id', e.target.value)}
                                 style={inputStyle}
                             >
-                                <option value="">-- Choisir une filiere --</option>
+                                <option value="">{tr('-- Choisir une filiere --', '-- Choose a field of study --')}</option>
                                 {categories.map(c => (
                                     <option key={c.id} value={c.id}>{c.name}</option>
                                 ))}
@@ -999,7 +1000,7 @@ function GenerateTab({ onPlanGenerated }) {
                     <div>
                         <label style={labelStyle}>
                             <i className="fas fa-calendar-times" style={{ color: TEAL, marginRight: 7 }} />
-                            Date d'examen *
+                            {tr("Date d'examen *", 'Exam date *')}
                         </label>
                         <input
                             type="date"
@@ -1009,7 +1010,7 @@ function GenerateTab({ onPlanGenerated }) {
                             style={inputStyle}
                         />
                         <p style={{ fontSize: 11, color: '#9ca3af', margin: '4px 0 0' }}>
-                            L'IA planifiera les sessions jusqu'a cette date.
+                            {tr("L'IA planifiera les sessions jusqu'a cette date.", 'AI will schedule sessions up to this date.')}
                         </p>
                     </div>
 
@@ -1017,7 +1018,7 @@ function GenerateTab({ onPlanGenerated }) {
                     <div>
                         <label style={labelStyle}>
                             <i className="fas fa-clock" style={{ color: TEAL, marginRight: 7 }} />
-                            Heures d'etude par jour
+                            {tr("Heures d'etude par jour", 'Study hours per day')}
                         </label>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                             <input
@@ -1028,10 +1029,10 @@ function GenerateTab({ onPlanGenerated }) {
                                 max={12}
                                 style={{ ...inputStyle, width: 100 }}
                             />
-                            <span style={{ fontSize: 13, color: '#6b7280' }}>heure{form.hours_per_day > 1 ? 's' : ''} / jour</span>
+                            <span style={{ fontSize: 13, color: '#6b7280' }}>{tr(`heure${form.hours_per_day > 1 ? 's' : ''} / jour`, `hour${form.hours_per_day > 1 ? 's' : ''} / day`)}</span>
                         </div>
                         <p style={{ fontSize: 11, color: '#9ca3af', margin: '4px 0 0' }}>
-                            Entre 1 et 12 heures par jour.
+                            {tr('Entre 1 et 12 heures par jour.', 'Between 1 and 12 hours per day.')}
                         </p>
                     </div>
                 </div>
@@ -1047,7 +1048,7 @@ function GenerateTab({ onPlanGenerated }) {
                 }}>
                     <i className="fas fa-info-circle" style={{ color: TEAL, marginTop: 2, flexShrink: 0 }} />
                     <p style={{ fontSize: 12, color: '#374151', margin: 0, lineHeight: 1.6 }}>
-                        L'IA va analyser votre filiere et generer un plan de revision personnalise avec des taches quotidiennes, des quiz, et des sessions d'exercices.
+                        {tr("L'IA va analyser votre filiere et generer un plan de revision personnalise avec des taches quotidiennes, des quiz, et des sessions d'exercices.", 'AI will analyse your field of study and generate a personalised revision plan with daily tasks, quizzes, and exercise sessions.')}
                     </p>
                 </div>
 
@@ -1067,7 +1068,7 @@ function GenerateTab({ onPlanGenerated }) {
                     onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
                 >
                     <i className="fas fa-magic" />
-                    Generer mon plan d'etude
+                    {tr("Generer mon plan d'etude", 'Generate my study plan')}
                 </button>
             </div>
         </div>
@@ -1076,10 +1077,10 @@ function GenerateTab({ onPlanGenerated }) {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 
-const TABS = [
-    { key: 'today',    label: "Aujourd'hui",    icon: 'fas fa-sun'         },
-    { key: 'plans',    label: 'Mes plans',       icon: 'fas fa-list-alt'   },
-    { key: 'generate', label: 'Generer un plan', icon: 'fas fa-magic'      },
+const getTabs = () => [
+    { key: 'today',    label: tr("Aujourd'hui", 'Today'),    icon: 'fas fa-sun'         },
+    { key: 'plans',    label: tr('Mes plans', 'My plans'),       icon: 'fas fa-list-alt'   },
+    { key: 'generate', label: tr('Generer un plan', 'Generate a plan'), icon: 'fas fa-magic'      },
 ];
 
 export default function StudyPlanner() {
@@ -1120,12 +1121,12 @@ export default function StudyPlanner() {
                                         INSAM-IA
                                     </span>
                                     <h1 style={{ fontSize: 28, fontWeight: 900, color: 'white', margin: 0, lineHeight: 1.2 }}>
-                                        Planification Intelligente
+                                        {tr('Planification Intelligente', 'Smart Planner')}
                                     </h1>
                                 </div>
                             </div>
                             <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: 14, margin: 0, maxWidth: 460 }}>
-                                Organisez vos revisions avec l'aide de l'IA
+                                {tr("Organisez vos revisions avec l'aide de l'IA", 'Organise your revision with the help of AI')}
                             </p>
                         </div>
                         <div style={{
@@ -1135,7 +1136,7 @@ export default function StudyPlanner() {
                             textAlign: 'right',
                         }}>
                             <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', fontWeight: 600, marginBottom: 3, textTransform: 'uppercase', letterSpacing: 1 }}>
-                                Aujourd'hui
+                                {tr("Aujourd'hui", 'Today')}
                             </div>
                             <div style={{ fontSize: 14, fontWeight: 700, color: 'white', textTransform: 'capitalize' }}>
                                 {todayLabel()}
@@ -1149,7 +1150,7 @@ export default function StudyPlanner() {
             <div style={{ background: 'white', borderBottom: '1px solid #f0f0f0', position: 'sticky', top: 0, zIndex: 10 }}>
                 <div style={{ ...W }}>
                     <div style={{ display: 'flex', gap: 0 }}>
-                        {TABS.map(tab => {
+                        {getTabs().map(tab => {
                             const active = activeTab === tab.key;
                             return (
                                 <button
