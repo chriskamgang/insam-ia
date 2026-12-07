@@ -9,6 +9,7 @@ import { QuizHub, QuickQuiz } from './pages/QuizHub';
 import MaProgression from './pages/MaProgression';
 import CourseRevision from './pages/CourseRevision';
 import MesSyllabus from './pages/Syllabus';
+import Recherche from './pages/Recherche';
 import { UeExercicesListe, UeRappels, UeExercice, UeSujetType } from './pages/UeExercices';
 import { PreparationBts, BtsEpreuve, BtsSujet, BtsSyntheses, BtsSynthese, BtsEtablissement, BtsExamen } from './pages/PreparationBts';
 import { ProgrammeSetup, ProgrammeView, ProgrammeProgression } from './pages/ProgrammeRevision';
@@ -82,7 +83,7 @@ export default function AppRouter() {
                     <Route path="/formations/:id/videos" element={<CategoryVideos />} />
                     <Route path="/formations/:id/roadmap" element={<CategoryRoadmap />} />
                     <Route path="/video/:id" element={<VideoPlayer />} />
-                    <Route path="/recherche" element={<Search />} />
+                    <Route path="/recherche" element={<Recherche />} />
                     <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
                     <Route path="/assistant" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
                     <Route path="/evaluations" element={<ProtectedRoute><Quizzes /></ProtectedRoute>} />
