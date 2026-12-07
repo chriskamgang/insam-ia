@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { isOverview } from './CourseRevision';
 import Markdown from '../components/v2/Markdown';
 import MathEditor, { insertAtCursor, needsMath } from '../components/v2/MathEditor';
+import { OfficielBox } from './UeExercices';
 import { AppShell, AppTitle, Box, Bar, Ring, GreenButton, GhostButton, Pills, Tip, K, levelAccess, semText } from '../components/v2/app';
 
 // Barre du bas habituelle du site (demande de Chris, 30/11/2026 : ne pas la changer).
@@ -596,6 +597,12 @@ export function ParcoursExercices() {
     const [end, setEnd] = useState(null);
     const answerRef = useRef(null);
 
+    // Exercices officiels de l'UE (banque corrigee) : prioritaires sur les exercices generes par l'IA (07/12/2026).
+    useEffect(() => {
+        if (!ue) return;
+        api.get(`/api/academic/ue/${ue}/officiel`).then(r => { if (r.data.officiel && r.data.exercices.length) navigate(`/parcours/ue/${ue}/exercices`, { replace: true }); }).catch(() => {});
+    }, [ue]);
+
     useEffect(() => {
         if (!chapter) return;
         setList(null); setErr(''); setI(0); setSt({}); setEnd(null);
@@ -931,6 +938,7 @@ export function ParcoursUe() {
                             })}
                         </div>
                     )}
+                    <OfficielBox ueId={ueId} />
                     <div style={{ marginTop: 12 }}>
                         <Tip icon="fa-circle-info" tone="blue">Après chaque chapitre, cliquez sur « Terminer ce chapitre » pour accéder aux exercices.</Tip>
                     </div>

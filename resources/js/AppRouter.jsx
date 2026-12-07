@@ -8,6 +8,7 @@ import { MesCours, Revision, Fiches, Bibliotheque } from './pages/StudentPages';
 import { QuizHub, QuickQuiz } from './pages/QuizHub';
 import MaProgression from './pages/MaProgression';
 import CourseRevision from './pages/CourseRevision';
+import { UeExercicesListe, UeRappels, UeExercice, UeSujetType } from './pages/UeExercices';
 import { PreparationBts, BtsEpreuve, BtsSujet, BtsSyntheses, BtsSynthese, BtsEtablissement, BtsExamen } from './pages/PreparationBts';
 import { ProgrammeSetup, ProgrammeView, ProgrammeProgression } from './pages/ProgrammeRevision';
 import { Privacy, Terms } from './pages/Legal';
@@ -123,6 +124,10 @@ export default function AppRouter() {
                     <Route path="/parcours/programme-revision/progression" element={<ProtectedRoute><ProgrammeProgression /></ProtectedRoute>} />
                     <Route path="/parcours/revision/quiz" element={<ProtectedRoute><RevisionQuiz /></ProtectedRoute>} />
                     <Route path="/parcours/ue/:ueId" element={<ProtectedRoute><ParcoursUe /></ProtectedRoute>} />
+                    <Route path="/parcours/ue/:ueId/exercices" element={<ProtectedRoute><UeExercicesListe /></ProtectedRoute>} />
+                    <Route path="/parcours/ue/:ueId/rappels" element={<ProtectedRoute><UeRappels /></ProtectedRoute>} />
+                    <Route path="/parcours/ue/:ueId/exercice/:exId" element={<ProtectedRoute><UeExercice /></ProtectedRoute>} />
+                    <Route path="/parcours/ue/:ueId/sujet-type" element={<ProtectedRoute><UeSujetType /></ProtectedRoute>} />
                     <Route path="/parcours/programme" element={<ProtectedRoute><ParcoursProgramme /></ProtectedRoute>} />
                     <Route path="/parcours/preparation-bts" element={<ProtectedRoute><PreparationBts /></ProtectedRoute>} />
                     <Route path="/parcours/preparation-bts/epreuve/:id" element={<ProtectedRoute><BtsEpreuve /></ProtectedRoute>} />
