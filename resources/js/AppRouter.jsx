@@ -8,7 +8,7 @@ import { MesCours, Revision, Fiches, Bibliotheque } from './pages/StudentPages';
 import { QuizHub, QuickQuiz } from './pages/QuizHub';
 import MaProgression from './pages/MaProgression';
 import CourseRevision from './pages/CourseRevision';
-import { PreparationBts, BtsEpreuve, BtsSujet, BtsSyntheses, BtsSynthese } from './pages/PreparationBts';
+import { PreparationBts, BtsEpreuve, BtsSujet, BtsSyntheses, BtsSynthese, BtsEtablissement, BtsExamen } from './pages/PreparationBts';
 import { ProgrammeSetup, ProgrammeView, ProgrammeProgression } from './pages/ProgrammeRevision';
 import { Privacy, Terms } from './pages/Legal';
 import { ActivityTracker } from './components/v2/activity';
@@ -91,7 +91,8 @@ export default function AppRouter() {
                     {/* Onglet Révision du bas : programme de révision (maquette 03/12/2026) ; ancienne page en /revision/cours. */}
                     <Route path="/revision" element={<ProtectedRoute><RevisionModes /></ProtectedRoute>} />
                     <Route path="/revision/cours" element={<ProtectedRoute><Revision /></ProtectedRoute>} />
-                    <Route path="/simulation" element={<ProtectedRoute><ExamSimulation /></ProtectedRoute>} />
+                    {/* L'ancienne simulation affichait le PDF dans un cadre, illisible sur telephone (07/12/2026). */}
+                    <Route path="/simulation" element={<Navigate to="/parcours/preparation-bts/etablissement" replace />} />
                     <Route path="/progression" element={<ProtectedRoute><MaProgression /></ProtectedRoute>} />
                     <Route path="/resultats" element={<ProtectedRoute><Progress /></ProtectedRoute>} />
                     <Route path="/planification" element={<ProtectedRoute><StudyPlanner /></ProtectedRoute>} />
@@ -127,6 +128,8 @@ export default function AppRouter() {
                     <Route path="/parcours/preparation-bts/epreuve/:id" element={<ProtectedRoute><BtsEpreuve /></ProtectedRoute>} />
                     <Route path="/parcours/preparation-bts/sujet/:id" element={<ProtectedRoute><BtsSujet /></ProtectedRoute>} />
                     <Route path="/parcours/preparation-bts/syntheses" element={<ProtectedRoute><BtsSyntheses /></ProtectedRoute>} />
+                    <Route path="/parcours/preparation-bts/etablissement" element={<ProtectedRoute><BtsEtablissement /></ProtectedRoute>} />
+                    <Route path="/parcours/preparation-bts/etablissement/:id" element={<ProtectedRoute><BtsExamen /></ProtectedRoute>} />
                     <Route path="/parcours/preparation-bts/synthese" element={<ProtectedRoute><BtsSynthese /></ProtectedRoute>} />
                     <Route path="/parcours/evaluation" element={<ProtectedRoute><ParcoursEvaluation /></ProtectedRoute>} />
                     <Route path="/parcours/maintenance" element={<ProtectedRoute><ParcoursMaintenance /></ProtectedRoute>} />

@@ -259,21 +259,19 @@ export function ProgrammeSetup() {
                             const list = parJour[d] || [];
                             return (
                                 <Box key={j} style={{ padding: '10px 12px' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                        <b style={{ width: 86, fontSize: 14, color: list.length ? K.navy : K.muted }}>{j}</b>
-                                        <div style={{ flex: 1, display: 'grid', gap: 6 }}>
-                                            {!list.length && <small style={{ color: K.muted }}>Pas de révision</small>}
-                                            {list.map((c, i) => (
-                                                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                                    <input type="time" value={c.debut} onChange={e => setDay(d, list.map((x, k) => (k === i ? { ...x, debut: e.target.value } : x)))} style={{ ...inp, flex: 1, minWidth: 0 }} />
-                                                    <span style={{ fontSize: 13 }}>à</span>
-                                                    <input type="time" value={c.fin} onChange={e => setDay(d, list.map((x, k) => (k === i ? { ...x, fin: e.target.value } : x)))} style={{ ...inp, flex: 1, minWidth: 0 }} />
-                                                    <button onClick={() => setDay(d, list.filter((_, k) => k !== i))} aria-label="Retirer ce créneau" style={{ border: 0, background: 'none', color: '#DC2626', cursor: 'pointer', padding: 4 }}><i className="fas fa-trash" /></button>
-                                                </div>
-                                            ))}
-                                        </div>
-                                        {list.length < 3 && <button onClick={() => setDay(d, [...list, list.length ? { debut: '20:00', fin: '21:00' } : { debut: '18:00', fin: '20:00' }])} aria-label={`Ajouter un créneau le ${j}`} style={{ border: `1px solid ${K.greenLine}`, background: K.greenSoft, color: K.green, borderRadius: 10, width: 36, height: 36, cursor: 'pointer', flexShrink: 0 }}><i className="fas fa-plus" /></button>}
+                                    {/* Jour + bouton d'ajout sur une ligne, creneaux en dessous : lisible sur petit ecran (07/12/2026). */}
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                        <b style={{ flex: 1, fontSize: 14.5, color: list.length ? K.navy : K.muted }}>{j}{!list.length && <small style={{ fontWeight: 400 }}> • pas de révision</small>}</b>
+                                        {list.length < 3 && <button onClick={() => setDay(d, [...list, list.length ? { debut: '20:00', fin: '21:00' } : { debut: '18:00', fin: '20:00' }])} style={{ border: `1px solid ${K.greenLine}`, background: K.greenSoft, color: K.green, borderRadius: 10, height: 34, padding: '0 10px', cursor: 'pointer', fontWeight: 700, fontSize: 13, flexShrink: 0 }}><i className="fas fa-plus" /> Créneau</button>}
                                     </div>
+                                    {list.map((c, i) => (
+                                        <div key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto minmax(0,1fr) 36px', alignItems: 'center', gap: 6, marginTop: 8 }}>
+                                            <input type="time" value={c.debut} onChange={e => setDay(d, list.map((x, k) => (k === i ? { ...x, debut: e.target.value } : x)))} style={{ ...inp, width: '100%', minWidth: 0, boxSizing: 'border-box' }} />
+                                            <span style={{ fontSize: 13 }}>à</span>
+                                            <input type="time" value={c.fin} onChange={e => setDay(d, list.map((x, k) => (k === i ? { ...x, fin: e.target.value } : x)))} style={{ ...inp, width: '100%', minWidth: 0, boxSizing: 'border-box' }} />
+                                            <button onClick={() => setDay(d, list.filter((_, k) => k !== i))} aria-label="Retirer ce créneau" style={{ border: 0, background: 'none', color: '#DC2626', cursor: 'pointer', height: 34 }}><i className="fas fa-trash" /></button>
+                                        </div>
+                                    ))}
                                 </Box>
                             );
                         })}
