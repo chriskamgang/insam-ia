@@ -73,6 +73,7 @@ const PUBLIC_LINKS = () => [
 const TOOLS = () => [
     { to: '/dashboard', label: tr('Mon espace', 'My space'), icon: 'fa-house-user' },
     { to: '/mes-cours', label: tr('Mes cours', 'My courses'), icon: 'fa-book-open-reader' },
+    { to: '/parcours/syllabus', label: tr('Mes syllabus', 'My syllabuses'), icon: 'fa-file-lines' },
     { to: '/evaluations', label: tr('Quiz & Épreuves', 'Quizzes & Papers'), icon: 'fa-clipboard-check' },
     { to: '/sujets', label: tr('Anciens sujets', 'Past papers'), icon: 'fa-file-lines' },
     { to: '/revision', label: tr('Révision IA', 'AI Revision'), icon: 'fa-brain' },
